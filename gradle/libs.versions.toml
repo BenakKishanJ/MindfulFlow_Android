@@ -8,6 +8,7 @@ lifecycleRuntimeKtx = "2.10.0"
 activityCompose = "1.12.4"
 kotlin = "2.0.21"
 composeBom = "2025.07.00"
+markdown = "0.24.0"
 
 # --- New Versions Added for MindfulFlow ---
 navigationCompose = "2.8.0"
@@ -45,6 +46,7 @@ kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-
 
 # AI Coach
 google-generativeai = { group = "com.google.ai.client.generativeai", name = "generativeai", version.ref = "generativeAi" }
+markdown-renderer-m3 = { group = "com.mikepenz", name = "multiplatform-markdown-renderer-m3", version.ref = "markdown" }
 
 # Vision & Camera (Blink Detection)
 androidx-camera-core = { group = "androidx.camera", name = "camera-core", version.ref = "cameraX" }
