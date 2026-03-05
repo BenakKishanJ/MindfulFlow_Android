@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "25560336806",
+    "project_id": "mindfulflow-51acb",
+    "storage_bucket": "mindfulflow-51acb.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:25560336806:android:7abd4accc4f614dd3ce767",
+        "android_client_info": {
+          "package_name": "com.example.mindfulflow"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBYis2b-NJDlsfNlssdXxeswdIn_Fgs8B4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
