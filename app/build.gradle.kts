@@ -3,6 +3,7 @@ import java.util.Properties // Make sure to add this import at the very top!
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    id("com.google.gms.google-services")
 }
 
 val localProperties = Properties()
@@ -70,6 +71,11 @@ dependencies {
     implementation(libs.google.mlkit.face.mesh)
     implementation(libs.google.generativeai)
     implementation(libs.markdown.renderer.m3)
+    // --- Firebase Platform & Services (Auth & Database) ---
+    // The 'platform' BOM ensures all Firebase libraries use the exact same compatible version
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.auth)
+    implementation(libs.firebase.firestore)
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
