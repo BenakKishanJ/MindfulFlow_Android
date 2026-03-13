@@ -2,11 +2,22 @@ package com.example.mindfulflow.ui.screens
 
 import androidx.lifecycle.ViewModel
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-// We use a sealed class to strictly define the 4 possible states of the user
+// 1. The Firestore Data Model
+data class UserProfile(
+    val uid: String = "",
+    val username: String = "",
+    val email: String = "",
+    val photoUrl: String = "",
+    val birthYear: Int = 2000,
+    val gender: String = "",
+    val createdAt: Long = System.currentTimeMillis()
+)
+
 sealed class AuthState {
     data object Unauthenticated : AuthState()
     data object Loading : AuthState()
@@ -15,15 +26,13 @@ sealed class AuthState {
 }
 
 class AuthViewModel : ViewModel() {
-    // Grab the instance of Firebase Auth
     private val auth = FirebaseAuth.getInstance()
+    private val db = FirebaseFirestore.getInstance() // Initialize Firestore!
 
-    // StateFlow to tell the UI what to display
     private val _authState = MutableStateFlow<AuthState>(AuthState.Unauthenticated)
     val authState: StateFlow<AuthState> = _authState.asStateFlow()
 
     init {
-        // When the app opens, check if the user is already logged in from last time
         val currentUser = auth.currentUser
         if (currentUser != null && currentUser.email != null) {
             _authState.value = AuthState.Authenticated(currentUser.email!!)
@@ -31,14 +40,13 @@ class AuthViewModel : ViewModel() {
     }
 
     fun login(email: String, pass: String) {
-        if (email.isEmpty() || pass.isEmpty()) {
+        if (email.isBlank() || pass.isBlank()) {
             _authState.value = AuthState.Error("Email and password cannot be empty")
             return
         }
 
         _authState.value = AuthState.Loading
 
-        // Firebase handles the network call automatically
         auth.signInWithEmailAndPassword(email, pass)
             .addOnCompleteListener { task ->
                 if (task.isSuccessful) {
@@ -49,9 +57,10 @@ class AuthViewModel : ViewModel() {
             }
     }
 
-    fun register(email: String, pass: String) {
-        if (email.isEmpty() || pass.isEmpty()) {
-            _authState.value = AuthState.Error("Email and password cannot be empty")
+    // 2. Updated Register Function with Demographics
+    fun register(email: String, pass: String, username: String, birthYear: Int, gender: String) {
+        if (email.isBlank() || pass.isBlank() || username.isBlank()) {
+            _authState.value = AuthState.Error("Please fill out all required fields")
             return
         }
 
@@ -60,7 +69,27 @@ class AuthViewModel : ViewModel() {
         auth.createUserWithEmailAndPassword(email, pass)
             .addOnCompleteListener { task ->
                 if (task.isSuccessful) {
-                    _authState.value = AuthState.Authenticated(email)
+                    val user = auth.currentUser
+                    if (user != null) {
+                        // Create the profile object
+                        val userProfile = UserProfile(
+                            uid = user.uid,
+                            username = username,
+                            email = email,
+                            birthYear = birthYear,
+                            gender = gender
+                        )
+
+                        // Save it to Firestore using the Auth UID as the Document ID!
+                        db.collection("users").document(user.uid)
+                            .set(userProfile)
+                            .addOnSuccessListener {
+                                _authState.value = AuthState.Authenticated(email)
+                            }
+                            .addOnFailureListener { e ->
+                                _authState.value = AuthState.Error("Account created, but failed to save profile: ${e.message}")
+                            }
+                    }
                 } else {
                     _authState.value = AuthState.Error(task.exception?.message ?: "Registration failed")
                 }

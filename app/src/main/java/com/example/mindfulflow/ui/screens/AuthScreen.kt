@@ -1,11 +1,19 @@
 package com.example.mindfulflow.ui.screens
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -14,15 +22,13 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 @Composable
 fun AuthScreen(
     viewModel: AuthViewModel = viewModel(),
-    onLoginSuccess: () -> Unit // We will use this later to navigate to the Home screen
+    onLoginSuccess: () -> Unit
 ) {
-    // Collect the state from our ViewModel
     val authState by viewModel.authState.collectAsState()
 
-    var email by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
+    // Toggle between Login and Register views
+    var isLoginMode by remember { mutableStateOf(true) }
 
-    // If the user successfully logs in, trigger the navigation callback
     LaunchedEffect(authState) {
         if (authState is AuthState.Authenticated) {
             onLoginSuccess()
@@ -32,7 +38,8 @@ fun AuthScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(24.dp),
+            .padding(24.dp)
+            .verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
@@ -46,28 +53,42 @@ fun AuthScreen(
 
         Spacer(modifier = Modifier.height(48.dp))
 
+        // Smoothly animate between the two forms
+        Crossfade(targetState = isLoginMode, label = "AuthModeAnimation") { loginMode ->
+            if (loginMode) {
+                LoginView(viewModel, authState) { isLoginMode = false }
+            } else {
+                RegisterView(viewModel, authState) { isLoginMode = true }
+            }
+        }
+    }
+}
+
+@Composable
+fun LoginView(viewModel: AuthViewModel, authState: AuthState, onSwitchToRegister: () -> Unit) {
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
         OutlinedTextField(
             value = email,
             onValueChange = { email = it },
             label = { Text("Email") },
             modifier = Modifier.fillMaxWidth(),
-            singleLine = true
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email)
         )
-
         Spacer(modifier = Modifier.height(16.dp))
-
         OutlinedTextField(
             value = password,
             onValueChange = { password = it },
             label = { Text("Password") },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
-            visualTransformation = PasswordVisualTransformation() // Hides the password dots
+            visualTransformation = PasswordVisualTransformation()
         )
-
         Spacer(modifier = Modifier.height(24.dp))
 
-        // Show a loading spinner if Firebase is working, otherwise show the buttons
         if (authState is AuthState.Loading) {
             CircularProgressIndicator()
         } else {
@@ -75,20 +96,128 @@ fun AuthScreen(
                 onClick = { viewModel.login(email, password) },
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Login")
+                Text("Log In")
             }
+            Spacer(modifier = Modifier.height(16.dp))
+            TextButton(onClick = onSwitchToRegister) {
+                Text("Don't have an account? Sign Up")
+            }
+        }
 
-            Spacer(modifier = Modifier.height(8.dp))
+        if (authState is AuthState.Error) {
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(
+                text = (authState as AuthState.Error).message,
+                color = MaterialTheme.colorScheme.error,
+                fontWeight = FontWeight.SemiBold
+            )
+        }
+    }
+}
 
-            OutlinedButton(
-                onClick = { viewModel.register(email, password) },
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun RegisterView(viewModel: AuthViewModel, authState: AuthState, onSwitchToLogin: () -> Unit) {
+    var username by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var birthYear by remember { mutableStateOf("") }
+
+    // Gender Dropdown State
+    var expanded by remember { mutableStateOf(false) }
+    var selectedGender by remember { mutableStateOf("Prefer not to say") }
+    val genderOptions = listOf("Male", "Female", "Non-binary", "Prefer not to say")
+
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        OutlinedTextField(
+            value = username,
+            onValueChange = { username = it },
+            label = { Text("Username") },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true
+        )
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            // Birth Year Input (Numeric)
+            OutlinedTextField(
+                value = birthYear,
+                onValueChange = { if (it.length <= 4) birthYear = it.filter { char -> char.isDigit() } },
+                label = { Text("Birth Year") },
+                modifier = Modifier.weight(1f),
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+            )
+
+            // Gender Dropdown
+            ExposedDropdownMenuBox(
+                expanded = expanded,
+                onExpandedChange = { expanded = !expanded },
+                modifier = Modifier.weight(1.5f)
+            ) {
+                OutlinedTextField(
+                    value = selectedGender,
+                    onValueChange = {},
+                    readOnly = true,
+                    label = { Text("Gender") },
+                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+                    modifier = Modifier.menuAnchor()
+                )
+                ExposedDropdownMenu(
+                    expanded = expanded,
+                    onDismissRequest = { expanded = false }
+                ) {
+                    genderOptions.forEach { option ->
+                        DropdownMenuItem(
+                            text = { Text(option) },
+                            onClick = {
+                                selectedGender = option
+                                expanded = false
+                            }
+                        )
+                    }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+        OutlinedTextField(
+            value = email,
+            onValueChange = { email = it },
+            label = { Text("Email") },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email)
+        )
+        Spacer(modifier = Modifier.height(16.dp))
+        OutlinedTextField(
+            value = password,
+            onValueChange = { password = it },
+            label = { Text("Password") },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            visualTransformation = PasswordVisualTransformation()
+        )
+        Spacer(modifier = Modifier.height(24.dp))
+
+        if (authState is AuthState.Loading) {
+            CircularProgressIndicator()
+        } else {
+            Button(
+                onClick = {
+                    val year = birthYear.toIntOrNull() ?: 2000
+                    viewModel.register(email, password, username, year, selectedGender)
+                },
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text("Create Account")
             }
+            Spacer(modifier = Modifier.height(16.dp))
+            TextButton(onClick = onSwitchToLogin) {
+                Text("Already have an account? Log In")
+            }
         }
 
-        // Show errors (like "wrong password" or "weak password") if they happen
         if (authState is AuthState.Error) {
             Spacer(modifier = Modifier.height(16.dp))
             Text(
