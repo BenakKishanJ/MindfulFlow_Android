@@ -12,7 +12,6 @@ data class UserProfile(
     val uid: String = "",
     val username: String = "",
     val email: String = "",
-    val photoUrl: String = "",
     val birthYear: Int = 2000,
     val gender: String = "",
     val createdAt: Long = System.currentTimeMillis()
