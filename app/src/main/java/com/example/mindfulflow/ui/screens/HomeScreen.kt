@@ -1,17 +1,20 @@
 package com.example.mindfulflow.ui.screens
 
 import android.app.AppOpsManager
-import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Process
 import android.provider.Settings
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Info
@@ -19,121 +22,200 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.graphics.drawable.toBitmap
+import androidx.lifecycle.viewmodel.compose.viewModel
 import java.text.SimpleDateFormat
-import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-// 1. Data Model for the real screen time
-data class AppUsageInfo(
-    val appName: String,
-    val packageName: String,
-    val timeInForegroundMs: Long
-)
-
 @Composable
-fun HomeScreen() {
+fun HomeScreen(viewModel: ScreenTimeViewModel = viewModel()) {
     val context = LocalContext.current
 
-    // State to track if we have permission and what the data is
+    // Check for the system permission
     var hasPermission by remember { mutableStateOf(checkUsageStatsPermission(context)) }
-    var usageStats by remember { mutableStateOf<List<AppUsageInfo>>(emptyList()) }
 
-    // Format today's date dynamically
-    val currentDate = SimpleDateFormat("EEEE, MMMM d, yyyy", Locale.getDefault()).format(Date())
+    // Collect our ViewModel data
+    val usageData by viewModel.usageData.collectAsState()
+    val isLoading by viewModel.isLoading.collectAsState()
+    val selectedTimeSpan by viewModel.selectedTimeSpan.collectAsState()
 
-    // If we have permission, fetch the data
-    LaunchedEffect(hasPermission) {
-        if (hasPermission) {
-            usageStats = getDailyAppUsage(context)
-        }
-    }
+    val currentDate = remember { SimpleDateFormat("EEEE, MMMM d", Locale.getDefault()).format(Date()) }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(16.dp)
+            .background(MaterialTheme.colorScheme.background)
+            .padding(horizontal = 16.dp)
     ) {
-        // --- GREETING SECTION ---
+        Spacer(modifier = Modifier.height(24.dp))
+
+        // --- HEADER ---
         Text(
-            text = "Welcome back!",
+            text = "Dashboard",
             fontSize = 32.sp,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.primary
         )
         Text(
-            text = "Your mindful day at a glance",
-            fontSize = 16.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
             text = currentDate,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Medium,
-            color = MaterialTheme.colorScheme.secondary
+            fontSize = 16.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(bottom = 24.dp)
+        )
+
+        if (!hasPermission) {
+            PermissionRequestCard(context) { hasPermission = checkUsageStatsPermission(context) }
+            return@Column
+        }
+
+        // --- TIME SPAN TOGGLES ---
+        TimeSpanSelector(
+            selectedSpan = selectedTimeSpan,
+            onSpanSelected = { viewModel.setTimeSpan(it) }
         )
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        // --- SCREEN TIME SECTION ---
-        if (hasPermission) {
-            // Display the real data
-            if (usageStats.isEmpty()) {
-                Text("No screen time data available for today yet.")
-            } else {
-                Text(
-                    text = "Today's Screen Time",
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(bottom = 12.dp)
-                )
-
-                // LazyColumn for a smooth, scrollable list of apps
-                LazyColumn(
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxSize()
-                ) {
-                    items(usageStats) { appUsage ->
-                        AppUsageRow(appUsage)
-                    }
-                }
+        if (isLoading) {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator()
+            }
+        } else if (usageData.isEmpty()) {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text("No screen time data available.", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         } else {
-            // The user hasn't granted permission yet. Show a friendly prompt.
-            Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
-                modifier = Modifier.fillMaxWidth()
+            // Calculate total time for percentages
+            val totalTimeMs = usageData.sumOf { it.timeInForegroundMs }
+
+            // --- CUSTOM CATEGORY BAR GRAPH ---
+            CategoryBarGraph(usageData = usageData, totalTimeMs = totalTimeMs)
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            Text(
+                text = "Most Used Apps",
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.padding(bottom = 12.dp)
+            )
+
+            // --- DETAILED APP LIST ---
+            LazyColumn(
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                contentPadding = PaddingValues(bottom = 80.dp) // Leave room for bottom nav bar
             ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Icon(Icons.Filled.Info, contentDescription = "Info", tint = MaterialTheme.colorScheme.onErrorContainer)
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = "We need 'Usage Access' permission to calculate your screen time.",
-                        color = MaterialTheme.colorScheme.onErrorContainer,
-                        fontWeight = FontWeight.Medium
+                items(usageData) { appData ->
+                    AppUsageRow(appData = appData, totalTimeMs = totalTimeMs)
+                }
+            }
+        }
+    }
+}
+
+// --- UI COMPONENTS ---
+
+@Composable
+fun TimeSpanSelector(selectedSpan: TimeSpan, onSpanSelected: (TimeSpan) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(50)),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        TimeSpan.values().forEach { span ->
+            val isSelected = span == selectedSpan
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(50))
+                    .background(if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent)
+                    .clickable { onSpanSelected(span) }
+                    .padding(vertical = 12.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = span.name.lowercase().replaceFirstChar { it.uppercase() },
+                    color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun CategoryBarGraph(usageData: List<AppUsageData>, totalTimeMs: Long) {
+    // Group apps by category and sum their times
+    val categoryData = usageData.groupBy { it.category }
+        .mapValues { entry -> entry.value.sumOf { it.timeInForegroundMs } }
+        .toList()
+        .sortedByDescending { it.second }
+        .take(5) // Show top 5 categories
+
+    val maxCategoryTime = categoryData.maxOfOrNull { it.second } ?: 1L
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        shape = RoundedCornerShape(24.dp)
+    ) {
+        Column(modifier = Modifier.padding(20.dp)) {
+            Text("Screen Time Breakdown", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            Text(formatTime(totalTimeMs), fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary)
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            // The Graph Area
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(150.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.Bottom
+            ) {
+                categoryData.forEach { (category, timeMs) ->
+                    // Animate the bar growing from the bottom
+                    val targetFraction = (timeMs.toFloat() / maxCategoryTime.toFloat()).coerceIn(0f, 1f)
+                    val animatedFraction by animateFloatAsState(
+                        targetValue = targetFraction,
+                        animationSpec = tween(durationMillis = 1000),
+                        label = "barAnimation"
                     )
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Button(
-                        onClick = {
-                            // This opens the deep Android settings page for Usage Access!
-                            context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
-                        }
+
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.weight(1f)
                     ) {
-                        Text("Grant Permission in Settings")
-                    }
-                    Spacer(modifier = Modifier.height(8.dp))
-                    OutlinedButton(
-                        onClick = { hasPermission = checkUsageStatsPermission(context) }
-                    ) {
-                        Text("I've granted it (Refresh)")
+                        // The Bar
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(0.6f)
+                                .fillMaxHeight(animatedFraction)
+                                .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp))
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        // Category Label
+                        Text(
+                            text = category,
+                            fontSize = 10.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center
+                        )
                     }
                 }
             }
@@ -141,40 +223,92 @@ fun HomeScreen() {
     }
 }
 
-// 2. UI Component for a single row in the list
 @Composable
-fun AppUsageRow(appUsage: AppUsageInfo) {
-    // Convert milliseconds to minutes and hours
-    val totalMinutes = (appUsage.timeInForegroundMs / (1000 * 60)).toInt()
-    val hours = totalMinutes / 60
-    val mins = totalMinutes % 60
-
-    val timeString = if (hours > 0) "${hours}h ${mins}m" else "${mins}m"
+fun AppUsageRow(appData: AppUsageData, totalTimeMs: Long) {
+    val percentage = (appData.timeInForegroundMs.toFloat() / totalTimeMs.toFloat())
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp))
-            .padding(16.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
+            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp))
+            .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        // 1. Convert Android Drawable to Compose ImageBitmap!
+        val imageBitmap = remember(appData.icon) {
+            appData.icon?.toBitmap()?.asImageBitmap()
+        }
+
+        if (imageBitmap != null) {
+            Image(
+                bitmap = imageBitmap,
+                contentDescription = appData.appName,
+                modifier = Modifier.size(48.dp).clip(CircleShape)
+            )
+        } else {
+            // Fallback if no icon exists
+            Box(modifier = Modifier.size(48.dp).background(Color.LightGray, CircleShape))
+        }
+
+        Spacer(modifier = Modifier.width(16.dp))
+
+        // 2. App Name and Progress Bar
+        Column(modifier = Modifier.weight(1f)) {
+            Text(appData.appName, fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(appData.category, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+            Spacer(modifier = Modifier.height(6.dp))
+
+            LinearProgressIndicator(
+                progress = { percentage },
+                modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(50)),
+                color = MaterialTheme.colorScheme.primary,
+                trackColor = MaterialTheme.colorScheme.primaryContainer
+            )
+        }
+
+        Spacer(modifier = Modifier.width(16.dp))
+
+        // 3. Formatted Time
         Text(
-            text = appUsage.appName,
-            fontSize = 16.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Text(
-            text = timeString,
-            fontSize = 16.sp,
+            text = formatTime(appData.timeInForegroundMs),
             fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary
+            fontSize = 14.sp,
+            color = MaterialTheme.colorScheme.onSurface
         )
     }
 }
 
-// 3. Helper Logic: Check if permission is granted
+@Composable
+fun PermissionRequestCard(context: Context, onRefresh: () -> Unit) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Icon(Icons.Filled.Info, "Info", tint = MaterialTheme.colorScheme.onErrorContainer)
+            Spacer(modifier = Modifier.height(8.dp))
+            Text("Usage Access is required to view your screen time dashboard.", color = MaterialTheme.colorScheme.onErrorContainer, textAlign = TextAlign.Center)
+            Spacer(modifier = Modifier.height(16.dp))
+            Button(onClick = { context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) }) {
+                Text("Open Settings")
+            }
+            TextButton(onClick = onRefresh) {
+                Text("I've granted permission")
+            }
+        }
+    }
+}
+
+// --- UTILITY FUNCTIONS ---
+
+fun formatTime(ms: Long): String {
+    val totalMinutes = (ms / (1000 * 60)).toInt()
+    val hours = totalMinutes / 60
+    val mins = totalMinutes % 60
+    return if (hours > 0) "${hours}h ${mins}m" else "${mins}m"
+}
+
 fun checkUsageStatsPermission(context: Context): Boolean {
     val appOps = context.getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
     val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -184,48 +318,4 @@ fun checkUsageStatsPermission(context: Context): Boolean {
         appOps.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), context.packageName)
     }
     return mode == AppOpsManager.MODE_ALLOWED
-}
-
-// 4. Helper Logic: Fetch and process the data
-fun getDailyAppUsage(context: Context): List<AppUsageInfo> {
-    val usageStatsManager = context.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
-    val packageManager = context.packageManager
-
-    // Set the time range from Midnight today to Right Now
-    val calendar = Calendar.getInstance()
-    calendar.set(Calendar.HOUR_OF_DAY, 0)
-    calendar.set(Calendar.MINUTE, 0)
-    calendar.set(Calendar.SECOND, 0)
-    val beginTime = calendar.timeInMillis
-    val endTime = System.currentTimeMillis()
-
-    // Query the data
-    val stats = usageStatsManager.queryAndAggregateUsageStats(beginTime, endTime)
-    val usageList = mutableListOf<AppUsageInfo>()
-
-    stats.forEach { (packageName, usageStats) ->
-        // Only care about apps the user actually opened (time > 0)
-        if (usageStats.totalTimeInForeground > 0) {
-            try {
-                // Translate com.android.chrome -> "Chrome"
-                val appInfo = packageManager.getApplicationInfo(packageName, 0)
-                val appName = packageManager.getApplicationLabel(appInfo).toString()
-
-                usageList.add(
-                    AppUsageInfo(
-                        appName = appName,
-                        packageName = packageName,
-                        timeInForegroundMs = usageStats.totalTimeInForeground
-                    )
-                )
-            } catch (e: Exception) {
-                // Ignore system processes or uninstalled apps that throw an error
-            }
-        }
-    }
-
-    // Filter out tiny usages (less than 1 minute) to keep the list clean, and sort highest to lowest!
-    return usageList
-        .filter { it.timeInForegroundMs > 60_000 }
-        .sortedByDescending { it.timeInForegroundMs }
 }
