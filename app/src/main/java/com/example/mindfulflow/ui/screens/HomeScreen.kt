@@ -3,6 +3,7 @@ package com.example.mindfulflow.ui.screens
 import android.app.AppOpsManager
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.os.Process
 import android.provider.Settings
@@ -77,6 +78,23 @@ fun HomeScreen(viewModel: ScreenTimeViewModel = viewModel()) {
             PermissionRequestCard(context) { hasPermission = checkUsageStatsPermission(context) }
             return@Column
         }
+
+        // --- OVERLAY SERVICE TRIGGER ---
+        Button(
+            onClick = {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(context)) {
+                    val intent = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}"))
+                    context.startActivity(intent)
+                } else {
+                    context.startService(Intent(context, com.example.mindfulflow.services.OverlayService::class.java))
+                }
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Launch Mindful Bubble")
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
 
         // --- TIME SPAN TOGGLES ---
         TimeSpanSelector(
