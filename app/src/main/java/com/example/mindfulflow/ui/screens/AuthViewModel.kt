@@ -20,7 +20,7 @@ data class UserProfile(
 sealed class AuthState {
     data object Unauthenticated : AuthState()
     data object Loading : AuthState()
-    data class Authenticated(val userEmail: String) : AuthState()
+    data class Authenticated(val userId: String, val userEmail: String) : AuthState()
     data class Error(val message: String) : AuthState()
 }
 
@@ -34,7 +34,7 @@ class AuthViewModel : ViewModel() {
     init {
         val currentUser = auth.currentUser
         if (currentUser != null && currentUser.email != null) {
-            _authState.value = AuthState.Authenticated(currentUser.email!!)
+            _authState.value = AuthState.Authenticated(currentUser.uid, currentUser.email!!)
         }
     }
 
@@ -49,7 +49,8 @@ class AuthViewModel : ViewModel() {
         auth.signInWithEmailAndPassword(email, pass)
             .addOnCompleteListener { task ->
                 if (task.isSuccessful) {
-                    _authState.value = AuthState.Authenticated(email)
+                    val userId = auth.currentUser?.uid ?: ""
+                    _authState.value = AuthState.Authenticated(userId, email)
                 } else {
                     _authState.value = AuthState.Error(task.exception?.message ?: "Login failed")
                 }
@@ -79,11 +80,11 @@ class AuthViewModel : ViewModel() {
                             gender = gender
                         )
 
-                        // Save it to Firestore using the Auth UID as the Document ID!
+                            // Save it to Firestore using the Auth UID as the Document ID!
                         db.collection("users").document(user.uid)
                             .set(userProfile)
                             .addOnSuccessListener {
-                                _authState.value = AuthState.Authenticated(email)
+                                _authState.value = AuthState.Authenticated(user.uid, email)
                             }
                             .addOnFailureListener { e ->
                                 _authState.value = AuthState.Error("Account created, but failed to save profile: ${e.message}")

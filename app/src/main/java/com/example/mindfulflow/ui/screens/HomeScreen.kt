@@ -6,19 +6,22 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Process
+import android.os.VibrationEffect
+import android.os.Vibrator
 import android.provider.Settings
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -34,6 +37,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.mindfulflow.repository.AppCategoryRepository
+import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -41,6 +47,8 @@ import java.util.Locale
 @Composable
 fun HomeScreen(viewModel: ScreenTimeViewModel = viewModel()) {
     val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
+    val repo = AppCategoryRepository(context, FirebaseFirestore.getInstance())
 
     // Check for the system permission
     var hasPermission by remember { mutableStateOf(checkUsageStatsPermission(context)) }
@@ -49,6 +57,15 @@ fun HomeScreen(viewModel: ScreenTimeViewModel = viewModel()) {
     val usageData by viewModel.usageData.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
     val selectedTimeSpan by viewModel.selectedTimeSpan.collectAsState()
+    
+    // Auth State for User ID
+    val authViewModel: AuthViewModel = viewModel()
+    val authState by authViewModel.authState.collectAsState()
+    
+    // Categorization State
+    var showAllApps by remember { mutableStateOf(false) }
+    var selectedAppPackage by remember { mutableStateOf<String?>(null) }
+    val vibrator = context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
 
     val currentDate = remember { SimpleDateFormat("EEEE, MMMM d", Locale.getDefault()).format(Date()) }
 
@@ -61,12 +78,24 @@ fun HomeScreen(viewModel: ScreenTimeViewModel = viewModel()) {
         Spacer(modifier = Modifier.height(24.dp))
 
         // --- HEADER ---
-        Text(
-            text = "Dashboard",
-            fontSize = 32.sp,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = "Dashboard",
+                fontSize = 32.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.weight(1f)
+            )
+            
+            // --- TOGGLE: Show All Apps ---
+            Switch(
+                checked = showAllApps,
+                onCheckedChange = { showAllApps = it },
+                modifier = Modifier.padding(end = 8.dp)
+            )
+            Text("Show All", fontSize = 12.sp)
+        }
+        
         Text(
             text = currentDate,
             fontSize = 16.sp,
@@ -130,19 +159,131 @@ fun HomeScreen(viewModel: ScreenTimeViewModel = viewModel()) {
             )
 
             // --- DETAILED APP LIST ---
+            // We need to observe categories to filter properly
+            val categories by repo.getAllCategories().collectAsState(initial = emptyMap())
+            
             LazyColumn(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 contentPadding = PaddingValues(bottom = 80.dp) // Leave room for bottom nav bar
             ) {
                 items(usageData) { appData ->
-                    AppUsageRow(appData = appData, totalTimeMs = totalTimeMs)
+                    val category = categories[appData.packageName] ?: AppCategoryRepository.CATEGORY_UTILITY
+                    
+                    // Filter Logic: Only show if Distraction OR Productivity, OR showAllApps is true
+                    if (showAllApps || category != AppCategoryRepository.CATEGORY_UTILITY) {
+                        AppCategoryRow(
+                            appData = appData,
+                            currentCategory = category,
+                            isSelected = selectedAppPackage == appData.packageName,
+                            onLongPress = {
+                                selectedAppPackage = appData.packageName
+                                // Haptic feedback
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                                    vibrator.vibrate(VibrationEffect.createOneShot(50, VibrationEffect.DEFAULT_AMPLITUDE))
+                                } else {
+                                    vibrator.vibrate(50)
+                                }
+                            },
+                            onCategorySelected = { newCategory ->
+                                coroutineScope.launch {
+                                    val userId = (authState as? AuthState.Authenticated)?.userId
+                                    if (userId != null) {
+                                        repo.updateCategory(userId, appData.packageName, newCategory)
+                                    }
+                                    selectedAppPackage = null
+                                }
+                            }
+                        )
+                    }
                 }
             }
         }
     }
 }
 
-// --- UI COMPONENTS ---
+@Composable
+fun AppCategoryRow(
+    appData: AppUsageData,
+    currentCategory: String,
+    isSelected: Boolean,
+    onLongPress: () -> Unit,
+    onCategorySelected: (String) -> Unit
+) {
+    val bgColor = when (currentCategory) {
+        AppCategoryRepository.CATEGORY_DISTRACTION -> Color(0xFFFFEBEE) // Light Red
+        AppCategoryRepository.CATEGORY_PRODUCTIVITY -> Color(0xFFE3F2FD) // Light Blue
+        else -> MaterialTheme.colorScheme.surface
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(if (isSelected) Color.Gray.copy(alpha = 0.2f) else bgColor, RoundedCornerShape(16.dp))
+            .combinedClickable(
+                onLongClick = onLongPress,
+                onClick = {} // No click action yet
+            )
+            .padding(12.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            // App Icon
+            val imageBitmap = remember(appData.icon) { appData.icon?.toBitmap()?.asImageBitmap() }
+            if (imageBitmap != null) {
+                Image(
+                    bitmap = imageBitmap,
+                    contentDescription = null,
+                    modifier = Modifier.size(48.dp).clip(CircleShape)
+                )
+            } else {
+                Box(modifier = Modifier.size(48.dp).background(Color.LightGray, CircleShape))
+            }
+
+            Spacer(modifier = Modifier.width(16.dp))
+
+            Column(modifier = Modifier.weight(1f)) {
+                Text(appData.appName, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text(currentCategory, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+
+            Text(
+                text = formatTime(appData.timeInForegroundMs),
+                fontWeight = FontWeight.Bold,
+                fontSize = 14.sp
+            )
+        }
+
+        // Categorization Menu (Visible only on selection)
+        if (isSelected) {
+            Row(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(top = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                IconButton(
+                    onClick = { onCategorySelected(AppCategoryRepository.CATEGORY_DISTRACTION) },
+                    modifier = Modifier.background(Color.Red.copy(alpha = 0.2f), CircleShape)
+                ) {
+                    Icon(Icons.Default.Games, "Distraction", tint = Color.Red)
+                }
+                IconButton(
+                    onClick = { onCategorySelected(AppCategoryRepository.CATEGORY_PRODUCTIVITY) },
+                    modifier = Modifier.background(Color.Blue.copy(alpha = 0.2f), CircleShape)
+                ) {
+                    Icon(Icons.Default.Work, "Productivity", tint = Color.Blue)
+                }
+                IconButton(
+                    onClick = { onCategorySelected(AppCategoryRepository.CATEGORY_UTILITY) }, // "Ignore" / Reset
+                    modifier = Modifier.background(Color.Gray.copy(alpha = 0.2f), CircleShape)
+                ) {
+                    Icon(Icons.Default.Close, "Ignore", tint = Color.Gray)
+                }
+            }
+        }
+    }
+}
+
+// --- UI COMPONENTS (Kept from previous version) ---
 
 @Composable
 fun TimeSpanSelector(selectedSpan: TimeSpan, onSpanSelected: (TimeSpan) -> Unit) {
@@ -238,62 +379,6 @@ fun CategoryBarGraph(usageData: List<AppUsageData>, totalTimeMs: Long) {
                 }
             }
         }
-    }
-}
-
-@Composable
-fun AppUsageRow(appData: AppUsageData, totalTimeMs: Long) {
-    val percentage = (appData.timeInForegroundMs.toFloat() / totalTimeMs.toFloat())
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp))
-            .padding(12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        // 1. Convert Android Drawable to Compose ImageBitmap!
-        val imageBitmap = remember(appData.icon) {
-            appData.icon?.toBitmap()?.asImageBitmap()
-        }
-
-        if (imageBitmap != null) {
-            Image(
-                bitmap = imageBitmap,
-                contentDescription = appData.appName,
-                modifier = Modifier.size(48.dp).clip(CircleShape)
-            )
-        } else {
-            // Fallback if no icon exists
-            Box(modifier = Modifier.size(48.dp).background(Color.LightGray, CircleShape))
-        }
-
-        Spacer(modifier = Modifier.width(16.dp))
-
-        // 2. App Name and Progress Bar
-        Column(modifier = Modifier.weight(1f)) {
-            Text(appData.appName, fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(appData.category, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-
-            Spacer(modifier = Modifier.height(6.dp))
-
-            LinearProgressIndicator(
-                progress = { percentage },
-                modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(50)),
-                color = MaterialTheme.colorScheme.primary,
-                trackColor = MaterialTheme.colorScheme.primaryContainer
-            )
-        }
-
-        Spacer(modifier = Modifier.width(16.dp))
-
-        // 3. Formatted Time
-        Text(
-            text = formatTime(appData.timeInForegroundMs),
-            fontWeight = FontWeight.Bold,
-            fontSize = 14.sp,
-            color = MaterialTheme.colorScheme.onSurface
-        )
     }
 }
 
