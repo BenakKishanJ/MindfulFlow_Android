@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
 
@@ -25,12 +26,20 @@ class AppCategoryRepository(private val context: Context, private val firestore:
         const val CATEGORY_UTILITY = "UTILITY"
     }
 
-    // Fetches category for a specific package from local cache
+    // Fetches category for a specific package from local cache (Flow for UI)
     fun getCategoryFlow(packageName: String): Flow<String> {
         val key = stringPreferencesKey(packageName)
         return context.dataStore.data.map { preferences ->
             preferences[key] ?: CATEGORY_UTILITY
         }
+    }
+
+    // Synchronous fetch for background service (Blocking)
+    suspend fun getCategory(packageName: String): String {
+        val key = stringPreferencesKey(packageName)
+        return context.dataStore.data.map { preferences ->
+            preferences[key] ?: CATEGORY_UTILITY
+        }.first() // Collect the first value immediately
     }
 
     // Synchronize local cache with Firestore on startup
