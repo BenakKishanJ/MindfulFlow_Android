@@ -133,7 +133,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | OVERLAY-01 | Phase 1 | Pending |
 | OVERLAY-02 | Phase 1 | Pending |
 | OVERLAY-03 | Phase 3 | Pending |
-| OVERLAY-04 | Existing | Pending |
+| OVERLAY-04 | Phase 3 | Pending |
 | OVERLAY-05 | Phase 1 | Pending |
 | OVERLAY-06 | Phase 1 | Pending |
 | CATEGOR-01 | Phase 3 | Pending |
