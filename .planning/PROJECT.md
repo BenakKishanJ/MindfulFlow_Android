@@ -1,0 +1,86 @@
+# MindfulFlow
+
+## What This Is
+
+MindfulFlow is a digital wellbeing Android app that helps users reduce phone usage and build healthier habits. It tracks screen time with smart alerts, monitors eye health through blink rate analysis, categorizes apps automatically, and provides AI-powered coaching through a persistent bubble overlay. The app uses Jetpack Compose, Firebase, and Google Generative AI (Gemini).
+
+## Core Value
+
+Help users build healthier phone habits through awareness, timely interventions, and personalized AI guidance.
+
+## Requirements
+
+### Validated
+
+- ✓ Screen time tracking per app via `UsageStatsManager` — existing
+- ✓ Blink rate analysis via CameraX + ML Kit Face Mesh — existing
+- ✓ App categorization (productive/distraction/utility) with DataStore persistence — existing
+- ✓ Bubble overlay showing real-time intervention state — existing
+- ✓ AI chatbot powered by Gemini 2.5 Flash — existing
+- ✓ Exercise videos with ExoPlayer playback — existing
+- ✓ Firebase auth (email/password) and Firestore user profiles — existing
+- ✓ Insights screen with screen time stats — existing
+
+### Active
+
+- [ ] Onboarding-driven flow: clear setup on first launch, then the app guides the user through their day
+- [ ] Clean & minimal visual redesign (Headspace/Apple Health aesthetic)
+- [ ] AI-first app categorization: auto-categorize installed apps, user can override manually
+- [ ] Enhanced bubble overlay: daily screen time counter, time remaining before alert, eye health status, real-time nudges with haptic feedback
+- [ ] Threshold-based screen time alerts: notifications when user exceeds time limits on distractive apps (research optimal thresholds)
+- [ ] Personalized AI recommendations based on user data, including exercise suggestions from the exercises page
+- [ ] Historical trend analytics: daily/weekly/monthly charts for screen time, blink rate, app usage
+- [ ] Lightweight reward feedback for corrective measures (visual encouragement, not heavy gamification)
+
+### Out of Scope
+
+- Social/community features — not aligned with focused personal wellbeing use case
+- Heavy gamification (points, achievements, leaderboards) — keep feedback lightweight
+- iOS version — Android-first, iOS later
+- Real-time chat between users — single-user experience
+
+## Context
+
+- Brownfield project with existing codebase mapped (`.planning/codebase/`)
+- MVVM architecture with Jetpack Compose, single-activity pattern
+- Manual DI (no Hilt/Koin), StateFlow-based state management
+- Two background services: `ContextEngineService` (tracking + blink detection) and `OverlayService` (bubble overlay)
+- Vico chart library declared in version catalog but not yet wired into app dependencies
+- Firebase BOM 33.8.0, Gemini API via `BuildConfig.GEMINI_API_KEY`
+
+## Constraints
+
+- **Tech stack**: Kotlin + Jetpack Compose + Firebase — established, no framework changes
+- **Scope**: Focused v1 — all existing features stay, refine and add analytics
+- **Priority**: UX redesign and onboarding first, then analytics and AI enhancements
+- **Visual**: Clean & minimal — Headspace/Apple Health inspired, not playful/gamified
+
+## Key Decisions
+
+| Decision | Rationale | Outcome |
+|----------|-----------|---------|
+| UX redesign before analytics | Users won't engage with data if the experience is confusing | — Pending |
+| Keep all existing features | They form the foundation; just need better integration | — Pending |
+| AI-first app categorization with manual override | Reduces friction, user retains control | — Pending |
+| Lightweight rewards only | Avoid gamification bloat, keep focus on awareness | — Pending |
+| Onboarding-driven setup | Users need clear initial configuration for tracking thresholds | — Pending |
+
+## Evolution
+
+This document evolves at phase transitions and milestone boundaries.
+
+**After each phase transition** (via `/gsd-transition`):
+1. Requirements invalidated? → Move to Out of Scope with reason
+2. Requirements validated? → Move to Validated with phase reference
+3. New requirements emerged? → Add to Active
+4. Decisions to log? → Add to Key Decisions
+5. "What This Is" still accurate? → Update if drifted
+
+**After each milestone** (via `/gsd-complete-milestone`):
+1. Full review of all sections
+2. Core Value check — still the right priority?
+3. Audit Out of Scope — reasons still valid?
+4. Update Context with current state
+
+---
+*Last updated: 2026-03-29 after initialization*
