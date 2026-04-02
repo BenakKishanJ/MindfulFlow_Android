@@ -4,9 +4,15 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.Service
+import android.app.usage.UsageStatsManager
+import android.content.Context
 import android.content.Intent
+import android.content.pm.ServiceInfo
 import android.graphics.PixelFormat
+import android.os.Build
 import android.os.IBinder
+import android.os.VibrationEffect
+import android.os.Vibrator
 import android.view.*
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
@@ -21,7 +27,17 @@ import androidx.savedstate.SavedStateRegistry
 import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
+import com.example.mindfulflow.InterventionManager
+import com.example.mindfulflow.repository.AppCategoryRepository
 import com.example.mindfulflow.ui.components.MindfulBubble
+import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlin.math.abs
 
 class OverlayService : Service(), ViewModelStoreOwner, SavedStateRegistryOwner {
@@ -36,6 +52,29 @@ class OverlayService : Service(), ViewModelStoreOwner, SavedStateRegistryOwner {
     
     private val savedStateRegistryController = SavedStateRegistryController.create(this)
     override val savedStateRegistry: SavedStateRegistry get() = savedStateRegistryController.savedStateRegistry
+
+    // State for snooze and alerts
+    @Volatile private var isSnoozed = false
+    @Volatile private var isAlerting = false
+    private var snoozeJob: Job? = null
+    private var foregroundCheckJob: Job? = null
+    private var serviceScope = CoroutineScope(Dispatchers.Main)
+    
+    // Fullscreen app package names (auto-minimize list)
+    private val fullscreenApps = setOf(
+        "com.google.android.youtube",
+        "com.netflix.mediaclient",
+        "com.disney.disneyplus",
+        "com.amazon.avod.thirdpartyclient",
+        "com.google.android.play.games",
+        "com.roblox.client",
+        "com.miHoYo.GenshinImpact",
+        "com.ea.gp.fifamobile",
+        "com.supercell.clashofclans",
+        "com.supercell.brawlstars",
+        "com.tencent.ig",
+        "com.activision.callofduty.shooter"
+    )
 
     override fun onCreate() {
         super.onCreate()
@@ -68,7 +107,9 @@ class OverlayService : Service(), ViewModelStoreOwner, SavedStateRegistryOwner {
             
             setContent {
                 MindfulBubble(
-                    onClose = { stopSelf() },
+                    onClose = { 
+                        stopSelf() 
+                    },
                     onDrag = { dx, dy ->
                         params.x += dx.toInt()
                         params.y += dy.toInt()
@@ -78,17 +119,101 @@ class OverlayService : Service(), ViewModelStoreOwner, SavedStateRegistryOwner {
                         else if (abs(params.x + bubbleSize - screenWidth) < 20) params.x = screenWidth - bubbleSize
                         
                         windowManager.updateViewLayout(bubbleView, params)
-                    }
+                    },
+                    onSnooze = { snoozeOverlay(30) },
+                    isSnoozed = isSnoozed,
+                    isAlerting = isAlerting
                 )
             }
         }
 
         windowManager.addView(bubbleView, params)
+        
+        // Start foreground app checker for auto-minimize
+        startForegroundAppChecker()
+        
+        // Listen for threshold exceeded events from InterventionManager
+        startAlertListener()
+    }
+
+    private fun snoozeOverlay(durationMinutes: Int) {
+        isSnoozed = true
+        bubbleView.visibility = View.GONE
+        
+        // Save snooze end time to DataStore
+        val snoozeEndTime = System.currentTimeMillis() + (durationMinutes * 60 * 1000L)
+        serviceScope.launch(Dispatchers.IO) {
+            val repo = AppCategoryRepository(this@OverlayService, FirebaseFirestore.getInstance())
+            repo.saveSnoozeEndTime(snoozeEndTime)
+        }
+        
+        // Reappear after snooze duration
+        snoozeJob = serviceScope.launch {
+            delay(durationMinutes * 60 * 1000L)
+            isSnoozed = false
+            bubbleView.visibility = View.VISIBLE
+        }
+    }
+
+    private fun startForegroundAppChecker() {
+        foregroundCheckJob = serviceScope.launch {
+            val usageStatsManager = getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
+            
+            while (true) {
+                try {
+                    val events = usageStatsManager.queryEvents(
+                        System.currentTimeMillis() - 5000,
+                        System.currentTimeMillis()
+                    )
+                    val event = android.app.usage.UsageEvents.Event()
+                    var foregroundPackage = ""
+                    
+                    while (events.hasNextEvent()) {
+                        events.getNextEvent(event)
+                        if (event.eventType == android.app.usage.UsageEvents.Event.MOVE_TO_FOREGROUND) {
+                            foregroundPackage = event.packageName
+                        }
+                    }
+                    
+                    val isFullscreen = foregroundPackage in fullscreenApps
+                    
+                    if (isFullscreen && bubbleView.visibility == View.VISIBLE && !isSnoozed) {
+                        bubbleView.visibility = View.GONE
+                    } else if (!isFullscreen && bubbleView.visibility == View.GONE && !isSnoozed) {
+                        bubbleView.visibility = View.VISIBLE
+                    }
+                } catch (e: Exception) {
+                    // Ignore errors during foreground check
+                }
+                
+                delay(3000) // Check every 3 seconds
+            }
+        }
+    }
+
+    private fun startAlertListener() {
+        serviceScope.launch {
+            // Monitor InterventionManager for threshold exceeded state
+            // The ContextEngineService will trigger alerts, we listen for the state change
+            InterventionManager.state.collect { state ->
+                // Trigger visual nudge when distraction time exceeds moderate threshold (30 min)
+                if (state.distractionTimeMinutes >= 30 && !isAlerting) {
+                    isAlerting = true
+                    // Reset alert state after 2 seconds
+                    delay(2000)
+                    isAlerting = false
+                }
+            }
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         lifecycleRegistry.currentState = Lifecycle.State.STARTED
-        startForeground(1, createNotification())
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            startForeground(1, createNotification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+        } else {
+            startForeground(1, createNotification())
+        }
         return START_STICKY
     }
 
@@ -96,6 +221,9 @@ class OverlayService : Service(), ViewModelStoreOwner, SavedStateRegistryOwner {
         super.onDestroy()
         lifecycleRegistry.currentState = Lifecycle.State.DESTROYED
         if (::bubbleView.isInitialized) windowManager.removeView(bubbleView)
+        snoozeJob?.cancel()
+        foregroundCheckJob?.cancel()
+        serviceScope.cancel()
     }
 
     override fun onBind(intent: Intent?): IBinder? = null

@@ -1,5 +1,10 @@
 package com.example.mindfulflow.ui.components
 
+import android.os.VibrationEffect
+import android.os.Vibrator
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -8,15 +13,17 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -25,26 +32,62 @@ import com.example.mindfulflow.AppCategory
 import com.example.mindfulflow.InterventionManager
 import com.example.mindfulflow.OcularHealthStatus
 import com.example.mindfulflow.R
-import com.example.mindfulflow.ui.theme.DistractionLight
-import com.example.mindfulflow.ui.theme.MutedGreen
-import com.example.mindfulflow.ui.theme.ProductivityLight
-import com.example.mindfulflow.ui.theme.SageGreen
-import com.example.mindfulflow.ui.theme.UtilityLight
+import com.example.mindfulflow.ui.theme.*
+import kotlinx.coroutines.delay
 
 @Composable
 fun MindfulBubble(
     onClose: () -> Unit,
     onDrag: (Float, Float) -> Unit,
+    onSnooze: () -> Unit = {},
+    isSnoozed: Boolean = false,
+    isAlerting: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val state = InterventionManager.state.collectAsState().value
     var isExpanded by remember { mutableStateOf(false) }
-    
+    val context = LocalContext.current
+    val vibrator = context.getSystemService(android.content.Context.VIBRATOR_SERVICE) as Vibrator
+
+    // Haptic + visual nudge when threshold exceeded
+    LaunchedEffect(isAlerting) {
+        if (isAlerting) {
+            // Trigger haptic feedback
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                vibrator.vibrate(VibrationEffect.createOneShot(100, VibrationEffect.DEFAULT_AMPLITUDE))
+            }
+            // Brief pause then reset
+            delay(500)
+        }
+    }
+
     // Dynamic Color based on App Category
     val color = when (state.currentCategory) {
         AppCategory.DISTRACTION -> DistractionLight
         AppCategory.PRODUCTIVITY -> ProductivityLight
         else -> UtilityLight
+    }
+
+    // Alert color animation (pulse when threshold exceeded)
+    val alertColor by animateColorAsState(
+        targetValue = if (isAlerting) DistractionTint.copy(alpha = 0.4f) else color,
+        animationSpec = tween(300),
+        label = "alertColor"
+    )
+
+    // Scale animation for pulse effect
+    val pulseScale by animateFloatAsState(
+        targetValue = if (isAlerting) 1.15f else 1f,
+        animationSpec = tween(300),
+        label = "pulseScale"
+    )
+
+    // Eye health indicator color
+    val eyeHealthColor = when (state.ocularStatus) {
+        OcularHealthStatus.HEALTHY -> SageGreen
+        OcularHealthStatus.TRACKING -> MutedGreen
+        OcularHealthStatus.STRAINED -> DistractionTint
+        else -> Color.Gray
     }
 
     // Select Mascot Image based on Category and Ocular Status
@@ -71,15 +114,20 @@ fun MindfulBubble(
         else -> "Unknown"
     }
 
+    if (isSnoozed) {
+        // Don't render anything during snooze
+        return
+    }
+
     if (isExpanded) {
         // Expanded Intervention Hub
         Card(
             modifier = Modifier
-                .width(250.dp)
+                .width(260.dp)
                 .padding(16.dp),
             shape = RoundedCornerShape(16.dp),
             elevation = CardDefaults.cardElevation(8.dp),
-            colors = CardDefaults.cardColors(containerColor = Color.White)
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
         ) {
             Column(
                 modifier = Modifier.padding(16.dp),
@@ -90,66 +138,86 @@ fun MindfulBubble(
                     text = "Mindful Context",
                     fontWeight = FontWeight.Bold,
                     fontSize = 18.sp,
-                    color = Color.Black
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 Spacer(modifier = Modifier.height(8.dp))
 
-                // Context Details
+                // Screen Time Counter
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text("App Category:", color = Color.Gray)
+                    Text("Screen time:", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        text = "${state.distractionTimeMinutes}m",
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+                Spacer(modifier = Modifier.height(4.dp))
+
+                // App Category
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text("Category:", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(
                         text = state.currentCategory.name,
                         fontWeight = FontWeight.Bold,
-                        color = if (state.currentCategory == AppCategory.DISTRACTION) Color.Red else Color.Blue
+                        color = when (state.currentCategory) {
+                            AppCategory.DISTRACTION -> DistractionTint
+                            AppCategory.PRODUCTIVITY -> ProductivityTint
+                            else -> UtilityTint
+                        }
                     )
                 }
                 Spacer(modifier = Modifier.height(4.dp))
+
+                // Blink Rate
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text("Blink Rate:", color = Color.Gray)
+                    Text("Blink Rate:", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(
                         text = "${state.bpm} BPM ($statusText)",
                         fontWeight = FontWeight.Bold,
-                        color = if (state.ocularStatus == OcularHealthStatus.STRAINED) Color.Red else Color.Green
-                    )
-                }
-                Spacer(modifier = Modifier.height(4.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text("Distraction Time:", color = Color.Gray)
-                    Text(
-                        text = "${state.distractionTimeMinutes}m",
-                        fontWeight = FontWeight.Bold
+                        color = eyeHealthColor
                     )
                 }
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // Action Buttons
-                    Button(
-                        onClick = { /* Handle 20-20-20 */ },
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(containerColor = SageGreen)
-                    ) {
-                        Text("Start 20-20-20 Break")
-                    }
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Button(
-                        onClick = { /* Handle Chat */ },
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(containerColor = MutedGreen)
-                    ) {
-                        Text("Chat with Coach")
-                    }
+                // Snooze Button
+                Button(
+                    onClick = {
+                        onSnooze()
+                        isExpanded = false
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = MutedGreen)
+                ) {
+                    Icon(Icons.Default.Pause, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("Snooze 30 min")
+                }
 
                 Spacer(modifier = Modifier.height(8.dp))
+
+                // 20-20-20 Break
+                Button(
+                    onClick = { /* Handle 20-20-20 */ },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = SageGreen)
+                ) {
+                    Text("Start 20-20-20 Break")
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
                 // Close Button
                 IconButton(onClick = { isExpanded = false }) {
                     Icon(Icons.Default.Close, "Close Hub")
@@ -157,18 +225,19 @@ fun MindfulBubble(
             }
         }
     } else {
-        // Collapsed Bubble
+        // Collapsed Bubble — enhanced with screen time + eye health indicator
         Box(
             modifier = modifier
                 .size(60.dp)
-                .background(color, CircleShape)
+                .scale(pulseScale)
+                .background(alertColor, CircleShape)
                 .pointerInput(Unit) {
                     detectDragGestures { change, dragAmount ->
                         change.consume()
                         onDrag(dragAmount.x, dragAmount.y)
                     }
                 }
-                .clickable { isExpanded = true }, // Click to expand
+                .clickable { isExpanded = true },
             contentAlignment = Alignment.Center
         ) {
             Image(
@@ -177,14 +246,31 @@ fun MindfulBubble(
                 modifier = Modifier.fillMaxSize().clip(CircleShape),
                 contentScale = ContentScale.Crop
             )
-            
+
+            // Screen time counter (small text overlay at bottom of bubble)
+            Text(
+                text = "${state.distractionTimeMinutes}m",
+                fontSize = 8.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color.Black.copy(alpha = 0.7f),
+                modifier = Modifier.align(Alignment.BottomCenter)
+            )
+
+            // Eye health status indicator (small dot at top-right)
+            Box(
+                modifier = Modifier
+                    .size(10.dp)
+                    .background(eyeHealthColor, CircleShape)
+                    .align(Alignment.TopEnd)
+            )
+
             // Close button (Small overlay on the bubble)
             Box(
                 modifier = Modifier
                     .size(20.dp)
                     .background(Color.Black.copy(alpha = 0.5f), CircleShape)
                     .clickable { onClose() }
-                    .align(Alignment.TopEnd),
+                    .align(Alignment.TopStart),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
