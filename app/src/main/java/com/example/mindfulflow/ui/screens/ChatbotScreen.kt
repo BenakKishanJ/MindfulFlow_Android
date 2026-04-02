@@ -7,11 +7,14 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.SmartToy
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 // New Markdown imports
 import com.mikepenz.markdown.m3.Markdown
@@ -37,6 +40,56 @@ fun ChatbotScreen(viewModel: ChatViewModel = viewModel()) {
                 .fillMaxWidth(),
             reverseLayout = true // Starts the list from the bottom
         ) {
+            // Empty state when no messages
+            if (messages.isEmpty()) {
+                item {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 48.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Icon(
+                            Icons.Default.SmartToy,
+                            contentDescription = null,
+                            modifier = Modifier.size(48.dp),
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Text(
+                            "Hi! I'm your mindful coach",
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onBackground
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            "Ask me about your screen time habits, eye health, or tips for building healthier phone habits.",
+                            fontSize = 14.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(horizontal = 16.dp)
+                        )
+                        Spacer(modifier = Modifier.height(24.dp))
+
+                        // Suggested prompts
+                        val prompts = listOf(
+                            "How can I reduce my screen time?",
+                            "What's a healthy blink rate?",
+                            "Tips for better phone habits"
+                        )
+                        prompts.forEach { prompt ->
+                            SuggestionChip(
+                                onClick = { inputText = prompt },
+                                label = { Text(prompt, fontSize = 13.sp) },
+                                modifier = Modifier.padding(vertical = 4.dp)
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                        }
+                    }
+                }
+            }
+
             // Reverse the list so the newest messages appear at the bottom
             items(messages.reversed()) { message ->
                 ChatBubble(message = message)
