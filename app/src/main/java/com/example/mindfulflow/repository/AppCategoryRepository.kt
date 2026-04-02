@@ -441,6 +441,22 @@ class AppCategoryRepository(private val context: Context, private val firestore:
             preferences[RECOMMENDATION_FEEDBACK_KEY] ?: "{}"
         }
     }
+
+    // --- Bubble Position Persistence ---
+
+    suspend fun saveBubblePosition(x: Int, y: Int) {
+        context.dataStore.edit { prefs ->
+            prefs[BUBBLE_POS_X_KEY] = x
+            prefs[BUBBLE_POS_Y_KEY] = y
+        }
+    }
+
+    suspend fun getBubblePosition(): Pair<Int, Int> {
+        val prefs = context.dataStore.data.first()
+        val x = prefs[BUBBLE_POS_X_KEY] ?: 0
+        val y = prefs[BUBBLE_POS_Y_KEY] ?: 100
+        return Pair(x, y)
+    }
 }
 
 // Data class for threshold minutes

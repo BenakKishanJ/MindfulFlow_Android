@@ -59,6 +59,7 @@ class OverlayService : Service(), ViewModelStoreOwner, SavedStateRegistryOwner {
     @Volatile private var isAlerting = false
     private var snoozeJob: Job? = null
     private var foregroundCheckJob: Job? = null
+    private var saveJob: Job? = null
     private var serviceScope = CoroutineScope(Dispatchers.Main)
     
     // Fullscreen app package names (auto-minimize list)
@@ -114,12 +115,20 @@ class OverlayService : Service(), ViewModelStoreOwner, SavedStateRegistryOwner {
                     onDrag = { dx, dy ->
                         params.x += dx.toInt()
                         params.y += dy.toInt()
-                        
+
                         // Edge snapping
                         if (abs(params.x) < 20) params.x = 0
                         else if (abs(params.x + bubbleSize - screenWidth) < 20) params.x = screenWidth - bubbleSize
-                        
+
                         windowManager.updateViewLayout(bubbleView, params)
+
+                        // Save position (debounced 500ms)
+                        saveJob?.cancel()
+                        saveJob = serviceScope.launch(Dispatchers.IO) {
+                            delay(500)
+                            val repo = AppCategoryRepository(this@OverlayService, FirebaseFirestore.getInstance())
+                            repo.saveBubblePosition(params.x, params.y)
+                        }
                     },
                     onSnooze = { snoozeOverlay(30) },
                     isSnoozed = isSnoozed,
@@ -129,6 +138,17 @@ class OverlayService : Service(), ViewModelStoreOwner, SavedStateRegistryOwner {
         }
 
         windowManager.addView(bubbleView, params)
+
+        // Restore saved bubble position
+        serviceScope.launch(Dispatchers.IO) {
+            val repo = AppCategoryRepository(this@OverlayService, FirebaseFirestore.getInstance())
+            val (savedX, savedY) = repo.getBubblePosition()
+            params.x = savedX
+            params.y = savedY
+            if (::bubbleView.isInitialized) {
+                windowManager.updateViewLayout(bubbleView, params)
+            }
+        }
         
         // Start foreground app checker for auto-minimize
         startForegroundAppChecker()
@@ -255,6 +275,7 @@ class OverlayService : Service(), ViewModelStoreOwner, SavedStateRegistryOwner {
         if (::bubbleView.isInitialized) windowManager.removeView(bubbleView)
         snoozeJob?.cancel()
         foregroundCheckJob?.cancel()
+        saveJob?.cancel()
         serviceScope.cancel()
     }
 
