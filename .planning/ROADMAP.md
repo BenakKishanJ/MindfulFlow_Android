@@ -8,7 +8,7 @@
 
 ## Phases
 
-- [ ] **Phase 1: Foundation & Onboarding** — Clean redesign, guided first-launch experience, threshold config, permissions, app categorization review
+- [x] **Phase 1: Foundation & Onboarding** — Clean redesign, guided first-launch experience, threshold config, permissions, app categorization review (completed 2026-04-02)
 - [ ] **Phase 2: Analytics & Charts** — Vico trend charts, WorkManager aggregation, comparative insights
 - [ ] **Phase 3: AI Enhancement & Haptics** — AI-first categorization, contextual recommendations, enhanced overlay with haptic nudges
 - [ ] **Phase 4: Polish & Rewards** — Lottie animations, streak indicators, final UX polish
@@ -107,7 +107,7 @@
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Foundation & Onboarding | 0/8 | Not started | - |
+| 1. Foundation & Onboarding | 1/1 | Complete   | 2026-04-02 |
 | 2. Analytics & Charts | 0/5 | Not started | - |
 | 3. AI Enhancement & Haptics | 0/6 | Not started | - |
 | 4. Polish & Rewards | 0/3 | Not started | - |
