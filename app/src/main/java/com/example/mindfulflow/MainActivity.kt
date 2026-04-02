@@ -28,6 +28,7 @@ import androidx.navigation.compose.rememberNavController
 import com.example.mindfulflow.navigation.Screen
 import com.example.mindfulflow.repository.AppCategoryRepository
 import com.example.mindfulflow.services.ContextEngineService
+import com.example.mindfulflow.services.DailyAggregationWorker
 import com.example.mindfulflow.services.OverlayService
 import com.example.mindfulflow.ui.screens.AuthScreen
 import com.example.mindfulflow.ui.screens.AuthState
@@ -62,6 +63,9 @@ class MainActivity : ComponentActivity() {
             }
         }
         
+        // Schedule daily analytics aggregation (safe to call on every start — uses KEEP policy)
+        DailyAggregationWorker.enqueueDaily(this)
+
         // Register Activity Lifecycle Callbacks to auto-show bubble when app is backgrounded
         application.registerActivityLifecycleCallbacks(object : android.app.Application.ActivityLifecycleCallbacks {
             override fun onActivityPaused(activity: android.app.Activity) {
