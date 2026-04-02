@@ -59,7 +59,7 @@
 **Plans**: 3 plans
 
 Plans:
-- [ ] 02-01-PLAN.md — Data foundation: Vico upgrade, AnalyticsRepository, WorkManager aggregation
+- [x] 02-01-PLAN.md — Data foundation: Vico upgrade, AnalyticsRepository, WorkManager aggregation (completed 2026-04-02)
 - [ ] 02-02-PLAN.md — Chart UI: AnalyticsViewModel, InsightsScreen with bar/line charts
 - [ ] 02-03-PLAN.md — Comparative insights and eye health confidence badges
 
@@ -113,7 +113,7 @@ Plans:
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Foundation & Onboarding | 1/1 | Complete   | 2026-04-02 |
-| 2. Analytics & Charts | 0/3 | Not started | - |
+| 2. Analytics & Charts | 1/3 | In progress | - |
 | 3. AI Enhancement & Haptics | 0/6 | Not started | - |
 | 4. Polish & Rewards | 0/3 | Not started | - |
 
