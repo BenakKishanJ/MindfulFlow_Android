@@ -350,7 +350,7 @@ fun AnalyticsTimeSpanSelector(
             .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(50)),
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        TimeSpan.values().forEach { span ->
+        TimeSpan.entries.forEach { span ->
             val isSelected = span == selectedSpan
             Box(
                 modifier = Modifier
