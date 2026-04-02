@@ -45,6 +45,9 @@ import com.example.mindfulflow.ui.theme.ProductivityLight
 import com.example.mindfulflow.ui.theme.SageGreen
 import com.example.mindfulflow.services.ContextEngineService
 import androidx.core.content.ContextCompat
+import androidx.navigation.NavController
+import com.example.mindfulflow.ui.components.RecommendationCard
+import com.example.mindfulflow.ui.components.RecommendationLoadingCard
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -55,7 +58,9 @@ import java.util.Locale
 @Composable
 fun HomeScreen(
     viewModel: ScreenTimeViewModel = viewModel(),
-    profileViewModel: ProfileViewModel = viewModel()
+    profileViewModel: ProfileViewModel = viewModel(),
+    recommendationViewModel: RecommendationViewModel = viewModel(),
+    navController: NavController
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
@@ -86,6 +91,15 @@ fun HomeScreen(
     // Pull-to-refresh state
     var isRefreshing by remember { mutableStateOf(false) }
     var pullOffset by remember { mutableStateOf(0f) }
+
+    // Recommendation state
+    val currentRecommendation by recommendationViewModel.currentRecommendation.collectAsState()
+    val isRecommendationLoading by recommendationViewModel.isLoading.collectAsState()
+
+    // Load recommendation on screen entry
+    LaunchedEffect(Unit) {
+        recommendationViewModel.loadRecommendation()
+    }
 
     Box(
         modifier = Modifier
@@ -193,6 +207,32 @@ fun HomeScreen(
             }
 
             // --- CONTENT AREA ---
+            // Recommendation Card
+            when {
+                isRecommendationLoading -> {
+                    RecommendationLoadingCard(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                    )
+                }
+                currentRecommendation != null -> {
+                    RecommendationCard(
+                        recommendation = currentRecommendation!!,
+                        onFeedback = { id, isPositive ->
+                            recommendationViewModel.submitFeedback(id, isPositive)
+                        },
+                        onDismiss = { recommendationViewModel.dismissRecommendation() },
+                        onExerciseClick = { exerciseId ->
+                            navController.navigate("exercises")
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                    )
+                }
+            }
+
             LazyColumn(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(12.dp),

@@ -152,7 +152,7 @@ fun MindfulFlowApp() {
                 startDestination = Screen.Home.route,
                 modifier = Modifier.padding(innerPadding)
             ) {
-                composable(Screen.Home.route) { HomeScreen() }
+                composable(Screen.Home.route) { HomeScreen(navController = navController) }
                 composable(Screen.Chatbot.route) { ChatbotScreen() }
                 composable(Screen.Insights.route) { InsightsScreen() }
                 composable(Screen.Exercises.route) { ExercisesScreen() }
