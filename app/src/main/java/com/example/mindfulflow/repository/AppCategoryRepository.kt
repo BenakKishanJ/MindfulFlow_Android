@@ -10,6 +10,8 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.example.mindfulflow.BuildConfig
+import com.google.ai.client.generativeai.GenerativeModel
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -43,12 +45,46 @@ class AppCategoryRepository(private val context: Context, private val firestore:
         
         // Snooze
         private val SNOOZE_END_TIME_KEY = longPreferencesKey("snooze_end_time")
-        
+
+        // Categorization
+        private val LAST_CATEGORIZATION_TIME_KEY = longPreferencesKey("last_categorization_time")
+
         // Default values
         const val PRESET_MODERATE = "moderate"
         const val PRESET_STRICT = "strict"
         const val PRESET_RELAXED = "relaxed"
+
+        // Known app categories for local fallback (package prefix → category)
+        val KNOWN_APP_CATEGORIES = mapOf(
+            "com.facebook" to CATEGORY_DISTRACTION,
+            "com.instagram" to CATEGORY_DISTRACTION,
+            "com.twitter" to CATEGORY_DISTRACTION,
+            "com.zhiliaoapp.musically" to CATEGORY_DISTRACTION,
+            "com.snapchat" to CATEGORY_DISTRACTION,
+            "com.reddit" to CATEGORY_DISTRACTION,
+            "com.google.android.youtube" to CATEGORY_DISTRACTION,
+            "com.netflix" to CATEGORY_DISTRACTION,
+            "com.google.docs" to CATEGORY_PRODUCTIVITY,
+            "com.google.android.apps.docs" to CATEGORY_PRODUCTIVITY,
+            "com.microsoft.office" to CATEGORY_PRODUCTIVITY,
+            "com.slack" to CATEGORY_PRODUCTIVITY,
+            "com.todoist" to CATEGORY_PRODUCTIVITY,
+            "com.notion" to CATEGORY_PRODUCTIVITY,
+            "com.google.keep" to CATEGORY_PRODUCTIVITY,
+            "com.whatsapp" to CATEGORY_UTILITY,
+            "com.google.android.gm" to CATEGORY_UTILITY,
+            "com.android.chrome" to CATEGORY_UTILITY,
+            "com.google.maps" to CATEGORY_UTILITY,
+            "com.android.calculator2" to CATEGORY_UTILITY,
+            "com.android.calendar" to CATEGORY_UTILITY
+        )
     }
+
+    // Gemini AI model for app categorization
+    private val generativeModel = GenerativeModel(
+        modelName = "gemini-2.5-flash",
+        apiKey = BuildConfig.GEMINI_API_KEY
+    )
 
     // Get Total Distraction Time
     fun getDistractionTime(): Flow<Long> {
@@ -256,6 +292,106 @@ class AppCategoryRepository(private val context: Context, private val firestore:
     suspend fun saveSnoozeEndTime(endTime: Long) {
         context.dataStore.edit { preferences ->
             preferences[SNOOZE_END_TIME_KEY] = endTime
+        }
+    }
+
+    // --- AI App Categorization ---
+
+    // Main entry point: try Gemini first, fall back to local heuristics
+    suspend fun categorizeApps(userId: String, apps: Map<String, String>): Map<String, String> {
+        val results = try {
+            categorizeWithGemini(apps)
+        } catch (e: Exception) {
+            Log.e("AppCategoryRepo", "Gemini categorization failed, falling back to local", e)
+            categorizeLocally(apps)
+        }
+
+        // Persist each result locally + Firestore
+        for ((packageName, category) in results) {
+            try {
+                updateCategory(userId, packageName, category)
+            } catch (e: Exception) {
+                Log.e("AppCategoryRepo", "Error persisting category for $packageName", e)
+                // Still save locally even if Firestore fails
+                updateCategoryLocal(packageName, category)
+            }
+        }
+
+        saveLastCategorizationTime()
+        Log.d("AppCategoryRepo", "Categorized ${results.size} apps")
+        return results
+    }
+
+    // Gemini-powered categorization
+    private suspend fun categorizeWithGemini(apps: Map<String, String>): Map<String, String> {
+        val appList = apps.entries.joinToString("\n") { "${it.value} (${it.key})" }
+
+        val prompt = """
+            You are an app categorizer for a digital wellbeing app. Categorize each app as DISTRACTION, PRODUCTIVITY, or UTILITY.
+
+            DISTRACTION: Social media, games, streaming, entertainment apps that tend to consume time
+            PRODUCTIVITY: Work, study, task management, note-taking apps that help users be productive
+            UTILITY: Tools, communication, maps, calendar, email — essential daily-use apps
+
+            Apps to categorize:
+            $appList
+
+            Return ONLY a JSON object mapping packageName to category. Example:
+            {"com.instagram": "DISTRACTION", "com.google.docs": "PRODUCTIVITY", "com.whatsapp": "UTILITY"}
+        """.trimIndent()
+
+        val response = generativeModel.generateContent(prompt)
+        val responseText = response.text ?: throw Exception("Empty response from Gemini")
+
+        // Parse JSON response — extract JSON from possible markdown code blocks
+        val jsonStr = responseText
+            .replace("```json", "")
+            .replace("```", "")
+            .trim()
+
+        val jsonObject = org.json.JSONObject(jsonStr)
+        val results = mutableMapOf<String, String>()
+
+        for (packageName in apps.keys) {
+            val category = jsonObject.optString(packageName, CATEGORY_UTILITY)
+            // Validate category is one of the three valid values
+            results[packageName] = when (category) {
+                CATEGORY_DISTRACTION, CATEGORY_PRODUCTIVITY, CATEGORY_UTILITY -> category
+                else -> CATEGORY_UTILITY
+            }
+        }
+
+        return results
+    }
+
+    // Local heuristic fallback using known app patterns
+    private fun categorizeLocally(apps: Map<String, String>): Map<String, String> {
+        return apps.mapValues { (packageName, _) ->
+            // Check if any known prefix matches this package
+            val matchedEntry = KNOWN_APP_CATEGORIES.entries
+                .sortedByDescending { it.key.length } // Match longest prefix first
+                .find { packageName.startsWith(it.key) }
+
+            matchedEntry?.value ?: CATEGORY_UTILITY
+        }
+    }
+
+    // Get apps that haven't been categorized yet (new installs)
+    fun getUncategorizedApps(allApps: Map<String, String>, cachedCategories: Map<String, String>): Map<String, String> {
+        return allApps.filterKeys { it !in cachedCategories }
+    }
+
+    // --- Recategorization Tracking ---
+
+    suspend fun saveLastCategorizationTime() {
+        context.dataStore.edit { preferences ->
+            preferences[LAST_CATEGORIZATION_TIME_KEY] = System.currentTimeMillis()
+        }
+    }
+
+    fun getLastCategorizationTime(): Flow<Long> {
+        return context.dataStore.data.map { preferences ->
+            preferences[LAST_CATEGORIZATION_TIME_KEY] ?: 0L
         }
     }
 }
