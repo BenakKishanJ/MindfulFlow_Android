@@ -86,7 +86,6 @@ dependencies {
     // --- Vico Charts (Analytics Visualization) ---
     implementation(libs.vico.compose)
     implementation(libs.vico.compose.m3)
-    implementation(libs.vico.core)
     // --- WorkManager (Daily Aggregation) ---
     implementation("androidx.work:work-runtime-ktx:2.9.1")
     implementation("androidx.lifecycle:lifecycle-service:2.8.0")

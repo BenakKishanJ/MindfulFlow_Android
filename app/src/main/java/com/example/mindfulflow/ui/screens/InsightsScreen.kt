@@ -42,9 +42,11 @@ import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
 import com.patrykandpatrick.vico.compose.cartesian.layer.rememberColumnCartesianLayer
 import com.patrykandpatrick.vico.compose.cartesian.layer.rememberLineCartesianLayer
 import com.patrykandpatrick.vico.compose.cartesian.rememberCartesianChart
-import com.patrykandpatrick.vico.core.cartesian.data.CartesianChartModelProducer
-import com.patrykandpatrick.vico.core.cartesian.data.columnSeries
-import com.patrykandpatrick.vico.core.cartesian.data.lineSeries
+import com.patrykandpatrick.vico.compose.cartesian.axis.VerticalAxis
+import com.patrykandpatrick.vico.compose.cartesian.axis.HorizontalAxis
+import com.patrykandpatrick.vico.compose.cartesian.data.CartesianChartModelProducer
+import com.patrykandpatrick.vico.compose.cartesian.data.columnSeries
+import com.patrykandpatrick.vico.compose.cartesian.data.lineSeries
 import kotlinx.coroutines.delay
 import java.util.concurrent.Executors
 
@@ -364,10 +366,12 @@ fun ScreenTimeBarChart(entries: List<Pair<String, Long>>) {
                     .height(160.dp)
             ) {
                 CartesianChartHost(
-                    chart = rememberCartesianChart(
-                        rememberColumnCartesianLayer()
+                    rememberCartesianChart(
+                        rememberColumnCartesianLayer(),
+                        startAxis = VerticalAxis.rememberStart(),
+                        bottomAxis = HorizontalAxis.rememberBottom(),
                     ),
-                    modelProducer = modelProducer,
+                    modelProducer,
                     modifier = Modifier.fillMaxSize()
                 )
             }
@@ -437,10 +441,12 @@ fun BlinkRateLineChart(entries: List<Pair<String, Float>>) {
                     .height(160.dp)
             ) {
                 CartesianChartHost(
-                    chart = rememberCartesianChart(
-                        rememberLineCartesianLayer()
+                    rememberCartesianChart(
+                        rememberLineCartesianLayer(),
+                        startAxis = VerticalAxis.rememberStart(),
+                        bottomAxis = HorizontalAxis.rememberBottom(),
                     ),
-                    modelProducer = modelProducer,
+                    modelProducer,
                     modifier = Modifier.fillMaxSize()
                 )
             }

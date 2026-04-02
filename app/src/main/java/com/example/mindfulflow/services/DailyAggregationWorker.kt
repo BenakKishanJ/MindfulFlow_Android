@@ -12,6 +12,7 @@ import androidx.work.WorkerParameters
 import com.example.mindfulflow.repository.AnalyticsRepository
 import com.example.mindfulflow.repository.AppCategoryRepository
 import com.example.mindfulflow.repository.DailyAggregate
+import com.example.mindfulflow.repository.dataStore
 import kotlinx.coroutines.flow.first
 import java.text.SimpleDateFormat
 import java.util.Calendar
