@@ -11,12 +11,14 @@ import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -33,24 +35,39 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.mindfulflow.ui.theme.SageGreen
+import com.example.mindfulflow.ui.theme.MutedGreen
+import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
+import com.patrykandpatrick.vico.compose.cartesian.layer.rememberColumnCartesianLayer
+import com.patrykandpatrick.vico.compose.cartesian.layer.rememberLineCartesianLayer
+import com.patrykandpatrick.vico.compose.cartesian.rememberCartesianChart
+import com.patrykandpatrick.vico.core.cartesian.data.CartesianChartModelProducer
+import com.patrykandpatrick.vico.core.cartesian.data.columnSeries
+import com.patrykandpatrick.vico.core.cartesian.data.lineSeries
 import kotlinx.coroutines.delay
 import java.util.concurrent.Executors
-import com.example.mindfulflow.ui.theme.SageGreen
 
 @Composable
-fun InsightsScreen() {
+fun InsightsScreen(
+    analyticsViewModel: AnalyticsViewModel = viewModel()
+) {
     val context = LocalContext.current
+
+    // 1. Analytics state from ViewModel
+    val dailyAggregates by analyticsViewModel.dailyAggregates.collectAsState()
+    val selectedTimeSpan by analyticsViewModel.selectedTimeSpan.collectAsState()
+    val isLoading by analyticsViewModel.isLoading.collectAsState()
+
+    // 2. Camera state (existing logic preserved)
     var hasCameraPermission by remember {
         mutableStateOf(
             ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
         )
     }
-
     var blinkCount by remember { mutableIntStateOf(0) }
     var elapsedSeconds by remember { mutableIntStateOf(0) }
     var showPreview by remember { mutableStateOf(false) }
-
-    // NEW: Master toggle for the camera tracking. Defaults to false so it doesn't auto-start.
     var isCameraActive by remember { mutableStateOf(false) }
 
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -64,7 +81,7 @@ fun InsightsScreen() {
         }
     }
 
-    // NEW: The timer now only ticks up IF the camera is active!
+    // Timer only ticks when camera is active
     LaunchedEffect(isCameraActive, hasCameraPermission) {
         if (hasCameraPermission && isCameraActive) {
             while (true) {
@@ -82,12 +99,14 @@ fun InsightsScreen() {
 
     val showWarning = elapsedSeconds > 15 && bpm < 12
 
+    // 3. Main layout
     Column(
         modifier = Modifier
             .fillMaxSize()
             .padding(16.dp)
             .verticalScroll(rememberScrollState())
     ) {
+        // --- HEADER ---
         Text(
             text = "Your Insights",
             fontSize = 28.sp,
@@ -96,15 +115,60 @@ fun InsightsScreen() {
             modifier = Modifier.padding(bottom = 16.dp)
         )
 
+        // --- ANALYTICS SECTION ---
+        // Timeframe selector
+        AnalyticsTimeSpanSelector(
+            selectedSpan = selectedTimeSpan,
+            onSpanSelected = { analyticsViewModel.setTimeSpan(it) }
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // Charts or loading/empty state
+        when {
+            isLoading -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(200.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator(color = SageGreen)
+                }
+            }
+
+            dailyAggregates.isEmpty() -> {
+                AnalyticsEmptyState()
+            }
+
+            else -> {
+                // Screen Time Bar Chart
+                ScreenTimeBarChart(
+                    entries = analyticsViewModel.screenTimeEntries
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // Blink Rate Line Chart
+                BlinkRateLineChart(
+                    entries = analyticsViewModel.blinkRateEntries
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        // --- CAMERA SECTION (preserved, now below charts) ---
         if (hasCameraPermission) {
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+                elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+                shape = RoundedCornerShape(16.dp)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
 
-                    // NEW: Header Row with the LIVE indicator
+                    // Header with hidden camera feed
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -116,7 +180,6 @@ fun InsightsScreen() {
                             fontWeight = FontWeight.Bold
                         )
 
-                        // NEW: The "Hidden" Camera Feed Fix
                         if (isCameraActive) {
                             val cameraModifier = if (showPreview) {
                                 Modifier
@@ -124,14 +187,11 @@ fun InsightsScreen() {
                                     .height(300.dp)
                                     .clip(RoundedCornerShape(16.dp))
                             } else {
-                                // The Fix: Shrink it to 1 pixel and make it 100% transparent.
-                                // This prevents the Android measurement glitch while keeping the math running!
                                 Modifier
                                     .size(1.dp)
                                     .alpha(0f)
                             }
 
-                            // We pass the modifier directly to the feed and remove the Box wrapper
                             CameraPreviewFeed(
                                 modifier = cameraModifier,
                                 onBlinkDetected = { blinkCount++ }
@@ -147,7 +207,7 @@ fun InsightsScreen() {
                     ) {
                         StatBox(title = "Total Blinks", value = "$blinkCount")
                         StatBox(title = "Blink Rate", value = "$bpm BPM")
-                        StatBox(title = "Time", value = "${elapsedSeconds}s") // Added time to help with testing
+                        StatBox(title = "Time", value = "${elapsedSeconds}s")
                     }
 
                     Spacer(modifier = Modifier.height(16.dp))
@@ -164,7 +224,7 @@ fun InsightsScreen() {
                         Spacer(modifier = Modifier.height(16.dp))
                     }
 
-                    // NEW: Side-by-side buttons for tracking control and preview toggle
+                    // Control buttons
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -182,31 +242,15 @@ fun InsightsScreen() {
                         OutlinedButton(
                             onClick = { showPreview = !showPreview },
                             modifier = Modifier.weight(1f),
-                            enabled = isCameraActive // Disable preview button if camera is off
+                            enabled = isCameraActive
                         ) {
                             Text(if (showPreview) "Hide Cam" else "Show Cam")
                         }
                     }
                 }
             }
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            // NEW: The camera only exists in the UI tree IF isCameraActive is true
-            if (isCameraActive) {
-                val cameraModifier = if (showPreview) {
-                    Modifier.fillMaxWidth().height(300.dp).clip(RoundedCornerShape(16.dp))
-                } else {
-                    Modifier.size(0.dp)
-                }
-
-                Box(modifier = cameraModifier) {
-                    CameraPreviewFeed(onBlinkDetected = { blinkCount++ })
-                }
-            }
-
         } else {
-            // Empty state for no camera permission
+            // No camera permission state
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier
@@ -243,6 +287,222 @@ fun InsightsScreen() {
     }
 }
 
+// --- ANALYTICS COMPONENTS ---
+
+@Composable
+fun AnalyticsTimeSpanSelector(
+    selectedSpan: TimeSpan,
+    onSpanSelected: (TimeSpan) -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(50)),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        TimeSpan.values().forEach { span ->
+            val isSelected = span == selectedSpan
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(50))
+                    .background(if (isSelected) SageGreen else Color.Transparent)
+                    .clickable { onSpanSelected(span) }
+                    .padding(vertical = 12.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = span.name.lowercase().replaceFirstChar { it.uppercase() },
+                    color = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun ScreenTimeBarChart(entries: List<Pair<String, Long>>) {
+    if (entries.isEmpty()) return
+
+    val modelProducer = remember { CartesianChartModelProducer() }
+
+    LaunchedEffect(entries) {
+        modelProducer.runTransaction {
+            columnSeries {
+                series(entries.map { it.second.toFloat() / (1000f * 60f * 60f) }) // Convert ms to hours
+            }
+        }
+    }
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        shape = RoundedCornerShape(16.dp)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = "Screen Time",
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold
+            )
+
+            val totalMs = entries.sumOf { it.second }
+            val totalHours = totalMs / (1000f * 60f * 60f)
+            Text(
+                text = String.format("%.1f hrs total", totalHours),
+                fontSize = 14.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(160.dp)
+            ) {
+                CartesianChartHost(
+                    chart = rememberCartesianChart(
+                        rememberColumnCartesianLayer()
+                    ),
+                    modelProducer = modelProducer,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+
+            // Date labels
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                entries.forEach { (label, _) ->
+                    Text(
+                        text = label,
+                        fontSize = 10.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f),
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun BlinkRateLineChart(entries: List<Pair<String, Float>>) {
+    if (entries.isEmpty()) return
+
+    val modelProducer = remember { CartesianChartModelProducer() }
+
+    LaunchedEffect(entries) {
+        modelProducer.runTransaction {
+            lineSeries {
+                series(entries.map { it.second })
+            }
+        }
+    }
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        shape = RoundedCornerShape(16.dp)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = "Blink Rate",
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold
+            )
+
+            val avgRate = if (entries.isNotEmpty()) {
+                entries.map { it.second }.average().toFloat()
+            } else {
+                0f
+            }
+            Text(
+                text = String.format("%.1f blinks/min avg", avgRate),
+                fontSize = 14.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(160.dp)
+            ) {
+                CartesianChartHost(
+                    chart = rememberCartesianChart(
+                        rememberLineCartesianLayer()
+                    ),
+                    modelProducer = modelProducer,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+
+            // Date labels
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                entries.forEach { (label, _) ->
+                    Text(
+                        text = label,
+                        fontSize = 10.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f),
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun AnalyticsEmptyState() {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        shape = RoundedCornerShape(16.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 32.dp, horizontal = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Icon(
+                Icons.Default.BarChart,
+                contentDescription = null,
+                modifier = Modifier.size(48.dp),
+                tint = MutedGreen
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(
+                text = "No analytics data yet",
+                fontSize = 18.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = "Tracking data will appear here after a day of use. Keep using your phone normally and check back tomorrow.",
+                fontSize = 14.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                textAlign = TextAlign.Center
+            )
+        }
+    }
+}
+
+// --- EXISTING CAMERA COMPONENTS (preserved) ---
+
 @Composable
 fun StatBox(title: String, value: String) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -251,7 +511,6 @@ fun StatBox(title: String, value: String) {
     }
 }
 
-// ... Keep your existing CameraPreviewFeed function exactly the same here ...
 @Composable
 fun CameraPreviewFeed(modifier: Modifier = Modifier, onBlinkDetected: () -> Unit) {
     val context = LocalContext.current
@@ -260,7 +519,7 @@ fun CameraPreviewFeed(modifier: Modifier = Modifier, onBlinkDetected: () -> Unit
     val cameraAnalysisExecutor = remember { Executors.newSingleThreadExecutor() }
 
     AndroidView(
-        modifier = modifier, // 2. Use the passed-in modifier here instead of fillMaxSize()
+        modifier = modifier,
         factory = { ctx ->
             val previewView = PreviewView(ctx)
             val mainExecutor = ContextCompat.getMainExecutor(ctx)
