@@ -42,12 +42,13 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.mindfulflow.repository.AppCategoryRepository
 import com.example.mindfulflow.ui.theme.DistractionLight
 import com.example.mindfulflow.ui.theme.ProductivityLight
-import com.example.mindfulflow.ui.theme.SageGreen
+import com.example.mindfulflow.ui.theme.PrimaryGreen
 import com.example.mindfulflow.services.ContextEngineService
 import androidx.core.content.ContextCompat
 import androidx.navigation.NavController
 import com.example.mindfulflow.ui.components.RecommendationCard
 import com.example.mindfulflow.ui.components.RecommendationLoadingCard
+import com.example.mindfulflow.ui.components.StreakIndicator
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -60,6 +61,7 @@ fun HomeScreen(
     viewModel: ScreenTimeViewModel = viewModel(),
     profileViewModel: ProfileViewModel = viewModel(),
     recommendationViewModel: RecommendationViewModel = viewModel(),
+    homeViewModel: HomeViewModel = viewModel(),
     navController: NavController
 ) {
     val context = LocalContext.current
@@ -95,6 +97,10 @@ fun HomeScreen(
     // Recommendation state
     val currentRecommendation by recommendationViewModel.currentRecommendation.collectAsState()
     val isRecommendationLoading by recommendationViewModel.isLoading.collectAsState()
+
+    // Streak state
+    val streakData by homeViewModel.streakData.collectAsState()
+    val isLoadingStreak by homeViewModel.isLoadingStreak.collectAsState()
 
     // Load recommendation on screen entry
     LaunchedEffect(Unit) {
@@ -149,6 +155,21 @@ fun HomeScreen(
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.weight(1f)
                 )
+                
+                // --- STREAK INDICATOR ---
+                if (isLoadingStreak) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(16.dp),
+                        strokeWidth = 2.dp,
+                        color = PrimaryGreen
+                    )
+                } else if (streakData != null) {
+                    StreakIndicator(
+                        streak = streakData!!.currentStreak,
+                        longestStreak = streakData!!.longestStreak,
+                        modifier = Modifier.padding(horizontal = 8.dp)
+                    )
+                }
                 
                 // --- TOGGLE: Show All Apps ---
                 Switch(
