@@ -49,6 +49,14 @@ class AppCategoryRepository(private val context: Context, private val firestore:
         // Categorization
         private val LAST_CATEGORIZATION_TIME_KEY = longPreferencesKey("last_categorization_time")
 
+        // Recommendation engine
+        private val LAST_RECOMMENDATION_TIME_KEY = longPreferencesKey("last_recommendation_time")
+        private val RECOMMENDATION_FEEDBACK_KEY = stringPreferencesKey("recommendation_feedback")
+
+        // Bubble position
+        private val BUBBLE_POS_X_KEY = intPreferencesKey("bubble_pos_x")
+        private val BUBBLE_POS_Y_KEY = intPreferencesKey("bubble_pos_y")
+
         // Default values
         const val PRESET_MODERATE = "moderate"
         const val PRESET_STRICT = "strict"
@@ -392,6 +400,45 @@ class AppCategoryRepository(private val context: Context, private val firestore:
     fun getLastCategorizationTime(): Flow<Long> {
         return context.dataStore.data.map { preferences ->
             preferences[LAST_CATEGORIZATION_TIME_KEY] ?: 0L
+        }
+    }
+
+    // --- Recommendation Engine ---
+
+    // Save last recommendation timestamp (for rate limiting)
+    suspend fun saveLastRecommendationTime() {
+        context.dataStore.edit { preferences ->
+            preferences[LAST_RECOMMENDATION_TIME_KEY] = System.currentTimeMillis()
+        }
+    }
+
+    // Get last recommendation timestamp
+    fun getLastRecommendationTime(): Flow<Long> {
+        return context.dataStore.data.map { preferences ->
+            preferences[LAST_RECOMMENDATION_TIME_KEY] ?: 0L
+        }
+    }
+
+    // Save recommendation feedback (thumbs up/down) as JSON map
+    suspend fun saveRecommendationFeedback(recommendationId: String, isPositive: Boolean) {
+        context.dataStore.edit { preferences ->
+            val existing = preferences[RECOMMENDATION_FEEDBACK_KEY] ?: "{}"
+            val feedbackMap = org.json.JSONObject(existing)
+            feedbackMap.put(recommendationId, if (isPositive) "up" else "down")
+            // 1. Keep only last 10 entries to avoid unbounded growth
+            val keys = feedbackMap.keys().asSequence().toList()
+            if (keys.size > 10) {
+                val toRemove = keys.take(keys.size - 10)
+                toRemove.forEach { feedbackMap.remove(it) }
+            }
+            preferences[RECOMMENDATION_FEEDBACK_KEY] = feedbackMap.toString()
+        }
+    }
+
+    // Get feedback history as JSON string (for Gemini prompt context)
+    fun getRecommendationFeedbackHistory(): Flow<String> {
+        return context.dataStore.data.map { preferences ->
+            preferences[RECOMMENDATION_FEEDBACK_KEY] ?: "{}"
         }
     }
 }
