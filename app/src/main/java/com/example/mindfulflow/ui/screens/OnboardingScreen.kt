@@ -3,7 +3,6 @@ package com.example.mindfulflow.ui.screens
 import android.Manifest
 import android.content.Context
 import android.content.Intent
-import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
@@ -109,6 +108,7 @@ fun OnboardingScreen(
                     onPrevious = { viewModel.previousPage() }
                 )
                 3 -> CategorizationReviewPage(
+                    viewModel = viewModel,
                     onNext = { viewModel.nextPage() },
                     onPrevious = { viewModel.previousPage() },
                     onCategoryChange = { packageName, newCategory ->
@@ -686,13 +686,20 @@ fun PresetCard(label: String, description: String, isSelected: Boolean, onClick:
 // --- Page 4: Categorization Review ---
 @Composable
 fun CategorizationReviewPage(
+    viewModel: OnboardingViewModel,
     onNext: () -> Unit,
     onPrevious: () -> Unit,
     onCategoryChange: (String, String) -> Unit
 ) {
     val context = LocalContext.current
-    val installedApps = remember { getInstalledAppsInfo(context) }
+    val isCategorizing by viewModel.isCategorizing.collectAsState()
+    val categorizedApps by viewModel.categorizedApps.collectAsState()
     var selectedApp by remember { mutableStateOf<String?>(null) }
+
+    // Trigger AI categorization when the page is first shown
+    LaunchedEffect(Unit) {
+        viewModel.categorizeAppsWithAI(context)
+    }
 
     Column(
         modifier = Modifier
@@ -718,18 +725,38 @@ fun CategorizationReviewPage(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        LazyColumn(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            contentPadding = PaddingValues(bottom = 16.dp)
-        ) {
-            items(installedApps) { app ->
-                AppCategoryReviewRow(
-                    app = app,
-                    isSelected = selectedApp == app.packageName,
-                    onSelect = { selectedApp = if (selectedApp == app.packageName) null else app.packageName },
-                    onCategoryChange = onCategoryChange
-                )
+        if (isCategorizing) {
+            // Loading state while AI categorizes apps
+            Box(
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    CircularProgressIndicator(
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Text(
+                        text = "Analyzing your apps...",
+                        fontSize = 16.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(bottom = 16.dp)
+            ) {
+                items(categorizedApps) { app ->
+                    AppCategoryReviewRow(
+                        app = app,
+                        isSelected = selectedApp == app.packageName,
+                        onSelect = { selectedApp = if (selectedApp == app.packageName) null else app.packageName },
+                        onCategoryChange = onCategoryChange
+                    )
+                }
             }
         }
 
@@ -879,21 +906,14 @@ fun getInstalledAppsInfo(context: Context): List<InstalledAppInfo> {
         }
         .map { appInfo ->
             val appName = packageManager.getApplicationLabel(appInfo).toString()
-            // Simple heuristic categorization based on Android's category
-            val category = when (appInfo.category) {
-                ApplicationInfo.CATEGORY_SOCIAL -> AppCategoryRepository.CATEGORY_DISTRACTION
-                ApplicationInfo.CATEGORY_GAME -> AppCategoryRepository.CATEGORY_DISTRACTION
-                ApplicationInfo.CATEGORY_PRODUCTIVITY -> AppCategoryRepository.CATEGORY_PRODUCTIVITY
-                else -> AppCategoryRepository.CATEGORY_UTILITY
-            }
-            // Confidence: lower for apps without a declared category
-            val confidence = if (appInfo.category != 0) 0.85f else 0.5f
+            // Default category — AI categorization will override these
+            val category = AppCategoryRepository.CATEGORY_UTILITY
 
             InstalledAppInfo(
                 packageName = appInfo.packageName,
                 appName = appName,
                 category = category,
-                confidence = confidence
+                confidence = 0.5f
             )
         }
         .sortedBy { it.appName.lowercase() }
