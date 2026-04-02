@@ -33,6 +33,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.delay
 import java.util.concurrent.Executors
+import com.example.mindfulflow.ui.theme.SageGreen
 
 @Composable
 fun InsightsScreen() {
@@ -157,7 +158,7 @@ fun InsightsScreen() {
                         }
                         Spacer(modifier = Modifier.height(16.dp))
                     } else if (elapsedSeconds > 0) {
-                        Text("Your blink rate is healthy.", color = Color(0xFF388E3C), fontWeight = FontWeight.SemiBold)
+                        Text("Your blink rate is healthy.", color = SageGreen, fontWeight = FontWeight.SemiBold)
                         Spacer(modifier = Modifier.height(16.dp))
                     }
 

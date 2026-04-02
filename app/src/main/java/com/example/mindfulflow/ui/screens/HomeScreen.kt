@@ -15,6 +15,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -29,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -38,14 +40,21 @@ import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.mindfulflow.repository.AppCategoryRepository
+import com.example.mindfulflow.ui.theme.DistractionLight
+import com.example.mindfulflow.ui.theme.ProductivityLight
+import com.example.mindfulflow.services.ContextEngineService
 import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
 @Composable
-fun HomeScreen(viewModel: ScreenTimeViewModel = viewModel()) {
+fun HomeScreen(
+    viewModel: ScreenTimeViewModel = viewModel(),
+    profileViewModel: ProfileViewModel = viewModel()
+) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     val repo = AppCategoryRepository(context, FirebaseFirestore.getInstance())
@@ -58,6 +67,9 @@ fun HomeScreen(viewModel: ScreenTimeViewModel = viewModel()) {
     val isLoading by viewModel.isLoading.collectAsState()
     val selectedTimeSpan by viewModel.selectedTimeSpan.collectAsState()
     
+    // Collect categories flow
+    val categories by repo.getAllCategories().collectAsState(initial = emptyMap())
+    
     // Auth State for User ID
     val authViewModel: AuthViewModel = viewModel()
     val authState by authViewModel.authState.collectAsState()
@@ -69,137 +81,210 @@ fun HomeScreen(viewModel: ScreenTimeViewModel = viewModel()) {
 
     val currentDate = remember { SimpleDateFormat("EEEE, MMMM d", Locale.getDefault()).format(Date()) }
 
-    Column(
+    // Pull-to-refresh state
+    var isRefreshing by remember { mutableStateOf(false) }
+    var pullOffset by remember { mutableStateOf(0f) }
+
+    Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .padding(horizontal = 16.dp)
+            .pointerInput(Unit) {
+                detectVerticalDragGestures(
+                    onVerticalDrag = { _, dragAmount ->
+                        if (dragAmount > 0 && !isRefreshing) {
+                            pullOffset += dragAmount
+                        }
+                    },
+                    onDragEnd = {
+                        if (pullOffset > 150) { // Threshold to trigger refresh
+                            isRefreshing = true
+                            coroutineScope.launch {
+                                val userId = (authState as? AuthState.Authenticated)?.userId
+                                if (userId != null) {
+                                    repo.syncFromFirestore(userId)
+                                }
+                                // Refresh local usage data
+                                viewModel.refresh()
+                                delay(1000) // Simulate network delay
+                                isRefreshing = false
+                                pullOffset = 0f
+                            }
+                        } else {
+                            pullOffset = 0f
+                        }
+                    }
+                )
+            }
     ) {
-        Spacer(modifier = Modifier.height(24.dp))
-
-        // --- HEADER ---
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = "Dashboard",
-                fontSize = 32.sp,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.weight(1f)
-            )
-            
-            // --- TOGGLE: Show All Apps ---
-            Switch(
-                checked = showAllApps,
-                onCheckedChange = { showAllApps = it },
-                modifier = Modifier.padding(end = 8.dp)
-            )
-            Text("Show All", fontSize = 12.sp)
-        }
-        
-        Text(
-            text = currentDate,
-            fontSize = 16.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(bottom = 24.dp)
-        )
-
-        if (!hasPermission) {
-            PermissionRequestCard(context) { hasPermission = checkUsageStatsPermission(context) }
-            return@Column
-        }
-
-        // --- OVERLAY SERVICE TRIGGER ---
-        Button(
-            onClick = {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(context)) {
-                    val intent = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}"))
-                    context.startActivity(intent)
-                } else {
-                    context.startService(Intent(context, com.example.mindfulflow.services.OverlayService::class.java))
-                }
-            },
-            modifier = Modifier.fillMaxWidth()
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+                .padding(horizontal = 16.dp)
         ) {
-            Text("Launch Mindful Bubble")
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        // --- TIME SPAN TOGGLES ---
-        TimeSpanSelector(
-            selectedSpan = selectedTimeSpan,
-            onSpanSelected = { viewModel.setTimeSpan(it) }
-        )
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        if (isLoading) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
-            }
-        } else if (usageData.isEmpty()) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("No screen time data available.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        } else {
-            // Calculate total time for percentages
-            val totalTimeMs = usageData.sumOf { it.timeInForegroundMs }
-
-            // --- CUSTOM CATEGORY BAR GRAPH ---
-            CategoryBarGraph(usageData = usageData, totalTimeMs = totalTimeMs)
-
             Spacer(modifier = Modifier.height(24.dp))
 
+            // --- HEADER ---
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "Dashboard",
+                    fontSize = 32.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.weight(1f)
+                )
+                
+                // --- TOGGLE: Show All Apps ---
+                Switch(
+                    checked = showAllApps,
+                    onCheckedChange = { showAllApps = it },
+                    modifier = Modifier.padding(end = 8.dp)
+                )
+                Text("Show All", fontSize = 12.sp)
+            }
+            
             Text(
-                text = "Most Used Apps",
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.padding(bottom = 12.dp)
+                text = currentDate,
+                fontSize = 16.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(bottom = 24.dp)
             )
 
-            // --- DETAILED APP LIST ---
-            // We need to observe categories to filter properly
-            val categories by repo.getAllCategories().collectAsState(initial = emptyMap())
+            if (!hasPermission) {
+                PermissionRequestCard(context) { hasPermission = checkUsageStatsPermission(context) }
+                return@Box
+            }
+
+            // --- TRACKING CONTROLS ---
+            val isTrackingEnabled by profileViewModel.isTrackingEnabled.collectAsState()
             
-            LazyColumn(
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                contentPadding = PaddingValues(bottom = 80.dp) // Leave room for bottom nav bar
-            ) {
-                items(usageData) { appData ->
-                    val category = categories[appData.packageName] ?: AppCategoryRepository.CATEGORY_UTILITY
-                    
-                    // Filter Logic: Only show if Distraction OR Productivity, OR showAllApps is true
-                    if (showAllApps || category != AppCategoryRepository.CATEGORY_UTILITY) {
-                        AppCategoryRow(
-                            appData = appData,
-                            currentCategory = category,
-                            isSelected = selectedAppPackage == appData.packageName,
-                            onLongPress = {
-                                selectedAppPackage = appData.packageName
-                                // Haptic feedback
-                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                                    vibrator.vibrate(VibrationEffect.createOneShot(50, VibrationEffect.DEFAULT_AMPLITUDE))
-                                } else {
-                                    vibrator.vibrate(50)
-                                }
-                            },
-                            onCategorySelected = { newCategory ->
-                                coroutineScope.launch {
-                                    val userId = (authState as? AuthState.Authenticated)?.userId
-                                    if (userId != null) {
-                                        repo.updateCategory(userId, appData.packageName, newCategory)
-                                    }
-                                    selectedAppPackage = null
-                                }
-                            }
+            if (!isTrackingEnabled) {
+                Card(
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = "Tracking is currently paused.",
+                            color = MaterialTheme.colorScheme.onErrorContainer,
+                            fontWeight = FontWeight.Medium
                         )
+                        Button(
+                            onClick = {
+                                context.startService(Intent(context, ContextEngineService::class.java))
+                                // Update persistent state via ViewModel
+                                profileViewModel.toggleTracking(context, true)
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                        ) {
+                            Text("Start Tracking")
+                        }
+                    }
+                }
+            }
+
+            // --- CONTENT AREA ---
+            LazyColumn(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                contentPadding = PaddingValues(bottom = 80.dp)
+            ) {
+                if (isLoading) {
+                    item {
+                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator()
+                        }
+                    }
+                } else if (usageData.isEmpty()) {
+                    item {
+                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Text("No screen time data available.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                } else {
+                    // Calculate total time for percentages
+                    val totalTimeMs = usageData.sumOf { it.timeInForegroundMs }
+
+                    // --- CUSTOM CATEGORY BAR GRAPH ---
+                    item {
+                        CategoryBarGraph(usageData = usageData, totalTimeMs = totalTimeMs)
+                    }
+
+                    item {
+                        Spacer(modifier = Modifier.height(24.dp))
+                    }
+
+                    item {
+                        Text(
+                            text = "Most Used Apps",
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onBackground,
+                            modifier = Modifier.padding(bottom = 12.dp)
+                        )
+                    }
+
+                    // --- DETAILED APP LIST ---
+                    // We need to observe categories to filter properly
+                    
+                    items(usageData) { appData ->
+                        val category = categories[appData.packageName] ?: AppCategoryRepository.CATEGORY_UTILITY
+                        
+                        // Filter Logic: Only show if Distraction OR Productivity, OR showAllApps is true
+                        if (showAllApps || category != AppCategoryRepository.CATEGORY_UTILITY) {
+                            AppCategoryRow(
+                                appData = appData,
+                                currentCategory = category,
+                                isSelected = selectedAppPackage == appData.packageName,
+                                onLongPress = {
+                                    selectedAppPackage = appData.packageName
+                                    // Haptic feedback
+                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                                        vibrator.vibrate(VibrationEffect.createOneShot(50, VibrationEffect.DEFAULT_AMPLITUDE))
+                                    } else {
+                                        vibrator.vibrate(50)
+                                    }
+                                },
+                                onCategorySelected = { newCategory ->
+                                    coroutineScope.launch {
+                                        val userId = (authState as? AuthState.Authenticated)?.userId
+                                        if (userId != null) {
+                                            repo.updateCategory(userId, appData.packageName, newCategory)
+                                        }
+                                        selectedAppPackage = null
+                                    }
+                                }
+                            )
+                        }
                     }
                 }
             }
         }
+        
+        // Custom Pull Refresh Indicator
+        if (isRefreshing || pullOffset > 0) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .offset(y = (pullOffset / 2).dp.coerceAtMost(100.dp)) // Visual feedback
+            ) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(24.dp),
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+        }
     }
 }
+
+// --- UI COMPONENTS (Kept from previous version) ---
 
 @Composable
 fun AppCategoryRow(
@@ -210,8 +295,8 @@ fun AppCategoryRow(
     onCategorySelected: (String) -> Unit
 ) {
     val bgColor = when (currentCategory) {
-        AppCategoryRepository.CATEGORY_DISTRACTION -> Color(0xFFFFEBEE) // Light Red
-        AppCategoryRepository.CATEGORY_PRODUCTIVITY -> Color(0xFFE3F2FD) // Light Blue
+        AppCategoryRepository.CATEGORY_DISTRACTION -> DistractionLight
+        AppCategoryRepository.CATEGORY_PRODUCTIVITY -> ProductivityLight
         else -> MaterialTheme.colorScheme.surface
     }
 
@@ -282,8 +367,6 @@ fun AppCategoryRow(
         }
     }
 }
-
-// --- UI COMPONENTS (Kept from previous version) ---
 
 @Composable
 fun TimeSpanSelector(selectedSpan: TimeSpan, onSpanSelected: (TimeSpan) -> Unit) {
@@ -410,15 +493,4 @@ fun formatTime(ms: Long): String {
     val hours = totalMinutes / 60
     val mins = totalMinutes % 60
     return if (hours > 0) "${hours}h ${mins}m" else "${mins}m"
-}
-
-fun checkUsageStatsPermission(context: Context): Boolean {
-    val appOps = context.getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
-    val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-        appOps.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), context.packageName)
-    } else {
-        @Suppress("DEPRECATION")
-        appOps.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), context.packageName)
-    }
-    return mode == AppOpsManager.MODE_ALLOWED
 }

@@ -25,6 +25,11 @@ import com.example.mindfulflow.AppCategory
 import com.example.mindfulflow.InterventionManager
 import com.example.mindfulflow.OcularHealthStatus
 import com.example.mindfulflow.R
+import com.example.mindfulflow.ui.theme.DistractionLight
+import com.example.mindfulflow.ui.theme.MutedGreen
+import com.example.mindfulflow.ui.theme.ProductivityLight
+import com.example.mindfulflow.ui.theme.SageGreen
+import com.example.mindfulflow.ui.theme.UtilityLight
 
 @Composable
 fun MindfulBubble(
@@ -37,9 +42,9 @@ fun MindfulBubble(
     
     // Dynamic Color based on App Category
     val color = when (state.currentCategory) {
-        AppCategory.DISTRACTION -> Color(0xFFFFEBEE) // Light Red
-        AppCategory.PRODUCTIVITY -> Color(0xFFE3F2FD) // Light Blue
-        else -> Color(0xFFF5F5F5) // Light Gray for Utility
+        AppCategory.DISTRACTION -> DistractionLight
+        AppCategory.PRODUCTIVITY -> ProductivityLight
+        else -> UtilityLight
     }
 
     // Select Mascot Image based on Category and Ocular Status
@@ -128,21 +133,21 @@ fun MindfulBubble(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 // Action Buttons
-                Button(
-                    onClick = { /* Handle 20-20-20 */ },
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4CAF50))
-                ) {
-                    Text("Start 20-20-20 Break")
-                }
-                Spacer(modifier = Modifier.height(8.dp))
-                Button(
-                    onClick = { /* Handle Chat */ },
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2196F3))
-                ) {
-                    Text("Chat with Coach")
-                }
+                    Button(
+                        onClick = { /* Handle 20-20-20 */ },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = SageGreen)
+                    ) {
+                        Text("Start 20-20-20 Break")
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Button(
+                        onClick = { /* Handle Chat */ },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = MutedGreen)
+                    ) {
+                        Text("Chat with Coach")
+                    }
 
                 Spacer(modifier = Modifier.height(8.dp))
                 // Close Button
