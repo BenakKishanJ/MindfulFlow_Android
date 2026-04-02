@@ -33,10 +33,10 @@ Help users build healthier phone habits through awareness, timely interventions,
 
 - [x] Onboarding-driven flow: clear setup on first launch, then the app guides the user through their day — **Phase 1 complete**
 - [x] Clean & minimal visual redesign (Headspace/Apple Health aesthetic) — **Phase 1 complete**
-- [x] AI-first app categorization: auto-categorize installed apps, user can override manually — **Phase 1 (local), Phase 3 (AI)**
-- [x] Enhanced bubble overlay: daily screen time counter, time remaining before alert, eye health status, real-time nudges with haptic feedback — **Phase 1 complete**
+- [x] AI-first app categorization: auto-categorize installed apps, user can override manually — **Phase 1 (local), Phase 3 (AI) complete**
+- [x] Enhanced bubble overlay: daily screen time counter, time remaining before alert, eye health status, real-time nudges with haptic feedback — **Phase 1 + Phase 3 (waveform haptics) complete**
 - [x] Threshold-based screen time alerts: notifications when user exceeds time limits on distractive apps (research optimal thresholds) — **Phase 1 complete**
-- [ ] Personalized AI recommendations based on user data, including exercise suggestions from the exercises page
+- [x] Personalized AI recommendations based on user data, including exercise suggestions from the exercises page — **Phase 3 complete**
 - [x] Historical trend analytics: daily/weekly/monthly charts for screen time, blink rate, app usage — **Phase 2 complete**
 - [ ] Lightweight reward feedback for corrective measures (visual encouragement, not heavy gamification)
 
