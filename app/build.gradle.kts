@@ -83,6 +83,10 @@ dependencies {
     implementation(libs.androidx.media3.common)
     implementation(libs.androidx.compose.foundation)
     implementation(libs.androidx.datastore.preferences)
+    // --- Vico Charts (Analytics Visualization) ---
+    implementation(libs.vico.compose)
+    implementation(libs.vico.compose.m3)
+    implementation(libs.vico.core)
     implementation("androidx.lifecycle:lifecycle-service:2.8.0")
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
