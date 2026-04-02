@@ -109,7 +109,12 @@ Plans:
 2. User sees a streak indicator for consecutive days within limits
 3. All reward feedback is visual/animation only — no points, achievements, or leaderboards
 
-**Plans**: TBD
+**Plans**: 3 plans
+
+Plans:
+- [ ] 04-01-PLAN.md — Lottie dependency + StreakRepository (streak calculation from DailyAggregate data)
+- [ ] 04-02-PLAN.md — StreakIndicator UI + HomeScreen integration (streak display in dashboard header)
+- [ ] 04-03-PLAN.md — Encouragement animation + HomeScreen wiring (within-limit celebration, once-per-day)
 
 **UI hint**: yes
 
@@ -122,7 +127,7 @@ Plans:
 | 1. Foundation & Onboarding | 1/1 | Complete   | 2026-04-02 |
 | 2. Analytics & Charts | 3/3 | Complete | 2026-04-02 |
 | 3. AI Enhancement & Haptics | 1/5 | Executing | - |
-| 4. Polish & Rewards | 0/3 | Not started | - |
+| 4. Polish & Rewards | 0/3 | Planned | - |
 
 ---
 
