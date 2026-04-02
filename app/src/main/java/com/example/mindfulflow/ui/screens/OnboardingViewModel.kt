@@ -1,6 +1,8 @@
 package com.example.mindfulflow.ui.screens
 
 import android.app.Application
+import android.content.Context
+import android.content.pm.PackageManager
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -60,6 +62,14 @@ class OnboardingViewModel(application: Application) : AndroidViewModel(applicati
 
     private val _state = MutableStateFlow(OnboardingState())
     val state: StateFlow<OnboardingState> = _state.asStateFlow()
+
+    // AI categorization loading state
+    private val _isCategorizing = MutableStateFlow(false)
+    val isCategorizing: StateFlow<Boolean> = _isCategorizing.asStateFlow()
+
+    // AI-categorized apps list
+    private val _categorizedApps = MutableStateFlow<List<InstalledAppInfo>>(emptyList())
+    val categorizedApps: StateFlow<List<InstalledAppInfo>> = _categorizedApps.asStateFlow()
 
     // Navigate to next page
     fun nextPage() {
@@ -181,9 +191,46 @@ class OnboardingViewModel(application: Application) : AndroidViewModel(applicati
         viewModelScope.launch {
             try {
                 repository.updateCategoryLocal(packageName, newCategory)
+                // Update the local categorized apps list so UI reflects the change immediately
+                _categorizedApps.value = _categorizedApps.value.map { app ->
+                    if (app.packageName == packageName) app.copy(category = newCategory) else app
+                }
                 Log.d("OnboardingVM", "Updated local category for $packageName to $newCategory")
             } catch (e: Exception) {
                 Log.e("OnboardingVM", "Error updating category for $packageName", e)
+            }
+        }
+    }
+
+    // AI-powered app categorization using Gemini with local fallback
+    fun categorizeAppsWithAI(context: Context) {
+        viewModelScope.launch {
+            _isCategorizing.value = true
+            try {
+                // Get installed apps as a map (packageName → appName)
+                val installedApps = getInstalledAppsInfo(context)
+                val appsMap = installedApps.associate { it.packageName to it.appName }
+
+                // Get userId from Firebase Auth (may be null if not signed in during onboarding)
+                val userId = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid ?: ""
+
+                // Call AI categorization (Gemini + local fallback)
+                val results = repository.categorizeApps(userId, appsMap)
+
+                // Build categorized apps list with AI results
+                _categorizedApps.value = installedApps.map { app ->
+                    app.copy(category = results[app.packageName] ?: AppCategoryRepository.CATEGORY_UTILITY)
+                }
+
+                Log.d("OnboardingVM", "AI categorized ${results.size} apps")
+            } catch (e: Exception) {
+                Log.e("OnboardingVM", "Error during AI categorization", e)
+                // On any error, still show apps with default categories
+                if (_categorizedApps.value.isEmpty()) {
+                    _categorizedApps.value = getInstalledAppsInfo(context)
+                }
+            } finally {
+                _isCategorizing.value = false
             }
         }
     }
