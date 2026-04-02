@@ -11,9 +11,14 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -21,7 +26,9 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.mindfulflow.navigation.Screen
+import com.example.mindfulflow.repository.AppCategoryRepository
 import com.example.mindfulflow.services.ContextEngineService
+import com.example.mindfulflow.services.OverlayService
 import com.example.mindfulflow.ui.screens.AuthScreen
 import com.example.mindfulflow.ui.screens.AuthState
 import com.example.mindfulflow.ui.screens.AuthViewModel
@@ -29,15 +36,47 @@ import com.example.mindfulflow.ui.screens.ChatbotScreen
 import com.example.mindfulflow.ui.screens.ExercisesScreen
 import com.example.mindfulflow.ui.screens.HomeScreen
 import com.example.mindfulflow.ui.screens.InsightsScreen
+import com.example.mindfulflow.ui.screens.OnboardingScreen
 import com.example.mindfulflow.ui.screens.ProfileScreen
+import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         
-        // Start ContextEngineService immediately
-        val serviceIntent = Intent(this, ContextEngineService::class.java)
-        startService(serviceIntent)
+        // Check persistent tracking state before starting service
+        val repo = AppCategoryRepository(this, FirebaseFirestore.getInstance())
+        lifecycleScope.launch {
+            repo.isTrackingEnabled().collect { isEnabled ->
+                if (isEnabled) {
+                    val serviceIntent = Intent(this@MainActivity, ContextEngineService::class.java)
+                    startService(serviceIntent)
+                }
+            }
+        }
+        
+        // Register Activity Lifecycle Callbacks to auto-show bubble when app is backgrounded
+        application.registerActivityLifecycleCallbacks(object : android.app.Application.ActivityLifecycleCallbacks {
+            override fun onActivityPaused(activity: android.app.Activity) {
+                if (activity is MainActivity) {
+                    lifecycleScope.launch {
+                        if (repo.isTrackingEnabled().first()) {
+                            // Start OverlayService when MainActivity is paused (app goes to background)
+                            val overlayIntent = Intent(this@MainActivity, OverlayService::class.java)
+                            startService(overlayIntent)
+                        }
+                    }
+                }
+            }
+            override fun onActivityCreated(activity: android.app.Activity, savedInstanceState: android.os.Bundle?) {}
+            override fun onActivityStarted(activity: android.app.Activity) {}
+            override fun onActivityResumed(activity: android.app.Activity) {}
+            override fun onActivityStopped(activity: android.app.Activity) {}
+            override fun onActivitySaveInstanceState(activity: android.app.Activity, outState: android.os.Bundle) {}
+            override fun onActivityDestroyed(activity: android.app.Activity) {}
+        })
         
         setContent {
             MindfulFlowApp()
@@ -47,11 +86,36 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun MindfulFlowApp() {
-    // 1. Grab our AuthViewModel and observe the user's current state
+    // 1. Check onboarding completion status
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var isOnboardingComplete by remember { mutableStateOf(false) }
+    var onboardingChecked by remember { mutableStateOf(false) }
+    
+    LaunchedEffect(Unit) {
+        val repo = AppCategoryRepository(context, FirebaseFirestore.getInstance())
+        isOnboardingComplete = repo.isOnboardingComplete().first()
+        onboardingChecked = true
+    }
+    
+    // Show nothing until we've checked onboarding status
+    if (!onboardingChecked) return
+    
+    // 2. Onboarding route — shown on first launch
+    if (!isOnboardingComplete) {
+        OnboardingScreen(
+            onComplete = {
+                // After onboarding completes, re-render will skip to auth check
+                isOnboardingComplete = true
+            }
+        )
+        return
+    }
+    
+    // 3. Auth check (existing flow)
     val authViewModel: AuthViewModel = viewModel()
     val authState by authViewModel.authState.collectAsState()
 
-    // 2. The Conditional Router!
+    // 4. The Conditional Router!
     if (authState is AuthState.Authenticated) {
         // --- LOGGED IN ROUTE ---
         // If authenticated, we show the full app with the bottom navigation bar
