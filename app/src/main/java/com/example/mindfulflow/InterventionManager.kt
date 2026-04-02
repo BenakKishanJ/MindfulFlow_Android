@@ -6,12 +6,14 @@ import kotlinx.coroutines.flow.asStateFlow
 
 enum class AppCategory { DISTRACTION, PRODUCTIVITY, UTILITY, IGNORE }
 enum class OcularHealthStatus { HEALTHY, TRACKING, STRAINED, UNKNOWN }
+enum class AlertType { NONE, THRESHOLD_EXCEEDED, EYE_BREAK_REMINDER, DAILY_SUMMARY }
 
 data class InterventionState(
     val currentCategory: AppCategory = AppCategory.IGNORE,
     val distractionTimeMinutes: Int = 0,
     val ocularStatus: OcularHealthStatus = OcularHealthStatus.UNKNOWN,
-    val bpm: Int = 0
+    val bpm: Int = 0,
+    val alertType: AlertType = AlertType.NONE
 )
 
 object InterventionManager {
@@ -33,5 +35,14 @@ object InterventionManager {
     // Reset distraction time
     fun resetDistractionTime() {
         _state.value = _state.value.copy(distractionTimeMinutes = 0)
+    }
+
+    // Alert type for haptic pattern differentiation
+    fun triggerAlert(type: AlertType) {
+        _state.value = _state.value.copy(alertType = type)
+    }
+
+    fun clearAlert() {
+        _state.value = _state.value.copy(alertType = AlertType.NONE)
     }
 }

@@ -27,6 +27,7 @@ import androidx.savedstate.SavedStateRegistry
 import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
+import com.example.mindfulflow.AlertType
 import com.example.mindfulflow.InterventionManager
 import com.example.mindfulflow.repository.AppCategoryRepository
 import com.example.mindfulflow.ui.components.MindfulBubble
@@ -191,17 +192,48 @@ class OverlayService : Service(), ViewModelStoreOwner, SavedStateRegistryOwner {
         }
     }
 
+    private fun triggerHapticPattern(alertType: AlertType) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        val vibrator = getSystemService(VIBRATOR_SERVICE) as Vibrator
+        when (alertType) {
+            AlertType.THRESHOLD_EXCEEDED -> {
+                // Two sharp buzzes: [wait 0, buzz 200, pause 100, buzz 200]
+                vibrator.vibrate(VibrationEffect.createWaveform(
+                    longArrayOf(0, 200, 100, 200),
+                    intArrayOf(0, 255, 0, 255),
+                    -1
+                ))
+            }
+            AlertType.EYE_BREAK_REMINDER -> {
+                // Gentle triple tap: [wait 0, buzz 100, pause 50, buzz 100, pause 50, buzz 100]
+                vibrator.vibrate(VibrationEffect.createWaveform(
+                    longArrayOf(0, 100, 50, 100, 50, 100),
+                    intArrayOf(0, 180, 0, 180, 0, 180),
+                    -1
+                ))
+            }
+            AlertType.DAILY_SUMMARY -> {
+                // Single long buzz: [wait 0, buzz 300]
+                vibrator.vibrate(VibrationEffect.createWaveform(
+                    longArrayOf(0, 300),
+                    intArrayOf(0, 200),
+                    -1
+                ))
+            }
+            AlertType.NONE -> { /* no vibration */ }
+        }
+    }
+
     private fun startAlertListener() {
         serviceScope.launch {
-            // Monitor InterventionManager for threshold exceeded state
-            // The ContextEngineService will trigger alerts, we listen for the state change
+            // Monitor InterventionManager for alert type changes
             InterventionManager.state.collect { state ->
-                // Trigger visual nudge when distraction time exceeds moderate threshold (30 min)
-                if (state.distractionTimeMinutes >= 30 && !isAlerting) {
+                if (state.alertType != AlertType.NONE && !isAlerting) {
                     isAlerting = true
-                    // Reset alert state after 2 seconds
+                    triggerHapticPattern(state.alertType)
                     delay(2000)
                     isAlerting = false
+                    InterventionManager.clearAlert()
                 }
             }
         }

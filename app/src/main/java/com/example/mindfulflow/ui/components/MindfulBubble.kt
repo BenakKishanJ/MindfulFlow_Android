@@ -1,7 +1,5 @@
 package com.example.mindfulflow.ui.components
 
-import android.os.VibrationEffect
-import android.os.Vibrator
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -47,16 +45,12 @@ fun MindfulBubble(
     val state = InterventionManager.state.collectAsState().value
     var isExpanded by remember { mutableStateOf(false) }
     val context = LocalContext.current
-    val vibrator = context.getSystemService(android.content.Context.VIBRATOR_SERVICE) as Vibrator
 
-    // Haptic + visual nudge when threshold exceeded
+    // Haptic is handled by OverlayService's alert listener.
+    // This LaunchedEffect manages visual-only alert state timing.
     LaunchedEffect(isAlerting) {
         if (isAlerting) {
-            // Trigger haptic feedback
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-                vibrator.vibrate(VibrationEffect.createOneShot(100, VibrationEffect.DEFAULT_AMPLITUDE))
-            }
-            // Brief pause then reset
+            // Brief pause then reset visual animation
             delay(500)
         }
     }
