@@ -58,7 +58,7 @@ Requirements for initial release. Each maps to roadmap phases.
 - [ ] **AI-01**: User receives personalized recommendations based on their screen time, blink rate, and exercise data
 - [ ] **AI-02**: AI suggests specific exercises from the exercises page based on user's current context
 - [ ] **AI-03**: Recommendations degrade gracefully to local heuristics when Gemini API is unavailable
-- [ ] **AI-04**: User can give thumbs up/down on recommendations to improve future suggestions
+- [x] **AI-04**: User can give thumbs up/down on recommendations to improve future suggestions
 - [ ] **AI-05**: Recommendations are rate-limited (not every session)
 
 ### UX Redesign
@@ -147,7 +147,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | AI-01 | Phase 3 | Pending |
 | AI-02 | Phase 3 | Pending |
 | AI-03 | Phase 3 | Pending |
-| AI-04 | Phase 3 | Pending |
+| AI-04 | Phase 3 | Complete |
 | AI-05 | Phase 3 | Pending |
 | UX-01 | Phase 1 | Complete |
 | UX-02 | Phase 1 | Complete |
