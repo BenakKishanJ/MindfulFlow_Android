@@ -38,6 +38,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.mindfulflow.ui.theme.SageGreen
 import com.example.mindfulflow.ui.theme.MutedGreen
+import com.example.mindfulflow.ui.theme.WarmGray
 import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
 import com.patrykandpatrick.vico.compose.cartesian.layer.rememberColumnCartesianLayer
 import com.patrykandpatrick.vico.compose.cartesian.layer.rememberLineCartesianLayer
@@ -60,6 +61,9 @@ fun InsightsScreen(
     val dailyAggregates by analyticsViewModel.dailyAggregates.collectAsState()
     val selectedTimeSpan by analyticsViewModel.selectedTimeSpan.collectAsState()
     val isLoading by analyticsViewModel.isLoading.collectAsState()
+    val screenTimeComparison = analyticsViewModel.screenTimeComparison
+    val blinkRateComparison = analyticsViewModel.blinkRateComparison
+    val eyeHealthConfidence = analyticsViewModel.eyeHealthConfidence
 
     // 2. Camera state (existing logic preserved)
     var hasCameraPermission by remember {
@@ -153,8 +157,46 @@ fun InsightsScreen(
 
                 // Blink Rate Line Chart
                 BlinkRateLineChart(
-                    entries = analyticsViewModel.blinkRateEntries
+                    entries = analyticsViewModel.blinkRateEntries,
+                    confidence = eyeHealthConfidence
                 )
+
+                // --- INSIGHTS SECTION ---
+                Spacer(modifier = Modifier.height(24.dp))
+
+                Text(
+                    text = "Insights",
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(bottom = 12.dp)
+                )
+
+                // Screen Time comparison card
+                InsightCard(
+                    title = "Screen Time",
+                    comparison = screenTimeComparison,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // Blink Rate comparison card with confidence badge
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    InsightCard(
+                        title = "Blink Rate",
+                        comparison = blinkRateComparison,
+                        modifier = Modifier.weight(1f)
+                    )
+                    ConfidenceBadge(
+                        confidence = eyeHealthConfidence,
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
+                }
             }
         }
 
@@ -170,17 +212,23 @@ fun InsightsScreen(
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
 
-                    // Header with hidden camera feed
+                    // Header with confidence badge
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = "Eye Care & Strain",
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.Bold
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = "Eye Care & Strain",
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            ConfidenceBadge(confidence = eyeHealthConfidence)
+                        }
 
                         if (isCameraActive) {
                             val cameraModifier = if (showPreview) {
@@ -396,7 +444,7 @@ fun ScreenTimeBarChart(entries: List<Pair<String, Long>>) {
 }
 
 @Composable
-fun BlinkRateLineChart(entries: List<Pair<String, Float>>) {
+fun BlinkRateLineChart(entries: List<Pair<String, Float>>, confidence: EyeConfidence = EyeConfidence.TRACKING) {
     if (entries.isEmpty()) return
 
     val modelProducer = remember { CartesianChartModelProducer() }
@@ -422,16 +470,24 @@ fun BlinkRateLineChart(entries: List<Pair<String, Float>>) {
                 fontWeight = FontWeight.Bold
             )
 
-            val avgRate = if (entries.isNotEmpty()) {
-                entries.map { it.second }.average().toFloat()
+            if (confidence == EyeConfidence.TRACKING) {
+                Text(
+                    text = "Collecting data...",
+                    fontSize = 14.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             } else {
-                0f
+                val avgRate = if (entries.isNotEmpty()) {
+                    entries.map { it.second }.average().toFloat()
+                } else {
+                    0f
+                }
+                Text(
+                    text = String.format("%.1f blinks/min avg", avgRate),
+                    fontSize = 14.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
-            Text(
-                text = String.format("%.1f blinks/min avg", avgRate),
-                fontSize = 14.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
 
             Spacer(modifier = Modifier.height(12.dp))
 
@@ -560,4 +616,111 @@ fun CameraPreviewFeed(modifier: Modifier = Modifier, onBlinkDetected: () -> Unit
             previewView
         }
     )
+}
+
+// --- INSIGHT & CONFIDENCE COMPONENTS ---
+
+@Composable
+fun InsightCard(
+    title: String,
+    comparison: ComparisonResult?,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        shape = RoundedCornerShape(12.dp)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = title,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            if (comparison == null) {
+                Text(
+                    text = "Calculating...",
+                    fontSize = 14.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                )
+            } else {
+                // Direction arrow with color coding
+                val arrowColor = if (comparison.isImprovement) SageGreen else Color(0xFFD4785C)
+                val arrowSign = if (comparison.isImprovement) comparison.direction else comparison.direction
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = arrowSign,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = arrowColor
+                    )
+                    Text(
+                        text = String.format("%+.1f%%", comparison.differencePercent),
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = arrowColor
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(4.dp))
+
+                Text(
+                    text = "${comparison.todayValue} vs ${comparison.averageValue}",
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    text = "vs 7-day avg",
+                    fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun ConfidenceBadge(
+    confidence: EyeConfidence,
+    modifier: Modifier = Modifier
+) {
+    val (backgroundColor, textColor, label) = when (confidence) {
+        EyeConfidence.HIGH -> Triple(
+            SageGreen.copy(alpha = 0.15f),
+            SageGreen,
+            "High confidence"
+        )
+        EyeConfidence.LOW -> Triple(
+            Color(0xFFF5DEB3).copy(alpha = 0.3f),
+            Color(0xFFD4A030),
+            "Low confidence"
+        )
+        EyeConfidence.TRACKING -> Triple(
+            WarmGray.copy(alpha = 0.15f),
+            WarmGray,
+            "Collecting data..."
+        )
+    }
+
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(50),
+        color = backgroundColor
+    ) {
+        Text(
+            text = label,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Medium,
+            color = textColor
+        )
+    }
 }
