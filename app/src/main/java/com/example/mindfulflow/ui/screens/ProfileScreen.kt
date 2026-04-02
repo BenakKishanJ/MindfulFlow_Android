@@ -38,6 +38,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.mindfulflow.R
 import com.example.mindfulflow.ui.theme.SageGreen
+import com.example.mindfulflow.ui.theme.MutedGreen
 import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -282,6 +283,77 @@ fun ProfileScreen(
                         fontWeight = FontWeight.Medium
                     )
                 }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        // --- OVERLAY SETTINGS ---
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+            shape = RoundedCornerShape(16.dp)
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text("Bubble Overlay", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    if (!hasOverlayPermission) {
+                        TextButton(onClick = {
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                                val intent = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.fromParts("package", context.packageName, null))
+                                context.startActivity(intent)
+                            }
+                        }) {
+                            Text("Enable", color = SageGreen, fontWeight = FontWeight.SemiBold)
+                        }
+                    } else {
+                        Text("Active", color = MutedGreen, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                    }
+                }
+                Text(
+                    text = if (hasOverlayPermission) "Shows screen time and eye health in a floating bubble" else "Enable to see your screen time and eye health status while using other apps",
+                    fontSize = 13.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        // --- EYE HEALTH SETTINGS ---
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+            shape = RoundedCornerShape(16.dp)
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text("Eye Health Tracking", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    if (!hasCameraPermission) {
+                        TextButton(onClick = {
+                            val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                            intent.data = android.net.Uri.fromParts("package", context.packageName, null)
+                            context.startActivity(intent)
+                        }) {
+                            Text("Enable", color = SageGreen, fontWeight = FontWeight.SemiBold)
+                        }
+                    } else {
+                        Text("Active", color = MutedGreen, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                    }
+                }
+                Text(
+                    text = if (hasCameraPermission) "Blink rate analysis via front camera" else "Eye tracking unavailable — enable camera in settings to monitor blink rate",
+                    fontSize = 13.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
 
