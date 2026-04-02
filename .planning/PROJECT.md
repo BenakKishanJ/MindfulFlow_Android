@@ -20,6 +20,14 @@ Help users build healthier phone habits through awareness, timely interventions,
 - ✓ Exercise videos with ExoPlayer playback — existing
 - ✓ Firebase auth (email/password) and Firestore user profiles — existing
 - ✓ Insights screen with screen time stats — existing
+- ✓ Historical trend charts (bar chart for screen time, line chart for blink rate) — **Phase 2**
+- ✓ Pre-aggregated daily data via WorkManager — **Phase 2**
+- ✓ Comparative insight cards (today vs 7-day average) — **Phase 2**
+- ✓ Eye health confidence badges with low-confidence gating — **Phase 2**
+- ✓ 4-screen onboarding with progressive permissions — **Phase 1**
+- ✓ Green/neutral visual redesign (Headspace/Apple Health) — **Phase 1**
+- ✓ Threshold-based alerts with quiet hours and nudge cap — **Phase 1**
+- ✓ Enhanced bubble overlay with snooze and haptic nudges — **Phase 1**
 
 ### Active
 
@@ -29,7 +37,7 @@ Help users build healthier phone habits through awareness, timely interventions,
 - [x] Enhanced bubble overlay: daily screen time counter, time remaining before alert, eye health status, real-time nudges with haptic feedback — **Phase 1 complete**
 - [x] Threshold-based screen time alerts: notifications when user exceeds time limits on distractive apps (research optimal thresholds) — **Phase 1 complete**
 - [ ] Personalized AI recommendations based on user data, including exercise suggestions from the exercises page
-- [ ] Historical trend analytics: daily/weekly/monthly charts for screen time, blink rate, app usage
+- [x] Historical trend analytics: daily/weekly/monthly charts for screen time, blink rate, app usage — **Phase 2 complete**
 - [ ] Lightweight reward feedback for corrective measures (visual encouragement, not heavy gamification)
 
 ### Out of Scope
