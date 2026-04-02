@@ -9,7 +9,7 @@
 ## Phases
 
 - [x] **Phase 1: Foundation & Onboarding** — Clean redesign, guided first-launch experience, threshold config, permissions, app categorization review (completed 2026-04-02)
-- [ ] **Phase 2: Analytics & Charts** — Vico trend charts, WorkManager aggregation, comparative insights
+- [x] **Phase 2: Analytics & Charts** — Vico trend charts, WorkManager aggregation, comparative insights (completed 2026-04-02)
 - [ ] **Phase 3: AI Enhancement & Haptics** — AI-first categorization, contextual recommendations, enhanced overlay with haptic nudges
 - [ ] **Phase 4: Polish & Rewards** — Lottie animations, streak indicators, final UX polish
 
@@ -60,8 +60,8 @@
 
 Plans:
 - [x] 02-01-PLAN.md — Data foundation: Vico upgrade, AnalyticsRepository, WorkManager aggregation (completed 2026-04-02)
-- [ ] 02-02-PLAN.md — Chart UI: AnalyticsViewModel, InsightsScreen with bar/line charts
-- [ ] 02-03-PLAN.md — Comparative insights and eye health confidence badges
+- [x] 02-02-PLAN.md — Chart UI: AnalyticsViewModel, InsightsScreen with bar/line charts
+- [x] 02-03-PLAN.md — Comparative insights and eye health confidence badges (completed 2026-04-02)
 
 **UI hint**: yes
 
@@ -113,7 +113,7 @@ Plans:
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Foundation & Onboarding | 1/1 | Complete   | 2026-04-02 |
-| 2. Analytics & Charts | 1/3 | In progress | - |
+| 2. Analytics & Charts | 3/3 | Complete | 2026-04-02 |
 | 3. AI Enhancement & Haptics | 0/6 | Not started | - |
 | 4. Polish & Rewards | 0/3 | Not started | - |
 
