@@ -39,8 +39,9 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.mindfulflow.R
-import com.example.mindfulflow.ui.theme.SageGreen
 import com.example.mindfulflow.ui.theme.MutedGreen
+import com.example.mindfulflow.ui.theme.PrimaryGreen
+import com.example.mindfulflow.ui.theme.SecondaryBlue
 import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -214,7 +215,7 @@ fun ProfileScreen(
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = updateMessage!!,
-                        color = if (updateMessage!!.contains("success", true)) SageGreen else MaterialTheme.colorScheme.error,
+                        color = if (updateMessage!!.contains("success", true)) PrimaryGreen else MaterialTheme.colorScheme.error,
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.align(Alignment.CenterHorizontally)
                     )
@@ -307,16 +308,16 @@ fun ProfileScreen(
                 ) {
                     Text("Bubble Overlay", fontWeight = FontWeight.Bold, fontSize = 16.sp)
                     if (!hasOverlayPermission) {
-                        TextButton(onClick = {
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                                val intent = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.fromParts("package", context.packageName, null))
-                                context.startActivity(intent)
-                            }
-                        }) {
-                            Text("Enable", color = SageGreen, fontWeight = FontWeight.SemiBold)
-                        }
-                    } else {
-                        Text("Active", color = MutedGreen, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+TextButton(onClick = {
+                             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                                 val intent = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.fromParts("package", context.packageName, null))
+                                 context.startActivity(intent)
+                             }
+                         }) {
+Text("Enable", color = PrimaryGreen, fontWeight = FontWeight.SemiBold)
+                         }
+                     } else {
+                         Text("Active", color = SecondaryBlue, fontSize = 12.sp, fontWeight = FontWeight.Medium)
                     }
                 }
                 Text(
@@ -348,7 +349,7 @@ fun ProfileScreen(
                             intent.data = android.net.Uri.fromParts("package", context.packageName, null)
                             context.startActivity(intent)
                         }) {
-                            Text("Enable", color = SageGreen, fontWeight = FontWeight.SemiBold)
+                            Text("Enable", color = PrimaryGreen, fontWeight = FontWeight.SemiBold)
                         }
                     } else {
                         Text("Active", color = MutedGreen, fontSize = 12.sp, fontWeight = FontWeight.Medium)

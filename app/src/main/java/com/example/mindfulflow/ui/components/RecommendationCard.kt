@@ -16,6 +16,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.mindfulflow.Recommendation
+import com.example.mindfulflow.ui.theme.PrimaryGreen
 import com.example.mindfulflow.ui.theme.SageGreen
 
 @Composable
@@ -75,7 +76,7 @@ fun RecommendationCard(
                 ) {
                     Text(
                         text = "Try: ${recommendation.suggestedExerciseTitle}",
-                        color = SageGreen,
+                        color = PrimaryGreen,
                         fontWeight = FontWeight.Medium,
                         fontSize = 13.sp
                     )
