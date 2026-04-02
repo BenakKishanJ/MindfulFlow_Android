@@ -83,7 +83,14 @@ Plans:
 5. User can give thumbs up/down on recommendations to improve future suggestions
 6. Overlay triggers haptic feedback when nudging user, bubble is drag-to-repositionable
 
-**Plans**: TBD
+**Plans**: 5 plans
+
+Plans:
+- [ ] 03-01-PLAN.md — AI App Categorization Engine (Gemini + local fallback, onboarding integration)
+- [ ] 03-02-PLAN.md — AI Recommendation Engine (personalized suggestions, rate limiting, local fallback)
+- [ ] 03-03-PLAN.md — Recommendation UI & Feedback (card component, thumbs up/down, home screen)
+- [ ] 03-04-PLAN.md — Enhanced Overlay & Haptics (waveform patterns, drag-to-reposition, position persistence)
+- [ ] 03-05-PLAN.md — Integration & Verification (build check, human verification)
 
 **UI hint**: yes
 
@@ -114,7 +121,7 @@ Plans:
 |-------|----------------|--------|-----------|
 | 1. Foundation & Onboarding | 1/1 | Complete   | 2026-04-02 |
 | 2. Analytics & Charts | 3/3 | Complete | 2026-04-02 |
-| 3. AI Enhancement & Haptics | 0/6 | Not started | - |
+| 3. AI Enhancement & Haptics | 0/5 | Not started | - |
 | 4. Polish & Rewards | 0/3 | Not started | - |
 
 ---
