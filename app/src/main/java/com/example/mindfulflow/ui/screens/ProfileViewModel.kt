@@ -1,16 +1,25 @@
 package com.example.mindfulflow.ui.screens
 
+import android.app.Application
+import android.content.Context
+import android.content.Intent
 import android.util.Log
-import androidx.lifecycle.ViewModel
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.mindfulflow.repository.AppCategoryRepository
+import com.example.mindfulflow.services.ContextEngineService
+import com.example.mindfulflow.services.OverlayService
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 
-class ProfileViewModel : ViewModel() {
+class ProfileViewModel(application: Application) : AndroidViewModel(application) {
     private val auth = FirebaseAuth.getInstance()
     private val db = FirebaseFirestore.getInstance()
+    private val repo = AppCategoryRepository(application, FirebaseFirestore.getInstance())
 
     // Holds the fetched user data
     private val _userProfile = MutableStateFlow<UserProfile?>(null)
@@ -22,9 +31,19 @@ class ProfileViewModel : ViewModel() {
 
     private val _updateMessage = MutableStateFlow<String?>(null)
     val updateMessage: StateFlow<String?> = _updateMessage.asStateFlow()
+    
+    // Tracking toggle state (Persistent)
+    private val _isTrackingEnabled = MutableStateFlow(true)
+    val isTrackingEnabled: StateFlow<Boolean> = _isTrackingEnabled.asStateFlow()
 
     init {
         fetchUserData()
+        // Load persistent tracking state
+        viewModelScope.launch {
+            repo.isTrackingEnabled().collect { enabled ->
+                _isTrackingEnabled.value = enabled
+            }
+        }
     }
 
     private fun fetchUserData() {
@@ -70,6 +89,21 @@ class ProfileViewModel : ViewModel() {
                 _updateMessage.value = "Failed to update: ${e.message}"
                 _isLoading.value = false
             }
+    }
+    
+    fun toggleTracking(context: Context, isEnabled: Boolean) {
+        viewModelScope.launch {
+            repo.setTrackingEnabled(isEnabled)
+        }
+        _isTrackingEnabled.value = isEnabled
+        val engineIntent = Intent(context, ContextEngineService::class.java)
+        val overlayIntent = Intent(context, OverlayService::class.java)
+        if (isEnabled) {
+            context.startService(engineIntent)
+        } else {
+            context.stopService(engineIntent)
+            context.stopService(overlayIntent)
+        }
     }
 
     fun clearMessage() {

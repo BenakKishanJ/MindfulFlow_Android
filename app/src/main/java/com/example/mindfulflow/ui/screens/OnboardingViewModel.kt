@@ -176,6 +176,18 @@ class OnboardingViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
+    // Update app category during onboarding review (local only, before auth)
+    fun updateAppCategory(packageName: String, newCategory: String) {
+        viewModelScope.launch {
+            try {
+                repository.updateCategoryLocal(packageName, newCategory)
+                Log.d("OnboardingVM", "Updated local category for $packageName to $newCategory")
+            } catch (e: Exception) {
+                Log.e("OnboardingVM", "Error updating category for $packageName", e)
+            }
+        }
+    }
+
     // Get threshold info for display
     fun getPresetDescription(preset: String): String {
         return when (preset) {

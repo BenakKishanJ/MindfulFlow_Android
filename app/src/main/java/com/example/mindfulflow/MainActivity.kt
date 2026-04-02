@@ -49,10 +49,15 @@ class MainActivity : ComponentActivity() {
         // Check persistent tracking state before starting service
         val repo = AppCategoryRepository(this, FirebaseFirestore.getInstance())
         lifecycleScope.launch {
-            repo.isTrackingEnabled().collect { isEnabled ->
-                if (isEnabled) {
-                    val serviceIntent = Intent(this@MainActivity, ContextEngineService::class.java)
-                    startService(serviceIntent)
+            // Only start service if onboarding is already complete
+            // (on first launch, service will be started after onboarding completes)
+            val isOnboardingComplete = repo.isOnboardingComplete().first()
+            if (isOnboardingComplete) {
+                repo.isTrackingEnabled().collect { isEnabled ->
+                    if (isEnabled) {
+                        val serviceIntent = Intent(this@MainActivity, ContextEngineService::class.java)
+                        startService(serviceIntent)
+                    }
                 }
             }
         }
@@ -62,7 +67,9 @@ class MainActivity : ComponentActivity() {
             override fun onActivityPaused(activity: android.app.Activity) {
                 if (activity is MainActivity) {
                     lifecycleScope.launch {
-                        if (repo.isTrackingEnabled().first()) {
+                        // Only start overlay if onboarding is complete
+                        val isOnboardingComplete = repo.isOnboardingComplete().first()
+                        if (isOnboardingComplete && repo.isTrackingEnabled().first()) {
                             // Start OverlayService when MainActivity is paused (app goes to background)
                             val overlayIntent = Intent(this@MainActivity, OverlayService::class.java)
                             startService(overlayIntent)
@@ -104,7 +111,9 @@ fun MindfulFlowApp() {
     if (!isOnboardingComplete) {
         OnboardingScreen(
             onComplete = {
-                // After onboarding completes, re-render will skip to auth check
+                // After onboarding completes, start tracking service and skip to auth check
+                val serviceIntent = Intent(context, ContextEngineService::class.java)
+                context.startService(serviceIntent)
                 isOnboardingComplete = true
             }
         )

@@ -39,13 +39,13 @@
             android:name=".services.OverlayService"
             android:enabled="true"
             android:exported="false"
-            android:foregroundServiceType="camera" />
+            android:foregroundServiceType="dataSync" />
             
         <service
             android:name=".services.ContextEngineService"
             android:enabled="true"
             android:exported="false"
-            android:foregroundServiceType="dataSync" />
+            android:foregroundServiceType="camera|dataSync" />
             
     </application>
 

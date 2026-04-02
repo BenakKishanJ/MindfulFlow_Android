@@ -52,6 +52,11 @@ class ScreenTimeViewModel(application: Application) : AndroidViewModel(applicati
         loadUsageData(timeSpan)
     }
 
+    // Public function to manually refresh the current time span data
+    fun refresh() {
+        loadUsageData(_selectedTimeSpan.value)
+    }
+
     private fun loadUsageData(timeSpan: TimeSpan) {
         _isLoading.value = true
 

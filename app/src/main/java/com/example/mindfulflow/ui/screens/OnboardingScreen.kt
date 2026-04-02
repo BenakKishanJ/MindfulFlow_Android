@@ -110,7 +110,10 @@ fun OnboardingScreen(
                 )
                 3 -> CategorizationReviewPage(
                     onNext = { viewModel.nextPage() },
-                    onPrevious = { viewModel.previousPage() }
+                    onPrevious = { viewModel.previousPage() },
+                    onCategoryChange = { packageName, newCategory ->
+                        viewModel.updateAppCategory(packageName, newCategory)
+                    }
                 )
             }
         }
@@ -684,7 +687,8 @@ fun PresetCard(label: String, description: String, isSelected: Boolean, onClick:
 @Composable
 fun CategorizationReviewPage(
     onNext: () -> Unit,
-    onPrevious: () -> Unit
+    onPrevious: () -> Unit,
+    onCategoryChange: (String, String) -> Unit
 ) {
     val context = LocalContext.current
     val installedApps = remember { getInstalledAppsInfo(context) }
@@ -723,7 +727,8 @@ fun CategorizationReviewPage(
                 AppCategoryReviewRow(
                     app = app,
                     isSelected = selectedApp == app.packageName,
-                    onSelect = { selectedApp = if (selectedApp == app.packageName) null else app.packageName }
+                    onSelect = { selectedApp = if (selectedApp == app.packageName) null else app.packageName },
+                    onCategoryChange = onCategoryChange
                 )
             }
         }
@@ -755,7 +760,8 @@ fun CategorizationReviewPage(
 fun AppCategoryReviewRow(
     app: InstalledAppInfo,
     isSelected: Boolean,
-    onSelect: () -> Unit
+    onSelect: () -> Unit,
+    onCategoryChange: (String, String) -> Unit
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -797,17 +803,20 @@ fun AppCategoryReviewRow(
                     CategoryChip(
                         label = "Distraction",
                         color = DistractionTint,
-                        isSelected = app.category == AppCategoryRepository.CATEGORY_DISTRACTION
+                        isSelected = app.category == AppCategoryRepository.CATEGORY_DISTRACTION,
+                        onClick = { onCategoryChange(app.packageName, AppCategoryRepository.CATEGORY_DISTRACTION) }
                     )
                     CategoryChip(
                         label = "Productivity",
                         color = ProductivityTint,
-                        isSelected = app.category == AppCategoryRepository.CATEGORY_PRODUCTIVITY
+                        isSelected = app.category == AppCategoryRepository.CATEGORY_PRODUCTIVITY,
+                        onClick = { onCategoryChange(app.packageName, AppCategoryRepository.CATEGORY_PRODUCTIVITY) }
                     )
                     CategoryChip(
                         label = "Utility",
                         color = UtilityTint,
-                        isSelected = app.category == AppCategoryRepository.CATEGORY_UTILITY
+                        isSelected = app.category == AppCategoryRepository.CATEGORY_UTILITY,
+                        onClick = { onCategoryChange(app.packageName, AppCategoryRepository.CATEGORY_UTILITY) }
                     )
                 }
             }
@@ -816,7 +825,7 @@ fun AppCategoryReviewRow(
 }
 
 @Composable
-fun CategoryChip(label: String, color: Color, isSelected: Boolean) {
+fun CategoryChip(label: String, color: Color, isSelected: Boolean, onClick: () -> Unit) {
     val bgColor = if (isSelected) color.copy(alpha = 0.2f) else color.copy(alpha = 0.08f)
     val textColor = if (isSelected) color else color.copy(alpha = 0.6f)
 
@@ -824,7 +833,7 @@ fun CategoryChip(label: String, color: Color, isSelected: Boolean) {
         modifier = Modifier
             .clip(RoundedCornerShape(16.dp))
             .background(bgColor)
-            .clickable { /* Category change would go here */ },
+            .clickable { onClick() },
         shape = RoundedCornerShape(16.dp)
     ) {
         Text(

@@ -123,6 +123,17 @@ class AppCategoryRepository(private val context: Context, private val firestore:
         }
     }
 
+    // Update category locally only (used during onboarding before auth)
+    suspend fun updateCategoryLocal(packageName: String, category: String) {
+        context.dataStore.edit { preferences ->
+            if (category == CATEGORY_UTILITY) {
+                preferences.remove(stringPreferencesKey(packageName))
+            } else {
+                preferences[stringPreferencesKey(packageName)] = category
+            }
+        }
+    }
+
     // Get all categories as a map (for quick lookups in ViewModel)
     fun getAllCategories(): Flow<Map<String, String>> {
         return context.dataStore.data.map { prefs ->

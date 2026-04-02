@@ -30,8 +30,8 @@ object InterventionManager {
         _state.value = _state.value.copy(ocularStatus = status, bpm = bpm)
     }
     
-    // Helper to increment distraction time
-    fun incrementDistractionTime() {
-        _state.value = _state.value.copy(distractionTimeMinutes = _state.value.distractionTimeMinutes + 1)
+    // Reset distraction time
+    fun resetDistractionTime() {
+        _state.value = _state.value.copy(distractionTimeMinutes = 0)
     }
 }
