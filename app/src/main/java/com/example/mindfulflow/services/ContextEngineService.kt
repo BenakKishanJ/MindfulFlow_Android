@@ -23,6 +23,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleService
 import androidx.lifecycle.lifecycleScope
 import com.example.mindfulflow.AppCategory
+import com.example.mindfulflow.AlertType
 import com.example.mindfulflow.InterventionManager
 import com.example.mindfulflow.OcularHealthStatus
 import com.example.mindfulflow.R
@@ -219,6 +220,9 @@ class ContextEngineService : LifecycleService() {
         
         // Check distraction threshold
         if (totalDistractionTimeMinutes >= thresholdMinutes.distractionMinutes) {
+            // Trigger haptic alert for overlay
+            InterventionManager.triggerAlert(AlertType.THRESHOLD_EXCEEDED)
+            
             sendThresholdNotification(
                 title = "Time for a mindful break",
                 text = "You've spent ${totalDistractionTimeMinutes}m on distraction apps today."
@@ -311,6 +315,11 @@ class ContextEngineService : LifecycleService() {
                         // Calculate BPM: Blinks per minute
                         val bpm = (blinkCount * 4).toInt() // 15 seconds is 1/4 of a minute
                         val status = if (bpm < 12) OcularHealthStatus.STRAINED else OcularHealthStatus.HEALTHY
+                        
+                        // Trigger haptic eye break reminder when strained
+                        if (status == OcularHealthStatus.STRAINED) {
+                            InterventionManager.triggerAlert(AlertType.EYE_BREAK_REMINDER)
+                        }
                         
                         Log.d("ContextEngine", "Blink analysis complete. Count: $blinkCount, BPM: $bpm, Status: $status")
                         InterventionManager.updateOcularStatus(status, bpm)
