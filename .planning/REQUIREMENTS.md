@@ -27,7 +27,7 @@ Requirements for initial release. Each maps to roadmap phases.
 
 - [x] **EYE-01**: User sees blink rate status on the home screen and in the bubble overlay
 - [x] **EYE-02**: User receives eye break reminders when blink rate drops below healthy threshold
-- [ ] **EYE-03**: Eye health data shows confidence levels (not shown when confidence is low)
+- [x] **EYE-03**: Eye health data shows confidence levels (not shown when confidence is low)
 - [x] **EYE-04**: App degrades gracefully when camera permission is denied (manual eye break reminders instead)
 
 ### Bubble Overlay
@@ -41,17 +41,17 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### App Categorization
 
-- [ ] **CATEGOR-01**: AI auto-categorizes installed apps as productive/distraction/utility
+- [x] **CATEGOR-01**: AI auto-categorizes installed apps as productive/distraction/utility
 - [x] **CATEGOR-02**: User can manually override any app's category
-- [ ] **CATEGOR-03**: Low-confidence AI categorizations are flagged for user review
-- [ ] **CATEGOR-04**: User overrides improve future categorization accuracy
+- [x] **CATEGOR-03**: Low-confidence AI categorizations are flagged for user review
+- [x] **CATEGOR-04**: User overrides improve future categorization accuracy
 
 ### Analytics
 
-- [ ] **ANALYTICS-01**: User views historical trend charts for screen time (daily/weekly/monthly)
-- [ ] **ANALYTICS-02**: User views historical trend charts for blink rate
+- [x] **ANALYTICS-01**: User views historical trend charts for screen time (daily/weekly/monthly)
+- [x] **ANALYTICS-02**: User views historical trend charts for blink rate
 - [ ] **ANALYTICS-03**: Analytics data is pre-aggregated daily via WorkManager for fast screen loads
-- [ ] **ANALYTICS-04**: User sees comparative insights ("You used 2hrs more today vs your 7-day average")
+- [x] **ANALYTICS-04**: User sees comparative insights ("You used 2hrs more today vs your 7-day average")
 
 ### AI Recommendations
 
@@ -128,7 +128,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | TRACK-05 | Phase 1 | Complete |
 | EYE-01 | Phase 1 | Complete |
 | EYE-02 | Phase 1 | Complete |
-| EYE-03 | Phase 2 | Pending |
+| EYE-03 | Phase 2 | Complete |
 | EYE-04 | Phase 1 | Complete |
 | OVERLAY-01 | Phase 1 | Complete |
 | OVERLAY-02 | Phase 1 | Complete |
@@ -136,14 +136,14 @@ Which phases cover which requirements. Updated during roadmap creation.
 | OVERLAY-04 | Phase 3 | Pending |
 | OVERLAY-05 | Phase 1 | Complete |
 | OVERLAY-06 | Phase 1 | Complete |
-| CATEGOR-01 | Phase 3 | Pending |
+| CATEGOR-01 | Phase 3 | Complete |
 | CATEGOR-02 | Phase 1 | Complete |
-| CATEGOR-03 | Phase 3 | Pending |
-| CATEGOR-04 | Phase 3 | Pending |
-| ANALYTICS-01 | Phase 2 | Pending |
-| ANALYTICS-02 | Phase 2 | Pending |
+| CATEGOR-03 | Phase 3 | Complete |
+| CATEGOR-04 | Phase 3 | Complete |
+| ANALYTICS-01 | Phase 2 | Complete |
+| ANALYTICS-02 | Phase 2 | Complete |
 | ANALYTICS-03 | Phase 2 | Pending |
-| ANALYTICS-04 | Phase 2 | Pending |
+| ANALYTICS-04 | Phase 2 | Complete |
 | AI-01 | Phase 3 | Pending |
 | AI-02 | Phase 3 | Pending |
 | AI-03 | Phase 3 | Pending |
