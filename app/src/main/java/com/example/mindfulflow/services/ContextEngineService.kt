@@ -1,11 +1,14 @@
 package com.example.mindfulflow.services
 
+import android.app.AlarmManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
 import android.util.Log
@@ -21,6 +24,7 @@ import com.example.mindfulflow.InterventionManager
 import com.example.mindfulflow.OcularHealthStatus
 import com.example.mindfulflow.R
 import com.example.mindfulflow.repository.AppCategoryRepository
+import com.example.mindfulflow.repository.ThresholdMinutes
 import com.example.mindfulflow.ui.screens.BlinkAnalyzer
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.mlkit.vision.common.InputImage
@@ -30,7 +34,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import java.util.Calendar
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
@@ -43,11 +49,23 @@ class ContextEngineService : LifecycleService() {
 
     private var trackingJob: Job? = null
     private var blinkJob: Job? = null
+    
+    private var distractionStartTime = 0L
+    private var totalDistractionTimeMinutes = 0L
 
     // Analytics variables
     private var lastBlinkCheckTime = 0L
     private val distractionCheckInterval = 2 * 60 * 1000L // 2 minutes in ms
     private val normalCheckInterval = 5 * 60 * 1000L // 5 minutes in ms
+
+    // Threshold alert state
+    private var thresholdMinutes = ThresholdMinutes(distractionMinutes = 30, totalMinutes = 180)
+    private var quietHoursStart = 22
+    private var quietHoursEnd = 7
+    private var nudgeCap = 5
+    private var dailyNudgeCount = 0
+    private var lastNudgeDate = ""
+    private var lastThresholdAlertTime = 0L
 
     override fun onCreate() {
         super.onCreate()
@@ -58,6 +76,27 @@ class ContextEngineService : LifecycleService() {
         // Acquire a partial wake lock to keep CPU running during tracking
         wakeLock = powerManager.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "MindfulFlow:ContextEngineLock")
         wakeLock.acquire(10*60*1000L /*10 minutes timeout*/)
+
+        // Initialize total distraction time from DataStore
+        lifecycleScope.launch {
+            appCategoryRepo.getDistractionTime().collect { time ->
+                totalDistractionTimeMinutes = time
+                InterventionManager.updateDistractionTime(time.toInt())
+            }
+        }
+
+        // Load threshold configuration
+        lifecycleScope.launch {
+            thresholdMinutes = appCategoryRepo.getThresholdMinutes().first()
+            val (start, end) = appCategoryRepo.getQuietHours().first()
+            quietHoursStart = start
+            quietHoursEnd = end
+            nudgeCap = appCategoryRepo.getNudgeCap().first()
+            Log.d("ContextEngine", "Thresholds loaded: $thresholdMinutes, Quiet: $quietHoursStart-$quietHoursEnd, Cap: $nudgeCap")
+        }
+        
+        // Create threshold alert notification channel
+        createThresholdAlertChannel()
 
         startForeground(1, createNotification())
     }
@@ -105,15 +144,44 @@ class ContextEngineService : LifecycleService() {
 
                     // 4. Handle Distraction Timer
                     if (category == AppCategory.DISTRACTION) {
-                        InterventionManager.incrementDistractionTime()
+                        if (distractionStartTime == 0L) {
+                            distractionStartTime = System.currentTimeMillis()
+                        } else {
+                            val now = System.currentTimeMillis()
+                            val elapsedMillis = now - distractionStartTime
+                            if (elapsedMillis >= 60000L) { // 1 minute
+                                val minutes = elapsedMillis / 60000
+                                totalDistractionTimeMinutes += minutes
+                                distractionStartTime = now
+                                InterventionManager.updateDistractionTime(totalDistractionTimeMinutes.toInt())
+                                lifecycleScope.launch { appCategoryRepo.saveDistractionTime(totalDistractionTimeMinutes) }
+                            }
+                        }
+                    } else {
+                        // If we were tracking distraction, save the accumulated partial time
+                        if (distractionStartTime != 0L) {
+                            val now = System.currentTimeMillis()
+                            val elapsedMillis = now - distractionStartTime
+                            val minutes = elapsedMillis / 60000
+                            if (minutes > 0) {
+                                totalDistractionTimeMinutes += minutes
+                                InterventionManager.updateDistractionTime(totalDistractionTimeMinutes.toInt())
+                                lifecycleScope.launch { appCategoryRepo.saveDistractionTime(totalDistractionTimeMinutes) }
+                            }
+                            distractionStartTime = 0L
+                        }
                     }
 
-                    // 5. Trigger Blink Analysis Logic
+                    // 5. Check threshold alerts
+                    checkThresholdAlerts()
+
+                    // 6. Trigger Blink Analysis Logic
                     val now = System.currentTimeMillis()
                     val interval = if (category == AppCategory.DISTRACTION) distractionCheckInterval else normalCheckInterval
                     
                     if (now - lastBlinkCheckTime > interval) {
-                        lastBlinkCheckTime = now
+                        // Temporarily set lastBlinkCheckTime to avoid immediate re-triggering while analysis runs
+                        lastBlinkCheckTime = now 
                         analyzeBlinks()
                     }
 
@@ -124,6 +192,71 @@ class ContextEngineService : LifecycleService() {
                 delay(5000) // Poll every 5 seconds
             }
         }
+    }
+
+    // --- Threshold Alert Logic ---
+    
+    private fun checkThresholdAlerts() {
+        // Reset daily counter at midnight
+        val today = Calendar.getInstance().get(Calendar.DAY_OF_YEAR).toString()
+        if (lastNudgeDate != today) {
+            dailyNudgeCount = 0
+            lastNudgeDate = today
+        }
+        
+        // Respect nudge cap
+        if (dailyNudgeCount >= nudgeCap) return
+        
+        // Respect quiet hours
+        if (isInQuietHours()) return
+        
+        // Check if enough time has passed since last alert (min 5 minutes between alerts)
+        val now = System.currentTimeMillis()
+        if (now - lastThresholdAlertTime < 5 * 60 * 1000L) return
+        
+        // Check distraction threshold
+        if (totalDistractionTimeMinutes >= thresholdMinutes.distractionMinutes) {
+            sendThresholdNotification(
+                title = "Time for a mindful break",
+                text = "You've spent ${totalDistractionTimeMinutes}m on distraction apps today."
+            )
+            dailyNudgeCount++
+            lastThresholdAlertTime = now
+        }
+    }
+    
+    private fun isInQuietHours(): Boolean {
+        val currentHour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+        return if (quietHoursStart > quietHoursEnd) {
+            // Spans midnight (e.g., 22:00 - 07:00)
+            currentHour >= quietHoursStart || currentHour < quietHoursEnd
+        } else {
+            // Same day (e.g., 13:00 - 15:00)
+            currentHour in quietHoursStart..quietHoursEnd
+        }
+    }
+    
+    private fun sendThresholdNotification(title: String, text: String) {
+        val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        
+        val notification = NotificationCompat.Builder(this, "threshold_alerts")
+            .setContentTitle(title)
+            .setContentText(text)
+            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setAutoCancel(true)
+            .build()
+        
+        notificationManager.notify(System.currentTimeMillis().toInt() % 10000, notification)
+        Log.d("ContextEngine", "Threshold alert sent: $title (daily count: $dailyNudgeCount/$nudgeCap)")
+    }
+    
+    private fun createThresholdAlertChannel() {
+        val channelId = "threshold_alerts"
+        val channel = NotificationChannel(channelId, "Screen Time Alerts", NotificationManager.IMPORTANCE_DEFAULT)
+        channel.description = "Notifications when you exceed screen time thresholds"
+        val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        notificationManager.createNotificationChannel(channel)
     }
 
     private fun analyzeBlinks() {
