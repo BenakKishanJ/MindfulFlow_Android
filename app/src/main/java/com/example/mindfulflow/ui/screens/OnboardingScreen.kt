@@ -193,11 +193,19 @@ fun WelcomePage(onNext: () -> Unit) {
             description = "AI-powered insights tailored to your usage patterns"
         )
 
+        Spacer(modifier = Modifier.height(12.dp))
+
+        BenefitCard(
+            icon = Icons.Default.Accessibility,
+            title = "Monitor your posture",
+            description = "Get gentle reminders when you're slouching — protect your neck and spine"
+        )
+
         Spacer(modifier = Modifier.height(32.dp))
 
         // Privacy note
         Text(
-            text = "Your data stays on your device. We only sync app categories to the cloud.",
+            text = "Your data stays on your device. Posture analysis runs locally using your front camera.",
             fontSize = 12.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
             textAlign = TextAlign.Center
