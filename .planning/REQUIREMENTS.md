@@ -82,9 +82,9 @@ Posture monitoring milestone — sensor fusion–based posture detection.
 
 - [x] **DET-01**: ML Kit Face Detection integrated for head Euler angles (X, Y, Z) with correct config (LANDMARK_MODE_ALL)
 - [x] **DET-02**: IMU Rotation Vector sensor listener for device tilt (TYPE_ROTATION_VECTOR, SENSOR_DELAY_NORMAL ~5Hz)
-- [ ] **DET-03**: Sensor fusion logic — camera primary, IMU fallback, cross-validation to reduce false positives
+- [x] **DET-03**: Sensor fusion logic — camera primary, IMU fallback, cross-validation to reduce false positives
 - [x] **DET-04**: Merged camera analyzer — Face Detection + Face Mesh run on same CameraX stream
-- [ ] **DET-05**: Smart retry when face not detected — wait and retry instead of reporting 0 BPM or invalid posture
+- [x] **DET-05**: Smart retry when face not detected — wait and retry instead of reporting 0 BPM or invalid posture
 
 ### Calibration & UX
 
@@ -220,9 +220,9 @@ Explicitly excluded. Documented to prevent scope creep.
 |-------------|-------|--------|
 | DET-01 | Phase 5 | Complete |
 | DET-02 | Phase 5 | Complete |
-| DET-03 | Phase 5 | Pending |
+| DET-03 | Phase 5 | Complete |
 | DET-04 | Phase 5 | Complete |
-| DET-05 | Phase 5 | Pending |
+| DET-05 | Phase 5 | Complete |
 | CAL-01 | Phase 6 | Pending |
 | CAL-02 | Phase 6 | Pending |
 | CAL-03 | Phase 6 | Pending |
