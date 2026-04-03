@@ -287,7 +287,7 @@ Phase 1 (Foundation) → Phase 2 (Analytics) → Phase 3 (AI & Haptics) → Phas
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 5. Detection Engine | 3/3 | Complete   | 2026-04-03 |
-| 6. Calibration & UX | 3/4 | In Progress|  |
+| 6. Calibration & UX | 4/4 | Complete   | 2026-04-03 |
 | 7. Alerts & Interventions | 0/0 | Not started | - |
 | 8. Analytics & Insights | 0/0 | Not started | - |
 

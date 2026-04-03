@@ -107,12 +107,12 @@ Posture monitoring milestone — sensor fusion–based posture detection.
 
 ### Overlay Extension
 
-- [ ] **OVERLAY-P01**: Posture status in bubble — posture icon + color added to existing MindfulBubble
+- [x] **OVERLAY-P01**: Posture status in bubble — posture icon + color added to existing MindfulBubble
 
 ### Integration
 
 - [x] **INT-01**: Posture toggle integrated with existing tracking controls (DataStore preference)
-- [ ] **INT-02**: Posture feature explained during onboarding flow
+- [x] **INT-02**: Posture feature explained during onboarding flow
 - [ ] **INT-03**: Posture section added to Insights page (alongside screen time and eye health)
 
 ## v3 Requirements (Deferred)
@@ -233,9 +233,9 @@ Explicitly excluded. Documented to prevent scope creep.
 | ANAL-01 | Phase 8 | Pending |
 | ANAL-02 | Phase 8 | Pending |
 | ANAL-03 | Phase 8 | Pending |
-| OVERLAY-P01 | Phase 6 | Pending |
+| OVERLAY-P01 | Phase 6 | Complete |
 | INT-01 | Phase 5 | Complete |
-| INT-02 | Phase 6 | Pending |
+| INT-02 | Phase 6 | Complete |
 | INT-03 | Phase 8 | Pending |
 
 **Coverage:**
