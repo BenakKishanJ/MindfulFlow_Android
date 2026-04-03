@@ -38,7 +38,7 @@ Help users build healthier phone habits through awareness, timely interventions,
 - [x] Threshold-based screen time alerts: notifications when user exceeds time limits on distractive apps (research optimal thresholds) — **Phase 1 complete**
 - [x] Personalized AI recommendations based on user data, including exercise suggestions from the exercises page — **Phase 3 complete**
 - [x] Historical trend analytics: daily/weekly/monthly charts for screen time, blink rate, app usage — **Phase 2 complete**
-- [ ] Lightweight reward feedback for corrective measures (visual encouragement, not heavy gamification)
+- [x] Lightweight reward feedback for corrective measures (visual encouragement, not heavy gamification) — **Phase 4 complete**
 
 ### Out of Scope
 
