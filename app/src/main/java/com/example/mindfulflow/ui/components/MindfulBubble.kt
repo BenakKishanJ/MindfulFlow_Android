@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.sp
 import com.example.mindfulflow.AppCategory
 import com.example.mindfulflow.InterventionManager
 import com.example.mindfulflow.OcularHealthStatus
+import com.example.mindfulflow.PostureStatus
 import com.example.mindfulflow.R
 import com.example.mindfulflow.ui.theme.*
 import kotlinx.coroutines.delay
@@ -82,6 +83,14 @@ fun MindfulBubble(
         OcularHealthStatus.TRACKING -> MutedGreen
         OcularHealthStatus.STRAINED -> DistractionTint
         else -> Color.Gray
+    }
+
+    // Posture status indicator color
+    val postureStatusColor = when (state.postureStatus) {
+        PostureStatus.GOOD -> SageGreen
+        PostureStatus.FAIR -> Color(0xFFFFA726)
+        PostureStatus.POOR -> DistractionTint
+        PostureStatus.UNKNOWN -> Color.Gray
     }
 
     // Select Mascot Image based on Category and Ocular Status
@@ -256,6 +265,14 @@ fun MindfulBubble(
                     .size(10.dp)
                     .background(eyeHealthColor, CircleShape)
                     .align(Alignment.TopEnd)
+            )
+
+            // Posture status indicator (small dot at bottom-right)
+            Box(
+                modifier = Modifier
+                    .size(10.dp)
+                    .background(postureStatusColor, CircleShape)
+                    .align(Alignment.BottomEnd)
             )
 
             // Close button (Small overlay on the bubble)
