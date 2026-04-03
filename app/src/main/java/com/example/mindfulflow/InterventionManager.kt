@@ -7,13 +7,16 @@ import kotlinx.coroutines.flow.asStateFlow
 enum class AppCategory { DISTRACTION, PRODUCTIVITY, UTILITY, IGNORE }
 enum class OcularHealthStatus { HEALTHY, TRACKING, STRAINED, UNKNOWN }
 enum class AlertType { NONE, THRESHOLD_EXCEEDED, EYE_BREAK_REMINDER, DAILY_SUMMARY }
+enum class PostureStatus { GOOD, FAIR, POOR, UNKNOWN }
 
 data class InterventionState(
     val currentCategory: AppCategory = AppCategory.IGNORE,
     val distractionTimeMinutes: Int = 0,
     val ocularStatus: OcularHealthStatus = OcularHealthStatus.UNKNOWN,
     val bpm: Int = 0,
-    val alertType: AlertType = AlertType.NONE
+    val alertType: AlertType = AlertType.NONE,
+    val postureStatus: PostureStatus = PostureStatus.UNKNOWN,
+    val eulerAngleX: Float = 0f
 )
 
 object InterventionManager {
@@ -44,5 +47,10 @@ object InterventionManager {
 
     fun clearAlert() {
         _state.value = _state.value.copy(alertType = AlertType.NONE)
+    }
+
+    // Posture status updates for slouch detection
+    fun updatePostureStatus(status: PostureStatus, eulerX: Float) {
+        _state.value = _state.value.copy(postureStatus = status, eulerAngleX = eulerX)
     }
 }

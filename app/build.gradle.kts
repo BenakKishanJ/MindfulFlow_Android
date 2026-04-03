@@ -70,6 +70,7 @@ dependencies {
     implementation(libs.androidx.camera.lifecycle)
     implementation(libs.androidx.camera.view)
     implementation(libs.google.mlkit.face.mesh)
+    implementation(libs.google.mlkit.face.detection)
     implementation(libs.google.generativeai)
     implementation(libs.markdown.renderer.m3)
     // --- Firebase Platform & Services (Auth & Database) ---
