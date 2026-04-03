@@ -1,40 +1,35 @@
 package com.example.mindfulflow.services
 
 import android.Manifest
-import android.app.AlarmManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.app.PendingIntent
-import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
 import android.util.Log
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
-import androidx.camera.core.ImageProxy
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleService
 import androidx.lifecycle.lifecycleScope
-import com.example.mindfulflow.AppCategory
 import com.example.mindfulflow.AlertType
+import com.example.mindfulflow.AppCategory
 import com.example.mindfulflow.InterventionManager
 import com.example.mindfulflow.OcularHealthStatus
+import com.example.mindfulflow.PostureStatus
 import com.example.mindfulflow.R
+import com.example.mindfulflow.detection.MergedCameraAnalyzer
+import com.example.mindfulflow.engine.FusedPostureReading
+import com.example.mindfulflow.engine.PostureFusionEngine
 import com.example.mindfulflow.repository.AppCategoryRepository
 import com.example.mindfulflow.repository.ThresholdMinutes
-import com.example.mindfulflow.ui.screens.BlinkAnalyzer
+import com.example.mindfulflow.sensors.ImuTiltSensor
 import com.google.firebase.firestore.FirebaseFirestore
-import com.google.mlkit.vision.common.InputImage
-import com.google.mlkit.vision.facemesh.FaceMeshDetection
-import com.google.mlkit.vision.facemesh.FaceMeshDetectorOptions
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -62,6 +57,11 @@ class ContextEngineService : LifecycleService() {
     private val distractionCheckInterval = 2 * 60 * 1000L // 2 minutes in ms
     private val normalCheckInterval = 5 * 60 * 1000L // 5 minutes in ms
 
+    // Posture detection components
+    private lateinit var imuTiltSensor: ImuTiltSensor
+    private lateinit var postureFusionEngine: PostureFusionEngine
+    private var isPostureEnabled = false
+
     // Threshold alert state
     private var thresholdMinutes = ThresholdMinutes(distractionMinutes = 30, totalMinutes = 180)
     private var quietHoursStart = 22
@@ -80,6 +80,16 @@ class ContextEngineService : LifecycleService() {
         // Acquire a partial wake lock to keep CPU running during tracking
         wakeLock = powerManager.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "MindfulFlow:ContextEngineLock")
         wakeLock.acquire(10*60*1000L /*10 minutes timeout*/)
+
+        // Initialize posture detection components
+        imuTiltSensor = ImuTiltSensor(this)
+        postureFusionEngine = PostureFusionEngine()
+
+        // Read posture enabled state from DataStore
+        lifecycleScope.launch {
+            isPostureEnabled = appCategoryRepo.isPostureEnabled().first()
+            Log.d("ContextEngine", "Posture enabled: $isPostureEnabled")
+        }
 
         // Initialize total distraction time from DataStore
         lifecycleScope.launch {
@@ -186,7 +196,7 @@ class ContextEngineService : LifecycleService() {
                     if (now - lastBlinkCheckTime > interval) {
                         // Temporarily set lastBlinkCheckTime to avoid immediate re-triggering while analysis runs
                         lastBlinkCheckTime = now 
-                        analyzeBlinks()
+                        analyzeBlinksAndPosture()
                     }
 
                 } catch (e: Exception) {
@@ -266,78 +276,144 @@ class ContextEngineService : LifecycleService() {
         notificationManager.createNotificationChannel(channel)
     }
 
-    private fun analyzeBlinks() {
-        // Skip blink analysis if camera permission is not granted
+    /**
+     * Combined blink + posture analysis using MergedCameraAnalyzer.
+     *
+     * Runs a 15-second sampling window through the merged analyzer which
+     * processes both Face Mesh (blink detection) and Face Detection (posture)
+     * on a single camera stream. Posture readings are fed to the
+     * PostureFusionEngine along with IMU tilt data.
+     *
+     * After the window completes:
+     * - Blink results update InterventionManager ocular status
+     * - Posture results are averaged and update InterventionManager posture status
+     */
+    private fun analyzeBlinksAndPosture() {
+        // Skip analysis if camera permission is not granted
         val hasCameraPermission = ContextCompat.checkSelfPermission(
             this, Manifest.permission.CAMERA
         ) == PackageManager.PERMISSION_GRANTED
-        
+
         if (!hasCameraPermission) {
-            Log.d("ContextEngine", "Camera permission not granted — skipping blink analysis")
+            Log.d("ContextEngine", "Camera permission not granted — skipping blink/posture analysis")
             InterventionManager.updateOcularStatus(OcularHealthStatus.UNKNOWN, 0)
             return
         }
-        
+
         lifecycleScope.launch(Dispatchers.IO) {
             try {
                 val cameraProvider = ProcessCameraProvider.getInstance(this@ContextEngineService).get()
-                
+
                 // Camera binding must happen on Main Thread
                 lifecycleScope.launch(Dispatchers.Main) {
                     try {
-                        Log.d("ContextEngine", "Starting blink analysis sampling...")
+                        Log.d("ContextEngine", "Starting merged camera analysis (blink + posture)...")
                         val cameraSelector = CameraSelector.DEFAULT_FRONT_CAMERA
-                        
+
                         val imageAnalysis = ImageAnalysis.Builder()
                             .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                             .build()
 
                         val executor: ExecutorService = Executors.newSingleThreadExecutor()
-                        var blinkCount = 0
                         val sampleDuration = 15000L // 15 seconds
-                        
-                        // Use the existing BlinkAnalyzer logic from the project
-                        val blinkAnalyzer = BlinkAnalyzer {
-                            blinkCount++
+
+                        // 1. Blink tracking state
+                        var blinkCount = 0
+
+                        // 2. Posture tracking state
+                        val postureReadings = mutableListOf<Float>()
+                        val currentPostureEnabled = isPostureEnabled
+
+                        // 3. Start IMU sensor if posture is enabled
+                        if (currentPostureEnabled) {
+                            postureFusionEngine.reset()
+                            imuTiltSensor.startListening { tiltDegrees ->
+                                postureFusionEngine.onImuReading(tiltDegrees)
+                            }
+                            Log.d("ContextEngine", "IMU sensor started for posture sampling")
                         }
-                        
-                        imageAnalysis.setAnalyzer(executor, blinkAnalyzer)
+
+                        // 4. Create merged analyzer — handles both blink + posture
+                        val mergedAnalyzer = MergedCameraAnalyzer(
+                            onBlinkDetected = { count ->
+                                blinkCount += count
+                            },
+                            onPostureReading = { eulerX, eulerY, eulerZ, timestamp ->
+                                if (currentPostureEnabled) {
+                                    postureFusionEngine.onCameraReading(eulerX, eulerY, eulerZ, timestamp)
+
+                                    // Track the fused angle for averaging
+                                    val currentReading = postureFusionEngine.fusedPosture.value
+                                    if (currentReading.source != "unknown") {
+                                        postureReadings.add(currentReading.fusedAngleX)
+                                    }
+                                }
+                            }
+                        )
+
+                        imageAnalysis.setAnalyzer(executor, mergedAnalyzer)
 
                         // Bind use cases (Must be on Main Thread)
                         cameraProvider.bindToLifecycle(this@ContextEngineService, cameraSelector, imageAnalysis)
 
-                        // Run analysis for sampleDuration (Keep this delay on Main Thread for now to keep camera active)
+                        // Run analysis for sampleDuration
                         delay(sampleDuration)
-                        
+
                         cameraProvider.unbindAll()
                         executor.shutdown()
-                        
-                        // Calculate BPM: Blinks per minute
+
+                        // Stop IMU sensor after sampling window
+                        if (currentPostureEnabled) {
+                            imuTiltSensor.stopListening()
+                            Log.d("ContextEngine", "IMU sensor stopped after sampling window")
+                        }
+
+                        // --- Process blink results ---
                         val bpm = (blinkCount * 4).toInt() // 15 seconds is 1/4 of a minute
-                        val status = if (bpm < 12) OcularHealthStatus.STRAINED else OcularHealthStatus.HEALTHY
-                        
-                        // Trigger haptic eye break reminder when strained
-                        if (status == OcularHealthStatus.STRAINED) {
+                        val ocularStatus = if (bpm < 12) OcularHealthStatus.STRAINED else OcularHealthStatus.HEALTHY
+
+                        if (ocularStatus == OcularHealthStatus.STRAINED) {
                             InterventionManager.triggerAlert(AlertType.EYE_BREAK_REMINDER)
                         }
-                        
-                        Log.d("ContextEngine", "Blink analysis complete. Count: $blinkCount, BPM: $bpm, Status: $status")
-                        InterventionManager.updateOcularStatus(status, bpm)
-                        
+
+                        Log.d("ContextEngine", "Blink analysis complete. Count: $blinkCount, BPM: $bpm, Status: $ocularStatus")
+                        InterventionManager.updateOcularStatus(ocularStatus, bpm)
+
+                        // --- Process posture results ---
+                        if (currentPostureEnabled && postureReadings.isNotEmpty()) {
+                            val avgAngle = postureReadings.sum() / postureReadings.size
+                            val postureStatus = when {
+                                kotlin.math.abs(avgAngle) < 15f -> PostureStatus.GOOD
+                                kotlin.math.abs(avgAngle) < 30f -> PostureStatus.FAIR
+                                else -> PostureStatus.POOR
+                            }
+                            InterventionManager.updatePostureStatus(postureStatus, avgAngle)
+                            Log.d("ContextEngine", "Posture analysis complete. Avg angle: $avgAngle, Status: $postureStatus (${postureReadings.size} readings)")
+                        } else if (currentPostureEnabled) {
+                            InterventionManager.updatePostureStatus(PostureStatus.UNKNOWN, 0f)
+                            Log.d("ContextEngine", "Posture analysis complete. No valid readings collected")
+                        }
+
                         // Log next sample time based on current category
                         val category = InterventionManager.state.value.currentCategory
                         val interval = if (category == AppCategory.DISTRACTION) distractionCheckInterval else normalCheckInterval
                         val nextSampleTime = System.currentTimeMillis() + interval
                         Log.d("ContextEngine", "Next sample scheduled in ${interval/1000}s (at $nextSampleTime)")
-                        
+
                     } catch (e: Exception) {
                         Log.e("ContextEngine", "Camera binding failed", e)
                         InterventionManager.updateOcularStatus(OcularHealthStatus.UNKNOWN, 0)
+                        if (isPostureEnabled) {
+                            InterventionManager.updatePostureStatus(PostureStatus.UNKNOWN, 0f)
+                        }
                     }
                 }
             } catch (e: Exception) {
                 Log.e("ContextEngine", "Camera provider initialization failed", e)
                 InterventionManager.updateOcularStatus(OcularHealthStatus.UNKNOWN, 0)
+                if (isPostureEnabled) {
+                    InterventionManager.updatePostureStatus(PostureStatus.UNKNOWN, 0f)
+                }
             }
         }
     }
@@ -347,16 +423,32 @@ class ContextEngineService : LifecycleService() {
         trackingJob?.cancel()
         blinkJob?.cancel()
         if (wakeLock.isHeld) wakeLock.release()
+        
+        // Clean up posture detection components
+        if (::imuTiltSensor.isInitialized) {
+            imuTiltSensor.stopListening()
+        }
+        if (::postureFusionEngine.isInitialized) {
+            postureFusionEngine.reset()
+        }
+        Log.d("ContextEngine", "ContextEngineService destroyed, posture components cleaned up")
     }
 
     private fun createNotification(): Notification {
         val channelId = "context_engine"
         val channel = NotificationChannel(channelId, "Context Engine", NotificationManager.IMPORTANCE_LOW)
         getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+        
+        val contentText = if (isPostureEnabled) {
+            "Monitoring app usage, eye health, and posture..."
+        } else {
+            "Monitoring app usage and eye health..."
+        }
+        
         return NotificationCompat.Builder(this, channelId)
             .setContentTitle("MindfulFlow Tracking")
-            .setContentText("Monitoring app usage and eye health...")
-            .setSmallIcon(R.drawable.ic_launcher_foreground) // Replace with actual icon if available
+            .setContentText(contentText)
+            .setSmallIcon(R.drawable.ic_launcher_foreground)
             .build()
     }
     
