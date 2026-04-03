@@ -70,9 +70,9 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Lightweight Rewards
 
-- [ ] **REWARD-01**: User receives visual encouragement (animated feedback) when staying within screen time limits
+- [x] **REWARD-01**: User receives visual encouragement (animated feedback) when staying within screen time limits
 - [x] **REWARD-02**: User sees streak indicator for consecutive days within limits
-- [ ] **REWARD-03**: Rewards are lightweight (visual/animation only, no points/leaderboards)
+- [x] **REWARD-03**: Rewards are lightweight (visual/animation only, no points/leaderboards)
 
 ## v2 Requirements
 
@@ -153,9 +153,9 @@ Which phases cover which requirements. Updated during roadmap creation.
 | UX-02 | Phase 1 | Complete |
 | UX-03 | Phase 1 | Complete |
 | UX-04 | Phase 1 | Complete |
-| REWARD-01 | Phase 4 | Pending |
+| REWARD-01 | Phase 4 | Complete |
 | REWARD-02 | Phase 4 | Complete |
-| REWARD-03 | Phase 4 | Pending |
+| REWARD-03 | Phase 4 | Complete |
 
 **Coverage:**
 - v1 requirements: 39 total

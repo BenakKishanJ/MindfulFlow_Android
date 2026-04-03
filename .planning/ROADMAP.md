@@ -11,7 +11,7 @@
 - [x] **Phase 1: Foundation & Onboarding** — Clean redesign, guided first-launch experience, threshold config, permissions, app categorization review (completed 2026-04-02)
 - [x] **Phase 2: Analytics & Charts** — Vico trend charts, WorkManager aggregation, comparative insights (completed 2026-04-02)
 - [ ] **Phase 3: AI Enhancement & Haptics** — AI-first categorization, contextual recommendations, enhanced overlay with haptic nudges
-- [ ] **Phase 4: Polish & Rewards** — Lottie animations, streak indicators, final UX polish
+- [x] **Phase 4: Polish & Rewards** — Lottie animations, streak indicators, final UX polish (completed 2026-04-03)
 
 ---
 
@@ -113,8 +113,8 @@ Plans:
 
 Plans:
 - [x] 04-01-PLAN.md — Lottie dependency + StreakRepository (streak calculation from DailyAggregate data)
-- [ ] 04-02-PLAN.md — StreakIndicator UI + HomeScreen integration (streak display in dashboard header)
-- [ ] 04-03-PLAN.md — Encouragement animation + HomeScreen wiring (within-limit celebration, once-per-day)
+- [x] 04-02-PLAN.md — StreakIndicator UI + HomeScreen integration (streak display in dashboard header)
+- [x] 04-03-PLAN.md — Encouragement animation + HomeScreen wiring (within-limit celebration, once-per-day)
 
 **UI hint**: yes
 
@@ -127,7 +127,7 @@ Plans:
 | 1. Foundation & Onboarding | 1/1 | Complete   | 2026-04-02 |
 | 2. Analytics & Charts | 3/3 | Complete | 2026-04-02 |
 | 3. AI Enhancement & Haptics | 1/5 | Executing | - |
-| 4. Polish & Rewards | 1/3 | In Progress|  |
+| 4. Polish & Rewards | 3/3 | Complete   | 2026-04-03 |
 
 ---
 
