@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -59,6 +60,18 @@ class AppCategoryRepository(private val context: Context, private val firestore:
 
         // Posture
         private val POSTURE_ENABLED_KEY = booleanPreferencesKey("posture_enabled")
+
+        // Calibration
+        private val CALIBRATION_BASELINE_KEY = floatPreferencesKey("calibration_baseline_euler_x")
+        private val CALIBRATION_COMPLETED_KEY = booleanPreferencesKey("calibration_completed")
+
+        // Posture thresholds (replaces hardcoded values in PostureFusionEngine)
+        private val POSTURE_GOOD_THRESHOLD_KEY = floatPreferencesKey("posture_good_threshold")
+        private val POSTURE_FAIR_THRESHOLD_KEY = floatPreferencesKey("posture_fair_threshold")
+
+        // Posture quiet hours (separate from screen time quiet hours)
+        private val POSTURE_QUIET_HOURS_START_KEY = intPreferencesKey("posture_quiet_hours_start")
+        private val POSTURE_QUIET_HOURS_END_KEY = intPreferencesKey("posture_quiet_hours_end")
 
         // Default values
         const val PRESET_MODERATE = "moderate"
@@ -476,7 +489,80 @@ class AppCategoryRepository(private val context: Context, private val firestore:
             preferences[POSTURE_ENABLED_KEY] = enabled
         }
     }
+
+    // --- Calibration ---
+
+    // Save calibration baseline Euler X angle
+    suspend fun saveCalibrationBaseline(eulerX: Float) {
+        context.dataStore.edit { preferences ->
+            preferences[CALIBRATION_BASELINE_KEY] = eulerX
+            preferences[CALIBRATION_COMPLETED_KEY] = true
+        }
+    }
+
+    // Get calibration baseline, returns null if not calibrated
+    fun getCalibrationBaseline(): Flow<Float?> {
+        return context.dataStore.data.map { preferences ->
+            preferences[CALIBRATION_BASELINE_KEY]
+        }
+    }
+
+    // Check if calibration has been completed
+    fun isCalibrationComplete(): Flow<Boolean> {
+        return context.dataStore.data.map { preferences ->
+            preferences[CALIBRATION_COMPLETED_KEY] ?: false
+        }
+    }
+
+    // Reset calibration (for re-calibration)
+    suspend fun resetCalibration() {
+        context.dataStore.edit { preferences ->
+            preferences.remove(CALIBRATION_BASELINE_KEY)
+            preferences.remove(CALIBRATION_COMPLETED_KEY)
+        }
+    }
+
+    // --- Posture Thresholds ---
+
+    // Get posture thresholds, defaults match PostureFusionEngine (15° GOOD, 30° FAIR)
+    fun getPostureThresholds(): Flow<PostureThresholds> {
+        return context.dataStore.data.map { preferences ->
+            val good = preferences[POSTURE_GOOD_THRESHOLD_KEY] ?: 15f
+            val fair = preferences[POSTURE_FAIR_THRESHOLD_KEY] ?: 30f
+            PostureThresholds(goodThreshold = good, fairThreshold = fair)
+        }
+    }
+
+    // Save custom posture thresholds
+    suspend fun savePostureThresholds(goodThreshold: Float, fairThreshold: Float) {
+        context.dataStore.edit { preferences ->
+            preferences[POSTURE_GOOD_THRESHOLD_KEY] = goodThreshold
+            preferences[POSTURE_FAIR_THRESHOLD_KEY] = fairThreshold
+        }
+    }
+
+    // --- Posture Quiet Hours ---
+
+    // Get posture quiet hours, defaults to 22:00 - 07:00
+    fun getPostureQuietHours(): Flow<Pair<Int, Int>> {
+        return context.dataStore.data.map { preferences ->
+            val start = preferences[POSTURE_QUIET_HOURS_START_KEY] ?: 22
+            val end = preferences[POSTURE_QUIET_HOURS_END_KEY] ?: 7
+            Pair(start, end)
+        }
+    }
+
+    // Save posture quiet hours
+    suspend fun savePostureQuietHours(startHour: Int, endHour: Int) {
+        context.dataStore.edit { preferences ->
+            preferences[POSTURE_QUIET_HOURS_START_KEY] = startHour
+            preferences[POSTURE_QUIET_HOURS_END_KEY] = endHour
+        }
+    }
 }
 
 // Data class for threshold minutes
 data class ThresholdMinutes(val distractionMinutes: Int, val totalMinutes: Int)
+
+// Data class for posture thresholds
+data class PostureThresholds(val goodThreshold: Float, val fairThreshold: Float)
