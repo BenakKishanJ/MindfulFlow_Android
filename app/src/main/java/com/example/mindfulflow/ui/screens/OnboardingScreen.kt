@@ -327,7 +327,7 @@ fun PermissionsPage(
         PermissionStep(
             icon = Icons.Default.CameraAlt,
             title = "Camera",
-            description = "Used only for blink rate analysis to protect your eye health. No photos or videos are saved.",
+            description = "Used for blink rate analysis and posture monitoring. No photos or videos are saved — all analysis runs locally.",
             isGranted = permissionState.cameraGranted,
             isSkipped = permissionState.cameraSkipped,
             isActive = permissionState.currentStep == 1,
@@ -359,6 +359,43 @@ fun PermissionsPage(
             onSkip = { onSkipPermission("overlay") },
             enabled = permissionState.currentStep >= 2
         )
+
+        // Posture monitoring info card
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = SageGreen.copy(alpha = 0.1f)
+            ),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+        ) {
+            Row(
+                modifier = Modifier.padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Accessibility,
+                    contentDescription = null,
+                    modifier = Modifier.size(28.dp),
+                    tint = SageGreen
+                )
+                Spacer(modifier = Modifier.width(12.dp))
+                Column {
+                    Text(
+                        "Posture monitoring",
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 16.sp
+                    )
+                    Text(
+                        "After setup, you'll calibrate your normal viewing angle. We'll gently nudge you when you slouch.",
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
 
         Spacer(modifier = Modifier.weight(1f))
 
