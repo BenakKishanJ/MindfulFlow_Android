@@ -57,6 +57,9 @@ class AppCategoryRepository(private val context: Context, private val firestore:
         private val BUBBLE_POS_X_KEY = intPreferencesKey("bubble_pos_x")
         private val BUBBLE_POS_Y_KEY = intPreferencesKey("bubble_pos_y")
 
+        // Posture
+        private val POSTURE_ENABLED_KEY = booleanPreferencesKey("posture_enabled")
+
         // Default values
         const val PRESET_MODERATE = "moderate"
         const val PRESET_STRICT = "strict"
@@ -456,6 +459,22 @@ class AppCategoryRepository(private val context: Context, private val firestore:
         val x = prefs[BUBBLE_POS_X_KEY] ?: 0
         val y = prefs[BUBBLE_POS_Y_KEY] ?: 100
         return Pair(x, y)
+    }
+
+    // --- Posture Toggle ---
+
+    // Get posture detection enabled state, defaults to false
+    fun isPostureEnabled(): Flow<Boolean> {
+        return context.dataStore.data.map { preferences ->
+            preferences[POSTURE_ENABLED_KEY] ?: false
+        }
+    }
+
+    // Set posture detection enabled state
+    suspend fun setPostureEnabled(enabled: Boolean) {
+        context.dataStore.edit { preferences ->
+            preferences[POSTURE_ENABLED_KEY] = enabled
+        }
     }
 }
 
