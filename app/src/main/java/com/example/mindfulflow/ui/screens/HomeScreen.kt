@@ -49,6 +49,7 @@ import androidx.navigation.NavController
 import com.example.mindfulflow.ui.components.RecommendationCard
 import com.example.mindfulflow.ui.components.RecommendationLoadingCard
 import com.example.mindfulflow.ui.components.StreakIndicator
+import com.example.mindfulflow.ui.components.EncouragementAnimation
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -102,9 +103,21 @@ fun HomeScreen(
     val streakData by homeViewModel.streakData.collectAsState()
     val isLoadingStreak by homeViewModel.isLoadingStreak.collectAsState()
 
+    // Encouragement animation state — shows once per day when within limit
+    var showEncouragement by remember { mutableStateOf(false) }
+
     // Load recommendation on screen entry
     LaunchedEffect(Unit) {
         recommendationViewModel.loadRecommendation()
+
+        // Check if we should show encouragement animation today
+        if (!homeViewModel.hasShownEncouragementToday()) {
+            val currentStreakData = homeViewModel.streakData.value
+            if (currentStreakData?.isWithinLimit == true) {
+                showEncouragement = true
+                homeViewModel.markEncouragementShown()
+            }
+        }
     }
 
     Box(
@@ -224,6 +237,20 @@ fun HomeScreen(
                             Text("Start Tracking")
                         }
                     }
+                }
+            }
+
+            // --- ENCOURAGEMENT ANIMATION (overlay when within limit) ---
+            if (showEncouragement) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 120.dp),
+                    contentAlignment = Alignment.TopCenter
+                ) {
+                    EncouragementAnimation(
+                        onAnimationComplete = { showEncouragement = false }
+                    )
                 }
             }
 
