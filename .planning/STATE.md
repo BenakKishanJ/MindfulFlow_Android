@@ -1,15 +1,15 @@
 ---
 gsd_state_version: 1.0
 milestone: v2.0
-milestone_name: Posture Monitoring
-status: defining_requirements
-last_updated: "2026-04-03T00:00:00.000Z"
+milestone_name: milestone
+status: executing
+last_updated: "2026-04-03T15:52:34.787Z"
+last_activity: 2026-04-03
 progress:
-  total_phases: 0
-  completed_phases: 0
-  total_plans: 0
-  completed_plans: 0
-  percent: 0
+  total_phases: 8
+  completed_phases: 4
+  total_plans: 15
+  completed_plans: 13
 ---
 
 # State: MindfulFlow
@@ -19,13 +19,14 @@ progress:
 - **Core Value:** Help users build healthier phone habits through awareness, timely interventions, and personalized AI guidance.
 - **Stack:** Kotlin + Jetpack Compose + Firebase + CameraX + ML Kit (Face Mesh + Face Detection) + IMU Sensors + Gemini 2.5 Flash
 - **Architecture:** MVVM, single-activity, manual DI, StateFlow
+- **Milestone:** v2.0 Posture Monitoring — sensor fusion–based posture detection
 
 ## Current Position
 
-Phase: Not started (defining requirements)
-Plan: —
-Status: Defining requirements
-Last activity: 2026-04-03 — Milestone v2.0 Posture Monitoring started
+Phase: 05 (detection-engine) — EXECUTING
+Plan: 2 of 3
+Status: Ready to execute
+Last activity: 2026-04-03
 
 ## Accumulated Context
 
@@ -46,6 +47,9 @@ Last activity: 2026-04-03 — Milestone v2.0 Posture Monitoring started
 | Debounced DataStore writes (500ms) for drag saves | Avoid excessive I/O during continuous drag gestures | Phase 3 |
 | Native Compose Animatable over Lottie for checkmark | Simpler, no external asset needed, fully self-contained | Phase 4 |
 | Separate DataStore for encouragement tracking | Avoid coupling with existing app_categories preferences | Phase 4 |
+| Extend ContextEngineService for posture (no new service) | Avoids duplicate camera conflicts, multiple notifications, battery overhead | Phase 5 |
+| Interval-based sampling for posture (15s windows) | Continuous camera = catastrophic battery drain | Phase 5 |
+| Calibration mandatory for posture scoring | Without baseline, scores are meaningless and users distrust the feature | Phase 6 |
 
 ### Known Risks
 
@@ -57,6 +61,8 @@ Last activity: 2026-04-03 — Milestone v2.0 Posture Monitoring started
 6. **Posture battery drain** — Continuous camera = 15-25%/hour; must use interval sampling (15s windows)
 7. **Posture calibration trust** — Without baseline, scores are meaningless; calibration is mandatory
 8. **Euler angle portrait mode quirks** — ML Kit Euler X/Y can appear inverted on some devices
+9. **Camera contention** — Blink detection and posture detection share front camera; need merged analyzer or sequential sampling
+10. **App size impact** — ML Kit Face Detection bundled adds ~6.9MB to APK
 
 ### v1.0 Pending Items
 
@@ -68,7 +74,16 @@ Last activity: 2026-04-03 — Milestone v2.0 Posture Monitoring started
 - AI-03: Local heuristic fallback when Gemini unavailable (Phase 3)
 - AI-05: Rate-limited recommendations (Phase 3)
 
+### v2.0 Roadmap Summary
+
+| Phase | Name | Requirements | Status |
+|-------|------|-------------|--------|
+| 5 | Detection Engine | DET-01–05, INT-01 (6) | Not started |
+| 6 | Calibration & UX | CAL-01–03, OVERLAY-P01, INT-02 (5) | Not started |
+| 7 | Alerts & Interventions | ALERT-01–04 (4) | Not started |
+| 8 | Analytics & Insights | ANAL-01–03, INT-03 (4) | Not started |
+
 ---
 
-*State reset for v2.0 Posture Monitoring milestone.*
+*State updated for v2.0 Posture Monitoring — Roadmap defined.*
 *Last updated: 2026-04-03*

@@ -80,7 +80,7 @@ Posture monitoring milestone — sensor fusion–based posture detection.
 
 ### Detection Engine
 
-- [ ] **DET-01**: ML Kit Face Detection integrated for head Euler angles (X, Y, Z) with correct config (LANDMARK_MODE_ALL)
+- [x] **DET-01**: ML Kit Face Detection integrated for head Euler angles (X, Y, Z) with correct config (LANDMARK_MODE_ALL)
 - [ ] **DET-02**: IMU Rotation Vector sensor listener for device tilt (TYPE_ROTATION_VECTOR, SENSOR_DELAY_NORMAL ~5Hz)
 - [ ] **DET-03**: Sensor fusion logic — camera primary, IMU fallback, cross-validation to reduce false positives
 - [ ] **DET-04**: Merged camera analyzer — Face Detection + Face Mesh run on same CameraX stream
@@ -111,7 +111,7 @@ Posture monitoring milestone — sensor fusion–based posture detection.
 
 ### Integration
 
-- [ ] **INT-01**: Posture toggle integrated with existing tracking controls (DataStore preference)
+- [x] **INT-01**: Posture toggle integrated with existing tracking controls (DataStore preference)
 - [ ] **INT-02**: Posture feature explained during onboarding flow
 - [ ] **INT-03**: Posture section added to Insights page (alongside screen time and eye health)
 
@@ -218,7 +218,7 @@ Explicitly excluded. Documented to prevent scope creep.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| DET-01 | Phase 5 | Pending |
+| DET-01 | Phase 5 | Complete |
 | DET-02 | Phase 5 | Pending |
 | DET-03 | Phase 5 | Pending |
 | DET-04 | Phase 5 | Pending |
@@ -234,7 +234,7 @@ Explicitly excluded. Documented to prevent scope creep.
 | ANAL-02 | Phase 8 | Pending |
 | ANAL-03 | Phase 8 | Pending |
 | OVERLAY-P01 | Phase 6 | Pending |
-| INT-01 | Phase 5 | Pending |
+| INT-01 | Phase 5 | Complete |
 | INT-02 | Phase 6 | Pending |
 | INT-03 | Phase 8 | Pending |
 
@@ -246,4 +246,5 @@ Explicitly excluded. Documented to prevent scope creep.
 ---
 *Requirements defined: 2026-03-29*
 *v2 requirements added: 2026-04-03*
-*Last updated: 2026-04-03 after v2.0 milestone definition*
+*v2 roadmap created: 2026-04-03*
+*Last updated: 2026-04-03 after v2.0 roadmap creation*
