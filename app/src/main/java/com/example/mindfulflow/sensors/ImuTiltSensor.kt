@@ -50,8 +50,7 @@ class ImuTiltSensor(private val context: Context) {
                 SensorManager.SENSOR_STATUS_ACCURACY_LOW -> "LOW"
                 SensorManager.SENSOR_STATUS_ACCURACY_MEDIUM -> "MEDIUM"
                 SensorManager.SENSOR_STATUS_ACCURACY_HIGH -> "HIGH"
-                SensorManager.SENSOR_STATUS_ACCURACY_UNRELIABLE -> "UNRELIABLE"
-                else -> "UNKNOWN"
+                else -> "UNRELIABLE"
             }
             Log.d("ImuTiltSensor", "Sensor accuracy changed: $accuracyLabel")
         }
