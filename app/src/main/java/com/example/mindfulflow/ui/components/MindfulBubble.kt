@@ -31,6 +31,7 @@ import com.example.mindfulflow.InterventionManager
 import com.example.mindfulflow.OcularHealthStatus
 import com.example.mindfulflow.PostureStatus
 import com.example.mindfulflow.R
+import com.example.mindfulflow.ui.components.PostureStatusIndicator
 import com.example.mindfulflow.ui.theme.*
 import kotlinx.coroutines.delay
 
@@ -188,6 +189,16 @@ fun MindfulBubble(
                         fontWeight = FontWeight.Bold,
                         color = eyeHealthColor
                     )
+                }
+
+                // Posture Status
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Posture:", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    PostureStatusIndicator(status = state.postureStatus)
                 }
 
                 Spacer(modifier = Modifier.height(16.dp))
