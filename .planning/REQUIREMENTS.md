@@ -88,9 +88,9 @@ Posture monitoring milestone — sensor fusion–based posture detection.
 
 ### Calibration & UX
 
-- [ ] **CAL-01**: Calibration flow on first enable — "hold phone normally for 5 seconds" to capture baseline Euler X
-- [ ] **CAL-02**: Posture status indicator — Good/Fair/Poor based on fused tilt angle thresholds
-- [ ] **CAL-03**: Posture settings screen — toggle, threshold slider, quiet hours, calibration button
+- [x] **CAL-01**: Calibration flow on first enable — "hold phone normally for 5 seconds" to capture baseline Euler X
+- [x] **CAL-02**: Posture status indicator — Good/Fair/Poor based on fused tilt angle thresholds
+- [x] **CAL-03**: Posture settings screen — toggle, threshold slider, quiet hours, calibration button
 
 ### Alerts & Interventions
 
@@ -223,9 +223,9 @@ Explicitly excluded. Documented to prevent scope creep.
 | DET-03 | Phase 5 | Complete |
 | DET-04 | Phase 5 | Complete |
 | DET-05 | Phase 5 | Complete |
-| CAL-01 | Phase 6 | Pending |
-| CAL-02 | Phase 6 | Pending |
-| CAL-03 | Phase 6 | Pending |
+| CAL-01 | Phase 6 | Complete |
+| CAL-02 | Phase 6 | Complete |
+| CAL-03 | Phase 6 | Complete |
 | ALERT-01 | Phase 7 | Pending |
 | ALERT-02 | Phase 7 | Pending |
 | ALERT-03 | Phase 7 | Pending |
