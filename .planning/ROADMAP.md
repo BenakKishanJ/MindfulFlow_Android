@@ -193,7 +193,7 @@ Phase 1 (Foundation) → Phase 2 (Analytics) → Phase 3 (AI & Haptics) → Phas
 ## Phases
 
 - [x] **Phase 5: Detection Engine** — ML Kit Face Detection + IMU fusion + merged analyzer + smart retry + posture toggle (completed 2026-04-03)
-- [ ] **Phase 6: Calibration & UX** — Calibration flow, posture status indicator, settings screen, bubble overlay extension, onboarding integration (1/2 plans)
+- [x] **Phase 6: Calibration & UX** — Calibration flow, posture status indicator, settings screen, bubble overlay extension, onboarding integration (1/2 plans) (completed 2026-04-03)
 - [ ] **Phase 7: Alerts & Interventions** — Sustained slouch alerts, haptic nudges, exercise suggestions, weekly AI posture report
 - [ ] **Phase 8: Analytics & Insights** — Daily posture score, trend charts, AI insights, Insights page integration
 
@@ -287,7 +287,7 @@ Phase 1 (Foundation) → Phase 2 (Analytics) → Phase 3 (AI & Haptics) → Phas
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 5. Detection Engine | 3/3 | Complete   | 2026-04-03 |
-| 6. Calibration & UX | 1/2 | In Progress|  |
+| 6. Calibration & UX | 2/2 | Complete   | 2026-04-03 |
 | 7. Alerts & Interventions | 0/0 | Not started | - |
 | 8. Analytics & Insights | 0/0 | Not started | - |
 
