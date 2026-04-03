@@ -1,15 +1,15 @@
 ---
 gsd_state_version: 1.0
-milestone: v1.0
-milestone_name: milestone
-status: completed
-last_updated: "2026-04-03T00:05:32.243Z"
+milestone: v2.0
+milestone_name: Posture Monitoring
+status: defining_requirements
+last_updated: "2026-04-03T00:00:00.000Z"
 progress:
-  total_phases: 4
-  completed_phases: 4
-  total_plans: 12
-  completed_plans: 12
-  percent: 100
+  total_phases: 0
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 0
+  percent: 0
 ---
 
 # State: MindfulFlow
@@ -17,36 +17,19 @@ progress:
 ## Project Reference
 
 - **Core Value:** Help users build healthier phone habits through awareness, timely interventions, and personalized AI guidance.
-- **Stack:** Kotlin + Jetpack Compose + Firebase + CameraX + ML Kit + Gemini 2.5 Flash
+- **Stack:** Kotlin + Jetpack Compose + Firebase + CameraX + ML Kit (Face Mesh + Face Detection) + IMU Sensors + Gemini 2.5 Flash
 - **Architecture:** MVVM, single-activity, manual DI, StateFlow
 
 ## Current Position
 
-Phase: 04 (Polish & Rewards) — COMPLETE
-Plan: 3 of 3 (Plan 03 COMPLETE)
-
-- **Phase:** 04
-- **Plan:** Not started
-- **Status:** Milestone complete
-- **Progress:** [██████████] 100%
-
-| Phase | STATUS | Progress |
-|-------|--------|----------|
-| 1. Foundation & Onboarding | Complete | 10/10 tasks |
-| 2. Analytics & Charts | Complete | 5/5 criteria |
-| 3. AI Enhancement & Haptics | Complete | 6/6 criteria |
-| 4. Polish & Rewards | Complete | 3/3 plans |
-
-## Performance Metrics
-
-- **Requirements mapped:** 39/39 (100%)
-- **Phases planned:** 4
-- **Success criteria defined:** 22
-- **Plans completed:** 12/12
+Phase: Not started (defining requirements)
+Plan: —
+Status: Defining requirements
+Last activity: 2026-04-03 — Milestone v2.0 Posture Monitoring started
 
 ## Accumulated Context
 
-### Key Decisions
+### Key Decisions (v1.0)
 
 | Decision | Rationale | Phase |
 |----------|-----------|-------|
@@ -61,29 +44,8 @@ Plan: 3 of 3 (Plan 03 COMPLETE)
 | Vico 3.x uses compose.cartesian (not core.cartesian) | API moved from core to compose package in v3.x; core artifact merged into compose | Phase 2 |
 | Haptic responsibility in service layer, not UI component | Centralized control, single vibration source, easier to coordinate patterns | Phase 3 |
 | Debounced DataStore writes (500ms) for drag saves | Avoid excessive I/O during continuous drag gestures | Phase 3 |
-| Phase 01-foundation-onboarding P01 | 45 | 10 tasks | 14 files |
-| Phase 02-analytics-charts P01 | 12 | 3 tasks | 4 files |
-| Phase 02-analytics-charts P02-02 | 15 | 3 tasks | 5 files |
-| Phase 02-analytics-charts P02-03 | 211 | 2 tasks | 2 files |
-| Phase 03-ai-enhancement-haptics P01 | 12 | 3 tasks | 3 files |
-| Phase 03-ai-enhancement-haptics P02 | 12 | 2 tasks | 3 files |
-| Phase 03-ai-enhancement-haptics P03 | 7 | 2 tasks | 3 files |
-| Phase 03-ai-enhancement-haptics P04 | 2 | 2 tasks | 4 files |
-| Phase 04-polish-rewards P01 | 5min | 2 tasks | 3 files |
-| Phase 04-polish-rewards P02 | 8min | 2 tasks | 5 files |
-| Phase 04-polish-rewards P03 | 8min | 2 tasks | 3 files |
-
-### Key Decisions (Phase 04)
-
-| Decision | Rationale | Phase |
-|----------|-----------|-------|
 | Native Compose Animatable over Lottie for checkmark | Simpler, no external asset needed, fully self-contained | Phase 4 |
 | Separate DataStore for encouragement tracking | Avoid coupling with existing app_categories preferences | Phase 4 |
-
-### Research Flags
-
-- **Phase 3:** Needs research — Gemini prompt engineering with user data context, confidence scoring for app categorization, local heuristic fallback design
-- **Phase 4:** Light research — Lottie animation asset creation
 
 ### Known Risks
 
@@ -92,21 +54,21 @@ Plan: 3 of 3 (Plan 03 COMPLETE)
 3. **AI recommendation quality** — Feed actual user data into prompts, rate-limit, add feedback
 4. **Overlay intrusiveness** — Minimal default state, auto-minimize during video, snooze option
 5. **Screen time threshold tuning** — Research-backed presets + user config during onboarding
+6. **Posture battery drain** — Continuous camera = 15-25%/hour; must use interval sampling (15s windows)
+7. **Posture calibration trust** — Without baseline, scores are meaningless; calibration is mandatory
+8. **Euler angle portrait mode quirks** — ML Kit Euler X/Y can appear inverted on some devices
 
-### Gaps to Address
+### v1.0 Pending Items
 
-1. Gemini API cost modeling (needed before Phase 3)
-2. Adaptive threshold algorithm design (needed by end of Phase 1)
-3. Pricing model decision (needed before Phase 4)
-
-## Session Continuity
-
-- **Roadmap created:** 2026-03-29
-- **Next action:** Phase 04 complete — ready for v1.0 milestone review
-- **Artifacts:** ROADMAP.md, REQUIREMENTS.md (traceability), PROJECT.md
-- **Last completed:** 04-03 Encouragement Animation + Daily Limit Celebration (2 tasks, 3 files)
+- OVERLAY-03: Haptic feedback on overlay nudge (Phase 3)
+- OVERLAY-04: Drag-to-reposition overlay bubble (Phase 3)
+- ANALYTICS-03: WorkManager pre-aggregation (Phase 2)
+- AI-01: Personalized recommendations engine (Phase 3)
+- AI-02: Exercise-specific AI suggestions (Phase 3)
+- AI-03: Local heuristic fallback when Gemini unavailable (Phase 3)
+- AI-05: Rate-limited recommendations (Phase 3)
 
 ---
 
-*State initialized alongside roadmap creation.*
+*State reset for v2.0 Posture Monitoring milestone.*
 *Last updated: 2026-04-03*

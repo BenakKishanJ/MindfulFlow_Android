@@ -2,7 +2,7 @@
 
 ## What This Is
 
-MindfulFlow is a digital wellbeing Android app that helps users reduce phone usage and build healthier habits. It tracks screen time with smart alerts, monitors eye health through blink rate analysis, categorizes apps automatically, and provides AI-powered coaching through a persistent bubble overlay. The app uses Jetpack Compose, Firebase, and Google Generative AI (Gemini).
+MindfulFlow is a digital wellbeing Android app that helps users reduce phone usage and build healthier habits. It tracks screen time with smart alerts, monitors eye health through blink rate analysis, detects poor posture via sensor fusion (camera + IMU), categorizes apps automatically, and provides AI-powered coaching through a persistent bubble overlay. The app uses Jetpack Compose, Firebase, and Google Generative AI (Gemini).
 
 ## Core Value
 
@@ -40,6 +40,31 @@ Help users build healthier phone habits through awareness, timely interventions,
 - [x] Historical trend analytics: daily/weekly/monthly charts for screen time, blink rate, app usage — **Phase 2 complete**
 - [x] Lightweight reward feedback for corrective measures (visual encouragement, not heavy gamification) — **Phase 4 complete**
 
+## Current Milestone: v2.0 Posture Monitoring
+
+**Goal:** Add sensor fusion–based posture detection that distinguishes slouching from phone tilt, alerting users to bad posture and tracking posture health over time.
+
+**Target features:**
+- ML Kit Face Detection for head Euler angles (separate from existing Face Mesh)
+- Rotation Vector sensor (IMU) for phone tilt — no new permission needed
+- Sensor fusion: camera primary, IMU fallback, cross-validation
+- Merged camera analyzer (Face Detection + Face Mesh on same stream)
+- Smart retry when face not detected (no 0 BPM / invalid posture)
+- Calibration flow on first enable ("hold phone normally for 5 seconds")
+- Posture status indicator (Good/Fair/Poor) in bubble overlay
+- Sustained slouch alerts with configurable threshold + quiet hours
+- Haptic posture nudges with distinct vibration pattern
+- Posture-triggered exercise suggestions from existing library
+- Weekly AI posture report via Gemini + WorkManager
+- Daily posture score (0-100) with trend charts on Insights page
+- Posture settings screen (toggle, threshold, quiet hours, calibration)
+- Posture feature explained during onboarding
+
+**Deferred to post-v2.0:**
+- Forward head posture via IPD (HIGH complexity, requires additional calibration)
+- Posture + screen time correlation insights
+- Hourly posture breakdown charts
+
 ### Out of Scope
 
 - Social/community features — not aligned with focused personal wellbeing use case
@@ -53,15 +78,17 @@ Help users build healthier phone habits through awareness, timely interventions,
 - MVVM architecture with Jetpack Compose, single-activity pattern
 - Manual DI (no Hilt/Koin), StateFlow-based state management
 - Two background services: `ContextEngineService` (tracking + blink detection) and `OverlayService` (bubble overlay)
-- Vico chart library declared in version catalog but not yet wired into app dependencies
+- Vico 3.0.3 chart library wired into app dependencies (Phase 2)
 - Firebase BOM 33.8.0, Gemini API via `BuildConfig.GEMINI_API_KEY`
 
 ## Constraints
 
 - **Tech stack**: Kotlin + Jetpack Compose + Firebase — established, no framework changes
-- **Scope**: Focused v1 — all existing features stay, refine and add analytics
-- **Priority**: UX redesign and onboarding first, then analytics and AI enhancements
+- **Scope**: Focused v2.0 — posture monitoring added to existing feature set
+- **Priority**: Detection engine first, then UX, then analytics, then interventions
 - **Visual**: Clean & minimal — Headspace/Apple Health inspired, not playful/gamified
+- **Battery**: Interval-based sampling only — continuous camera monitoring prohibited
+- **Privacy**: Posture data stays local by default, cloud sync opt-in
 
 ## Key Decisions
 
@@ -72,6 +99,9 @@ Help users build healthier phone habits through awareness, timely interventions,
 | AI-first app categorization with manual override | Reduces friction, user retains control | — Pending |
 | Lightweight rewards only | Avoid gamification bloat, keep focus on awareness | — Pending |
 | Onboarding-driven setup | Users need clear initial configuration for tracking thresholds | — Pending |
+| Extend ContextEngineService for posture (no new service) | Avoids duplicate camera conflicts, multiple notifications, battery overhead | — Pending |
+| Interval-based sampling for posture (15s windows) | Continuous camera = catastrophic battery drain | — Pending |
+| Calibration mandatory for posture scoring | Without baseline, scores are meaningless and users distrust the feature | — Pending |
 
 ## Evolution
 
@@ -91,4 +121,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-03-29 after initialization*
+*Last updated: 2026-04-03 after v2.0 milestone start*

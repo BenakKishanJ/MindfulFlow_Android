@@ -76,6 +76,47 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ## v2 Requirements
 
+Posture monitoring milestone — sensor fusion–based posture detection.
+
+### Detection Engine
+
+- [ ] **DET-01**: ML Kit Face Detection integrated for head Euler angles (X, Y, Z) with correct config (LANDMARK_MODE_ALL)
+- [ ] **DET-02**: IMU Rotation Vector sensor listener for device tilt (TYPE_ROTATION_VECTOR, SENSOR_DELAY_NORMAL ~5Hz)
+- [ ] **DET-03**: Sensor fusion logic — camera primary, IMU fallback, cross-validation to reduce false positives
+- [ ] **DET-04**: Merged camera analyzer — Face Detection + Face Mesh run on same CameraX stream
+- [ ] **DET-05**: Smart retry when face not detected — wait and retry instead of reporting 0 BPM or invalid posture
+
+### Calibration & UX
+
+- [ ] **CAL-01**: Calibration flow on first enable — "hold phone normally for 5 seconds" to capture baseline Euler X
+- [ ] **CAL-02**: Posture status indicator — Good/Fair/Poor based on fused tilt angle thresholds
+- [ ] **CAL-03**: Posture settings screen — toggle, threshold slider, quiet hours, calibration button
+
+### Alerts & Interventions
+
+- [ ] **ALERT-01**: Sustained slouch alerts — notification after configurable time in poor posture (default 10 min), respects quiet hours
+- [ ] **ALERT-02**: Haptic posture nudges — distinct vibration pattern for posture correction via existing haptic system
+- [ ] **ALERT-03**: Posture-triggered exercise suggestions — "20 min slouching → try neck stretch" linking to existing exercise library
+- [ ] **ALERT-04**: Weekly AI posture report — WorkManager-triggered Gemini summary with push notification digest
+
+### Analytics & Insights
+
+- [ ] **ANAL-01**: Daily posture score (0-100) — weighted: % time good posture + average tilt severity
+- [ ] **ANAL-02**: Posture trend chart — Vico line chart showing 7/30/90 day history
+- [ ] **ANAL-03**: AI posture insights — Gemini natural language analysis ("Your posture improved 15% this week")
+
+### Overlay Extension
+
+- [ ] **OVERLAY-P01**: Posture status in bubble — posture icon + color added to existing MindfulBubble
+
+### Integration
+
+- [ ] **INT-01**: Posture toggle integrated with existing tracking controls (DataStore preference)
+- [ ] **INT-02**: Posture feature explained during onboarding flow
+- [ ] **INT-03**: Posture section added to Insights page (alongside screen time and eye health)
+
+## v3 Requirements (Deferred)
+
 Deferred to future release. Tracked but not in current roadmap.
 
 ### Enhanced AI
@@ -97,6 +138,12 @@ Deferred to future release. Tracked but not in current roadmap.
 
 - **BREATHE-01**: Guided breathing exercise integrated into eye break reminders
 
+### Posture Enhancements
+
+- **POSTURE-V2-01**: Forward head posture detection via interpupillary distance (IPD)
+- **POSTURE-V2-02**: Posture + screen time correlation insights ("You slouch 40% more during distraction apps")
+- **POSTURE-V2-03**: Hourly posture breakdown bar chart
+
 ## Out of Scope
 
 Explicitly excluded. Documented to prevent scope creep.
@@ -109,10 +156,15 @@ Explicitly excluded. Documented to prevent scope creep.
 | Real-time chat between users | Single-user experience |
 | Hard app blocking | Technically fragile on Android, philosophically misaligned with awareness approach |
 | Accompanist library | All APIs absorbed into official Compose libraries already in use |
+| Continuous camera monitoring | Battery drain catastrophic (~15-25%/hour), use interval sampling instead |
+| ML Kit Pose Detection (body pose) | Requires full torso visible — unrealistic for phone-held usage |
+| Custom Kalman filter / sensor fusion library | TYPE_ROTATION_VECTOR already performs hardware-level fusion |
+| Social/sharing posture data | Posture is deeply personal — keep all data private |
+| Medical diagnosis claims | Wellbeing app, not medical device — regulatory nightmare |
 
 ## Traceability
 
-Which phases cover which requirements. Updated during roadmap creation.
+### v1 Requirements
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
@@ -162,6 +214,36 @@ Which phases cover which requirements. Updated during roadmap creation.
 - Mapped to phases: 39
 - Unmapped: 0
 
+### v2 Requirements
+
+| Requirement | Phase | Status |
+|-------------|-------|--------|
+| DET-01 | Phase 5 | Pending |
+| DET-02 | Phase 5 | Pending |
+| DET-03 | Phase 5 | Pending |
+| DET-04 | Phase 5 | Pending |
+| DET-05 | Phase 5 | Pending |
+| CAL-01 | Phase 6 | Pending |
+| CAL-02 | Phase 6 | Pending |
+| CAL-03 | Phase 6 | Pending |
+| ALERT-01 | Phase 7 | Pending |
+| ALERT-02 | Phase 7 | Pending |
+| ALERT-03 | Phase 7 | Pending |
+| ALERT-04 | Phase 7 | Pending |
+| ANAL-01 | Phase 8 | Pending |
+| ANAL-02 | Phase 8 | Pending |
+| ANAL-03 | Phase 8 | Pending |
+| OVERLAY-P01 | Phase 6 | Pending |
+| INT-01 | Phase 5 | Pending |
+| INT-02 | Phase 6 | Pending |
+| INT-03 | Phase 8 | Pending |
+
+**Coverage:**
+- v2 requirements: 19 total
+- Mapped to phases: 19
+- Unmapped: 0
+
 ---
 *Requirements defined: 2026-03-29*
-*Last updated: 2026-03-29 after initial definition*
+*v2 requirements added: 2026-04-03*
+*Last updated: 2026-04-03 after v2.0 milestone definition*
