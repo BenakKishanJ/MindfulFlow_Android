@@ -1,12 +1,14 @@
 package com.example.mindfulflow.detection
 
 import android.annotation.SuppressLint
+import android.graphics.PointF
 import android.util.Log
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageProxy
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.face.FaceDetection
 import com.google.mlkit.vision.face.FaceDetectorOptions
+import com.google.mlkit.vision.face.FaceLandmark
 import com.google.mlkit.vision.facemesh.FaceMeshDetection
 import com.google.mlkit.vision.facemesh.FaceMeshDetectorOptions
 import com.google.mlkit.vision.facemesh.FaceMeshPoint
@@ -23,12 +25,12 @@ import kotlin.math.sqrt
  * and redundant frame processing.
  *
  * @param onBlinkDetected Callback with blink count increment (called per blink)
- * @param onPostureReading Callback with Euler angles (X, Y, Z) and timestamp
+ * @param onPostureReading Callback with Euler angles (X, Y, Z), IPD, and timestamp
  * @param earThreshold EAR threshold for blink detection (default 0.25)
  */
 class MergedCameraAnalyzer(
     private val onBlinkDetected: (Int) -> Unit,
-    private val onPostureReading: (Float, Float, Float, Long) -> Unit,
+    private val onPostureReading: (Float, Float, Float, Float, Long) -> Unit,
     private val earThreshold: Double = 0.25
 ) : ImageAnalysis.Analyzer {
 
@@ -75,13 +77,17 @@ class MergedCameraAnalyzer(
                     val eulerZ = face.headEulerAngleZ
                     val timestamp = System.currentTimeMillis()
 
+                    // Extract IPD from face landmarks (left eye inner corner = 133, right eye inner corner = 362)
+                    val ipd = extractIPD(face)
+
                     Log.d(
                         "MergedCameraAnalyzer",
-                        "Posture — X: $eulerX, Y: $eulerY, Z: $eulerZ"
+                        "Posture — X: $eulerX, Y: $eulerY, Z: $eulerZ, IPD: $ipd"
                     )
-                    onPostureReading(eulerX, eulerY, eulerZ, timestamp)
+                    onPostureReading(eulerX, eulerY, eulerZ, ipd, timestamp)
                 } else {
                     Log.d("MergedCameraAnalyzer", "No face detected for posture")
+                    onPostureReading(0f, 0f, 0f, 0f, System.currentTimeMillis())
                 }
             }
             .addOnFailureListener { e ->
@@ -139,6 +145,33 @@ class MergedCameraAnalyzer(
         val dx = p1.position.x - p2.position.x
         val dy = p1.position.y - p2.position.y
         return sqrt(dx * dx + dy * dy)
+    }
+
+    /**
+     * Calculate Euclidean distance between two 2D face landmark points.
+     */
+    private fun distance2D(p1: PointF, p2: PointF): Float {
+        val dx = p1.x - p2.x
+        val dy = p1.y - p2.y
+        return sqrt((dx * dx + dy * dy).toDouble()).toFloat()
+    }
+
+    /**
+     * Extract Interpupillary Distance (IPD) from face landmarks.
+     * Uses left eye and right eye landmarks from Face Detection API.
+     * Returns 0f if landmarks are not available.
+     * 
+     * LandmarkType constants: LEFT_EYE=4, RIGHT_EYE=3
+     */
+    private fun extractIPD(face: com.google.mlkit.vision.face.Face): Float {
+        val leftEye = face.getLandmark(4) // LandmarkType.LEFT_EYE
+        val rightEye = face.getLandmark(3) // LandmarkType.RIGHT_EYE
+
+        return if (leftEye != null && rightEye != null) {
+            distance2D(leftEye.position, rightEye.position)
+        } else {
+            0f
+        }
     }
 
     /**

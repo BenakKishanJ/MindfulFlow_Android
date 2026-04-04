@@ -322,7 +322,8 @@ class ContextEngineService : LifecycleService() {
 
                         // 2. Posture tracking state
                         val postureReadings = mutableListOf<Float>()
-                        val currentPostureEnabled = isPostureEnabled
+                        // Re-read posture enabled state at each sampling interval (not cached from onCreate)
+                        val currentPostureEnabled = appCategoryRepo.isPostureEnabled().first()
 
                         // 3. Start IMU sensor if posture is enabled
                         if (currentPostureEnabled) {
@@ -338,9 +339,9 @@ class ContextEngineService : LifecycleService() {
                             onBlinkDetected = { count ->
                                 blinkCount += count
                             },
-                            onPostureReading = { eulerX, eulerY, eulerZ, timestamp ->
+                            onPostureReading = { eulerX, eulerY, eulerZ, ipd, timestamp ->
                                 if (currentPostureEnabled) {
-                                    postureFusionEngine.onCameraReading(eulerX, eulerY, eulerZ, timestamp)
+                                    postureFusionEngine.onCameraReading(eulerX, eulerY, eulerZ, ipd, timestamp)
 
                                     // Track the fused angle for averaging
                                     val currentReading = postureFusionEngine.fusedPosture.value
