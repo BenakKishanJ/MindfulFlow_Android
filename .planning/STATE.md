@@ -2,14 +2,14 @@
 gsd_state_version: 1.0
 milestone: v3.0
 milestone_name: Neo-Minimalist UI Redesign
-status: phase_10_complete
-last_updated: "2026-04-04T14:00:00.000Z"
-last_activity: 2026-04-04
+status: phase_12_plan_1_complete
+last_updated: "2026-04-05T00:10:00.000Z"
+last_activity: 2026-04-05
 progress:
   total_phases: 6
   completed_phases: 2
-  total_plans: 6
-  completed_plans: 6
+  total_plans: 7
+  completed_plans: 7
 ---
 
 # State: MindfulFlow
@@ -23,10 +23,10 @@ progress:
 
 ## Current Position
 
-Phase: Phase 11 — Navigation Restructure (Not started)
-Plan: —
-Status: Phase 10 complete, awaiting Phase 11 planning
-Last activity: 2026-04-04 — Phase 10 complete (3 plans, 11 files, 875 lines added, build passes)
+Phase: Phase 12 — Screen Redesigns (Plan 1 complete)
+Plan: 12-01 — HomeScreen Bento Grid Redesign
+Status: Phase 12 Plan 1 complete, Phase 12 Plan 2 pending
+Last activity: 2026-04-05 — Phase 12 Plan 1 complete (1 file, 246 lines added, 508 removed, build passes)
 
 ## Accumulated Context
 
@@ -98,6 +98,13 @@ Last activity: 2026-04-04 — Phase 10 complete (3 plans, 11 files, 875 lines ad
 | 7 | Alerts & Interventions | ALERT-01–04 (4) | Complete |
 | 8 | Analytics & Insights | ANAL-01–03, INT-03 (4) | Not started |
 
+### v3.0 Decisions
+
+| Decision | Rationale | Phase |
+|----------|-----------|-------|
+| LazyColumn as root instead of BentoGrid component | SCRN-06 requires vertical scrolling; LazyColumn is the Compose standard for scrollable lists | Phase 12 |
+| Private checkPermission to avoid conflict with ProfileScreen | Both files defined same function name causing compilation error | Phase 12 |
+
 ### v3.0 Roadmap Summary
 
 | Phase | Name | Requirements | Status |
@@ -105,11 +112,11 @@ Last activity: 2026-04-04 — Phase 10 complete (3 plans, 11 files, 875 lines ad
 | 9 | Theme Foundation | THEME-01–05 (5) | Not started |
 | 10 | Shared Components | BENTO-01–07 (7) | Not started |
 | 11 | Navigation Restructure | NAV-01–05 (5) | Not started |
-| 12 | Screen Redesigns | SCRN-01–06 (6) | Not started |
+| 12 | Screen Redesigns | SCRN-01–06 (6) | Plan 1/6 complete |
 | 13 | Bubble Overlay Redesign | OVERLAY-V3-01–05 (5) | Not started |
 | 14 | Illustrations & Polish | ILLUS-01–06 (6) | Not started |
 
 ---
 
-*State updated: Phase 9 context gathered — 26 decisions captured.*
-*Last updated: 2026-04-04*
+*State updated: Phase 12 Plan 1 complete — HomeScreen redesigned as bento grid.*
+*Last updated: 2026-04-05*
