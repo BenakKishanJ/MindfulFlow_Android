@@ -12,6 +12,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.example.mindfulflow.BuildConfig
 import com.example.mindfulflow.InterventionManager
+import com.example.mindfulflow.R
 import com.example.mindfulflow.repository.AppCategoryRepository
 import com.google.ai.client.generativeai.GenerativeModel
 import com.google.firebase.firestore.FirebaseFirestore
@@ -163,7 +164,6 @@ class WeeklyPostureReportWorker(
             .setContentText(summary)
             .setStyle(NotificationCompat.BigTextStyle().bigText(summary))
             .setSmallIcon(R.drawable.ic_launcher_foreground)
-            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setAutoCancel(true)
             .build()
 

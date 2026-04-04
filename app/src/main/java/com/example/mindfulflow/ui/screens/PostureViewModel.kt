@@ -61,9 +61,8 @@ class PostureViewModel(application: Application) : AndroidViewModel(application)
                 repo.isCalibrationComplete(),
                 repo.getCalibrationBaseline(),
                 repo.getPostureThresholds(),
-                repo.getPostureQuietHours(),
-                repo.isWeeklyPostureReportEnabled()
-            ) { enabled, calibrated, baseline, thresholds, quietHours, weeklyReport ->
+                repo.getPostureQuietHours()
+            ) { enabled, calibrated, baseline, thresholds, quietHours ->
                 PostureSettingsState(
                     isEnabled = enabled,
                     isCalibrated = calibrated,
@@ -71,9 +70,10 @@ class PostureViewModel(application: Application) : AndroidViewModel(application)
                     goodThreshold = thresholds.goodThreshold,
                     fairThreshold = thresholds.fairThreshold,
                     quietHoursStart = quietHours.first,
-                    quietHoursEnd = quietHours.second,
-                    isWeeklyReportEnabled = weeklyReport
+                    quietHoursEnd = quietHours.second
                 )
+            }.combine(repo.isWeeklyPostureReportEnabled()) { settings, weeklyReport ->
+                settings.copy(isWeeklyReportEnabled = weeklyReport)
             }.collect { _settingsState.value = it }
         }
     }
