@@ -426,7 +426,12 @@ Plans:
   4. Chatbot opens as a ModalBottomSheet overlay — dismissing it returns the user to the same tab they were on
   5. User can navigate to the Exercises screen via quick links from Home or feature pages — exercises are not in the bottom bar
 
-**Plans**: TBD
+**Plans**: 3 plans
+
+Plans:
+- [ ] 11-01-PLAN.md — Screen sealed class update + placeholder screens + MainActivity nav structure (NAV-01, NAV-02)
+- [ ] 11-02-PLAN.md — ChatFab + ModalBottomSheet chatbot replacing Chatbot tab (NAV-03, NAV-04)
+- [ ] 11-03-PLAN.md — Exercises sub-route via quick links (NAV-05)
 
 **UI hint**: yes
 
