@@ -2,14 +2,14 @@
 gsd_state_version: 1.0
 milestone: v3.0
 milestone_name: Neo-Minimalist UI Redesign
-status: phase_12_plan_1_complete
-last_updated: "2026-04-05T00:10:00.000Z"
+status: phase_12_plan_3_complete
+last_updated: "2026-04-05T00:20:00.000Z"
 last_activity: 2026-04-05
 progress:
   total_phases: 6
   completed_phases: 2
-  total_plans: 7
-  completed_plans: 7
+  total_plans: 9
+  completed_plans: 9
 ---
 
 # State: MindfulFlow
@@ -23,10 +23,10 @@ progress:
 
 ## Current Position
 
-Phase: Phase 12 — Screen Redesigns (Plan 1 complete)
-Plan: 12-01 — HomeScreen Bento Grid Redesign
-Status: Phase 12 Plan 1 complete, Phase 12 Plan 2 pending
-Last activity: 2026-04-05 — Phase 12 Plan 1 complete (1 file, 246 lines added, 508 removed, build passes)
+Phase: Phase 12 — Screen Redesigns (Plans 1-3 complete)
+Plan: 12-03 — PostureScreen + ProfileScreen Bento Layouts
+Status: Phase 12 Plan 3 complete (PostureScreen + ProfileScreen redesigned)
+Last activity: 2026-04-05 — Phase 12 Plan 3 complete (2 files, 548 lines added, 444 removed, build passes)
 
 ## Accumulated Context
 
@@ -104,6 +104,7 @@ Last activity: 2026-04-05 — Phase 12 Plan 1 complete (1 file, 246 lines added,
 |----------|-----------|-------|
 | LazyColumn as root instead of BentoGrid component | SCRN-06 requires vertical scrolling; LazyColumn is the Compose standard for scrollable lists | Phase 12 |
 | Private checkPermission to avoid conflict with ProfileScreen | Both files defined same function name causing compilation error | Phase 12 |
+| Feature toggles removed from ProfileScreen | Toggles belong on dedicated feature pages, not profile — cleaner separation of concerns | Phase 12 |
 
 ### v3.0 Roadmap Summary
 
@@ -112,7 +113,7 @@ Last activity: 2026-04-05 — Phase 12 Plan 1 complete (1 file, 246 lines added,
 | 9 | Theme Foundation | THEME-01–05 (5) | Not started |
 | 10 | Shared Components | BENTO-01–07 (7) | Not started |
 | 11 | Navigation Restructure | NAV-01–05 (5) | Not started |
-| 12 | Screen Redesigns | SCRN-01–06 (6) | Plan 1/6 complete |
+| 12 | Screen Redesigns | SCRN-01–06 (6) | Plans 1-3/3 complete |
 | 13 | Bubble Overlay Redesign | OVERLAY-V3-01–05 (5) | Not started |
 | 14 | Illustrations & Polish | ILLUS-01–06 (6) | Not started |
 
