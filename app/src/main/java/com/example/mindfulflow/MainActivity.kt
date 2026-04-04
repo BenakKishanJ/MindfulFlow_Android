@@ -30,6 +30,7 @@ import com.example.mindfulflow.repository.AppCategoryRepository
 import com.example.mindfulflow.services.ContextEngineService
 import com.example.mindfulflow.services.DailyAggregationWorker
 import com.example.mindfulflow.services.OverlayService
+import com.example.mindfulflow.services.WeeklyPostureReportWorker
 import com.example.mindfulflow.ui.screens.AuthScreen
 import com.example.mindfulflow.ui.screens.AuthState
 import com.example.mindfulflow.ui.screens.AuthViewModel
@@ -68,6 +69,9 @@ class MainActivity : ComponentActivity() {
         
         // Schedule daily analytics aggregation (safe to call on every start — uses KEEP policy)
         DailyAggregationWorker.enqueueDaily(this)
+
+        // Schedule weekly AI posture report (safe to call on every start — uses KEEP policy)
+        WeeklyPostureReportWorker.enqueueWeekly(this)
 
         // Register Activity Lifecycle Callbacks to auto-show bubble when app is backgrounded
         application.registerActivityLifecycleCallbacks(object : android.app.Application.ActivityLifecycleCallbacks {

@@ -138,6 +138,14 @@ fun PostureSettingsScreen(
                 onSave = { start, end -> viewModel.saveQuietHours(start, end) }
             )
 
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // 6. Weekly report card
+            WeeklyReportCard(
+                isEnabled = settingsState.isWeeklyReportEnabled,
+                onToggle = { viewModel.toggleWeeklyReport(it) }
+            )
+
             Spacer(modifier = Modifier.height(40.dp))
         }
     }
@@ -500,6 +508,48 @@ private fun QuietHoursCard(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text("Save Quiet Hours")
+            }
+        }
+    }
+}
+
+// --- Weekly Report Card ---
+
+@Composable
+private fun WeeklyReportCard(
+    isEnabled: Boolean,
+    onToggle: (Boolean) -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                "Weekly Posture Report",
+                fontWeight = FontWeight.Bold,
+                fontSize = 16.sp,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                "Receive an AI-generated posture summary every week",
+                fontSize = 13.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    "Weekly AI digest",
+                    fontSize = 14.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Switch(checked = isEnabled, onCheckedChange = onToggle)
             }
         }
     }

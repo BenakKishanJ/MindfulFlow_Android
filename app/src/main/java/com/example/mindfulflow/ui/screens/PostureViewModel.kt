@@ -32,6 +32,7 @@ data class PostureSettingsState(
     val fairThreshold: Float = 30f,
     val quietHoursStart: Int = 22,
     val quietHoursEnd: Int = 7,
+    val isWeeklyReportEnabled: Boolean = true,
     val isLoading: Boolean = false
 )
 
@@ -60,8 +61,9 @@ class PostureViewModel(application: Application) : AndroidViewModel(application)
                 repo.isCalibrationComplete(),
                 repo.getCalibrationBaseline(),
                 repo.getPostureThresholds(),
-                repo.getPostureQuietHours()
-            ) { enabled, calibrated, baseline, thresholds, quietHours ->
+                repo.getPostureQuietHours(),
+                repo.isWeeklyPostureReportEnabled()
+            ) { enabled, calibrated, baseline, thresholds, quietHours, weeklyReport ->
                 PostureSettingsState(
                     isEnabled = enabled,
                     isCalibrated = calibrated,
@@ -69,7 +71,8 @@ class PostureViewModel(application: Application) : AndroidViewModel(application)
                     goodThreshold = thresholds.goodThreshold,
                     fairThreshold = thresholds.fairThreshold,
                     quietHoursStart = quietHours.first,
-                    quietHoursEnd = quietHours.second
+                    quietHoursEnd = quietHours.second,
+                    isWeeklyReportEnabled = weeklyReport
                 )
             }.collect { _settingsState.value = it }
         }
@@ -120,6 +123,13 @@ class PostureViewModel(application: Application) : AndroidViewModel(application)
     fun saveQuietHours(start: Int, end: Int) {
         viewModelScope.launch {
             repo.savePostureQuietHours(start, end)
+        }
+    }
+
+    // Toggle weekly AI posture report
+    fun toggleWeeklyReport(enabled: Boolean) {
+        viewModelScope.launch {
+            repo.setWeeklyPostureReportEnabled(enabled)
         }
     }
 }
