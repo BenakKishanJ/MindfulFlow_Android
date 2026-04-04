@@ -73,6 +73,9 @@ class AppCategoryRepository(private val context: Context, private val firestore:
         private val POSTURE_QUIET_HOURS_START_KEY = intPreferencesKey("posture_quiet_hours_start")
         private val POSTURE_QUIET_HOURS_END_KEY = intPreferencesKey("posture_quiet_hours_end")
 
+        // Posture alert threshold
+        private val POSTURE_ALERT_THRESHOLD_KEY = intPreferencesKey("posture_alert_threshold_minutes")
+
         // Default values
         const val PRESET_MODERATE = "moderate"
         const val PRESET_STRICT = "strict"
@@ -557,6 +560,22 @@ class AppCategoryRepository(private val context: Context, private val firestore:
         context.dataStore.edit { preferences ->
             preferences[POSTURE_QUIET_HOURS_START_KEY] = startHour
             preferences[POSTURE_QUIET_HOURS_END_KEY] = endHour
+        }
+    }
+
+    // --- Posture Alert Threshold ---
+
+    // Get posture alert threshold in minutes, defaults to 10 minutes
+    fun getPostureAlertThresholdMinutes(): Flow<Int> {
+        return context.dataStore.data.map { preferences ->
+            preferences[POSTURE_ALERT_THRESHOLD_KEY] ?: 10
+        }
+    }
+
+    // Save posture alert threshold in minutes
+    suspend fun savePostureAlertThresholdMinutes(minutes: Int) {
+        context.dataStore.edit { preferences ->
+            preferences[POSTURE_ALERT_THRESHOLD_KEY] = minutes
         }
     }
 }
