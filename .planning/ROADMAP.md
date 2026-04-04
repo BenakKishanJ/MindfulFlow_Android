@@ -194,7 +194,7 @@ Phase 1 (Foundation) → Phase 2 (Analytics) → Phase 3 (AI & Haptics) → Phas
 
 - [x] **Phase 5: Detection Engine** — ML Kit Face Detection + IMU fusion + merged analyzer + smart retry + posture toggle (completed 2026-04-03)
 - [x] **Phase 6: Calibration & UX** — Calibration flow, posture status indicator, settings screen, bubble overlay extension, onboarding integration (3/4 plans) (completed 2026-04-03)
-- [ ] **Phase 7: Alerts & Interventions** — Sustained slouch alerts, haptic nudges, exercise suggestions, weekly AI posture report
+- [x] **Phase 7: Alerts & Interventions** — Sustained slouch alerts, haptic nudges, exercise suggestions, weekly AI posture report (completed 2026-04-04)
 - [ ] **Phase 8: Analytics & Insights** — Daily posture score, trend charts, AI insights, Insights page integration
 
 ---
@@ -263,7 +263,7 @@ Phase 1 (Foundation) → Phase 2 (Analytics) → Phase 3 (AI & Haptics) → Phas
 Plans:
 - [x] 07-01-PLAN.md — Sustained slouch alerts + haptic nudges (notification pipeline, distinct vibration pattern, configurable threshold)
 - [x] 07-02-PLAN.md — Posture-triggered exercise suggestions (deep link notifications, inline bubble suggestion)
-- [ ] 07-03-PLAN.md — Weekly AI posture report (WorkManager worker, Gemini summary, settings toggle)
+- [x] 07-03-PLAN.md — Weekly AI posture report (WorkManager worker, Gemini summary, settings toggle)
 
 **UI hint**: yes
 
@@ -295,7 +295,7 @@ Plans:
 |-------|----------------|--------|-----------|
 | 5. Detection Engine | 3/3 | Complete   | 2026-04-03 |
 | 6. Calibration & UX | 4/4 | Complete   | 2026-04-03 |
-| 7. Alerts & Interventions | 2/3 | In Progress|  |
+| 7. Alerts & Interventions | 3/3 | Complete   | 2026-04-04 |
 | 8. Analytics & Insights | 0/0 | Not started | - |
 
 ---
