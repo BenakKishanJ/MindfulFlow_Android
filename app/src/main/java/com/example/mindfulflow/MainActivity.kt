@@ -34,12 +34,12 @@ import com.example.mindfulflow.services.WeeklyPostureReportWorker
 import com.example.mindfulflow.ui.screens.AuthScreen
 import com.example.mindfulflow.ui.screens.AuthState
 import com.example.mindfulflow.ui.screens.AuthViewModel
-import com.example.mindfulflow.ui.screens.ChatbotScreen
-import com.example.mindfulflow.ui.screens.ExercisesScreen
+import com.example.mindfulflow.ui.screens.EyeHealthScreen
 import com.example.mindfulflow.ui.screens.HomeScreen
-import com.example.mindfulflow.ui.screens.InsightsScreen
 import com.example.mindfulflow.ui.screens.OnboardingScreen
+import com.example.mindfulflow.ui.screens.PostureScreen
 import com.example.mindfulflow.ui.screens.ProfileScreen
+import com.example.mindfulflow.ui.screens.ScreenTimeScreen
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -143,9 +143,9 @@ fun MindfulFlowApp(highlightedExerciseId: String? = null) {
 
         val bottomBarScreens = listOf(
             Screen.Home,
-            Screen.Chatbot,
-            Screen.Insights,
-            Screen.Exercises,
+            Screen.ScreenTime,
+            Screen.EyeHealth,
+            Screen.Posture,
             Screen.Profile
         )
 
@@ -160,13 +160,9 @@ fun MindfulFlowApp(highlightedExerciseId: String? = null) {
                 modifier = Modifier.padding(innerPadding)
             ) {
                 composable(Screen.Home.route) { HomeScreen(navController = navController) }
-                composable(Screen.Chatbot.route) { ChatbotScreen() }
-                composable(Screen.Insights.route) { InsightsScreen() }
-                composable(Screen.Exercises.route) { 
-                    ExercisesScreen(highlightedExerciseId = highlightedExerciseId) 
-                }
-
-                // We pass the authViewModel to the ProfileScreen so the user can log out
+                composable(Screen.ScreenTime.route) { ScreenTimeScreen(navController = navController) }
+                composable(Screen.EyeHealth.route) { EyeHealthScreen() }
+                composable(Screen.Posture.route) { PostureScreen() }
                 composable(Screen.Profile.route) {
                     ProfileScreen(authViewModel = authViewModel)
                 }
