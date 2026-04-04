@@ -94,8 +94,8 @@ Posture monitoring milestone — sensor fusion–based posture detection.
 
 ### Alerts & Interventions
 
-- [ ] **ALERT-01**: Sustained slouch alerts — notification after configurable time in poor posture (default 10 min), respects quiet hours
-- [ ] **ALERT-02**: Haptic posture nudges — distinct vibration pattern for posture correction via existing haptic system
+- [x] **ALERT-01**: Sustained slouch alerts — notification after configurable time in poor posture (default 10 min), respects quiet hours
+- [x] **ALERT-02**: Haptic posture nudges — distinct vibration pattern for posture correction via existing haptic system
 - [ ] **ALERT-03**: Posture-triggered exercise suggestions — "20 min slouching → try neck stretch" linking to existing exercise library
 - [ ] **ALERT-04**: Weekly AI posture report — WorkManager-triggered Gemini summary with push notification digest
 
@@ -226,8 +226,8 @@ Explicitly excluded. Documented to prevent scope creep.
 | CAL-01 | Phase 6 | Complete |
 | CAL-02 | Phase 6 | Complete |
 | CAL-03 | Phase 6 | Complete |
-| ALERT-01 | Phase 7 | Pending |
-| ALERT-02 | Phase 7 | Pending |
+| ALERT-01 | Phase 7 | Complete |
+| ALERT-02 | Phase 7 | Complete |
 | ALERT-03 | Phase 7 | Pending |
 | ALERT-04 | Phase 7 | Pending |
 | ANAL-01 | Phase 8 | Pending |

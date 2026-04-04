@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: milestone
 status: executing
-last_updated: "2026-04-03T20:07:22.469Z"
-last_activity: 2026-04-03
+last_updated: "2026-04-04T06:48:51.612Z"
+last_activity: 2026-04-04
 progress:
   total_phases: 8
   completed_phases: 6
-  total_plans: 19
-  completed_plans: 19
+  total_plans: 22
+  completed_plans: 20
 ---
 
 # State: MindfulFlow
@@ -23,12 +23,19 @@ progress:
 
 ## Current Position
 
-Phase: 7
-Plan: Not started
-Status: Executing Phase 06
-Last activity: 2026-04-03
+Phase: 07 (alerts-interventions) — EXECUTING
+Plan: 2 of 3
+Status: Ready to execute
+Last activity: 2026-04-04
 
 ## Accumulated Context
+
+### Key Decisions (v2.0)
+
+| Decision | Rationale | Phase |
+|----------|-----------|-------|
+| Posture alert cooldown set to 10 minutes | Independent from threshold alert cooldown (5 min) — posture alerts are less frequent but more sustained | Phase 7 |
+| Rising triple-tap haptic pattern for posture | Progressively stronger buzzes (100/150/200ms) feel corrective, distinct from existing patterns | Phase 7 |
 
 ### Key Decisions (v1.0)
 

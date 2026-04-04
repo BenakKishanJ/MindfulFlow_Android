@@ -261,7 +261,7 @@ Phase 1 (Foundation) → Phase 2 (Analytics) → Phase 3 (AI & Haptics) → Phas
 **Plans**: 3 plans
 
 Plans:
-- [ ] 07-01-PLAN.md — Sustained slouch alerts + haptic nudges (notification pipeline, distinct vibration pattern, configurable threshold)
+- [x] 07-01-PLAN.md — Sustained slouch alerts + haptic nudges (notification pipeline, distinct vibration pattern, configurable threshold)
 - [ ] 07-02-PLAN.md — Posture-triggered exercise suggestions (deep link notifications, inline bubble suggestion)
 - [ ] 07-03-PLAN.md — Weekly AI posture report (WorkManager worker, Gemini summary, settings toggle)
 
@@ -295,7 +295,7 @@ Plans:
 |-------|----------------|--------|-----------|
 | 5. Detection Engine | 3/3 | Complete   | 2026-04-03 |
 | 6. Calibration & UX | 4/4 | Complete   | 2026-04-03 |
-| 7. Alerts & Interventions | 0/0 | Not started | - |
+| 7. Alerts & Interventions | 1/3 | In Progress|  |
 | 8. Analytics & Insights | 0/0 | Not started | - |
 
 ---
