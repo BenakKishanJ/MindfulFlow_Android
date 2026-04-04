@@ -139,3 +139,9 @@ Each task was committed atomically:
 ---
 *Phase: 07-alerts-interventions*
 *Completed: 2026-04-04*
+
+## Self-Check: PASSED
+- SUMMARY.md: FOUND
+- Commit 97950c8 (Task 1): FOUND
+- Commit 065e41d (Task 2): FOUND
+- Commit 6df244b (Build fix): FOUND
