@@ -36,12 +36,22 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
     private val _isTrackingEnabled = MutableStateFlow(true)
     val isTrackingEnabled: StateFlow<Boolean> = _isTrackingEnabled.asStateFlow()
 
+    // Posture tracking toggle state (Persistent)
+    private val _isPostureEnabled = MutableStateFlow(false)
+    val isPostureEnabled: StateFlow<Boolean> = _isPostureEnabled.asStateFlow()
+
     init {
         fetchUserData()
         // Load persistent tracking state
         viewModelScope.launch {
             repo.isTrackingEnabled().collect { enabled ->
                 _isTrackingEnabled.value = enabled
+            }
+        }
+        // Load persistent posture tracking state
+        viewModelScope.launch {
+            repo.isPostureEnabled().collect { enabled ->
+                _isPostureEnabled.value = enabled
             }
         }
     }
@@ -104,6 +114,13 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
             context.stopService(engineIntent)
             context.stopService(overlayIntent)
         }
+    }
+
+    fun togglePostureTracking(context: Context, isEnabled: Boolean) {
+        viewModelScope.launch {
+            repo.setPostureEnabled(isEnabled)
+        }
+        _isPostureEnabled.value = isEnabled
     }
 
     fun clearMessage() {

@@ -30,7 +30,7 @@ import kotlin.math.sqrt
  */
 class MergedCameraAnalyzer(
     private val onBlinkDetected: (Int) -> Unit,
-    private val onPostureReading: (Float, Float, Float, Float, Long) -> Unit,
+    private val onPostureReading: (Float?, Float?, Float?, Float, Long) -> Unit,
     private val earThreshold: Double = 0.25
 ) : ImageAnalysis.Analyzer {
 
@@ -87,7 +87,7 @@ class MergedCameraAnalyzer(
                     onPostureReading(eulerX, eulerY, eulerZ, ipd, timestamp)
                 } else {
                     Log.d("MergedCameraAnalyzer", "No face detected for posture")
-                    onPostureReading(0f, 0f, 0f, 0f, System.currentTimeMillis())
+                    onPostureReading(null, null, null, 0f, System.currentTimeMillis())
                 }
             }
             .addOnFailureListener { e ->

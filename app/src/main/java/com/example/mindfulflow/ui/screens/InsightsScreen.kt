@@ -1,15 +1,20 @@
 package com.example.mindfulflow.ui.screens
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.content.pm.PackageManager
 import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
+import androidx.camera.core.ImageProxy
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.face.FaceDetection
+import com.google.mlkit.vision.face.FaceDetectorOptions
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -39,6 +44,12 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.mindfulflow.ui.theme.SageGreen
 import com.example.mindfulflow.ui.theme.MutedGreen
 import com.example.mindfulflow.ui.theme.WarmGray
+import com.example.mindfulflow.ui.theme.DistractionTint
+import com.example.mindfulflow.InterventionManager
+import com.example.mindfulflow.PostureStatus
+import com.example.mindfulflow.detection.MergedCameraAnalyzer
+import com.example.mindfulflow.engine.PostureFusionEngine
+import com.example.mindfulflow.sensors.ImuTiltSensor
 import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
 import com.patrykandpatrick.vico.compose.cartesian.layer.rememberColumnCartesianLayer
 import com.patrykandpatrick.vico.compose.cartesian.layer.rememberLineCartesianLayer
@@ -76,6 +87,27 @@ fun InsightsScreen(
     var showPreview by remember { mutableStateOf(false) }
     var isCameraActive by remember { mutableStateOf(false) }
 
+    // Posture debug state
+    var postureEulerX by remember { mutableFloatStateOf(0f) }
+    var postureEulerY by remember { mutableFloatStateOf(0f) }
+    var postureEulerZ by remember { mutableFloatStateOf(0f) }
+    var postureIPD by remember { mutableFloatStateOf(0f) }
+    var postureFusedAngle by remember { mutableFloatStateOf(0f) }
+    var postureImuTilt by remember { mutableFloatStateOf(0f) }
+    var postureConfidence by remember { mutableFloatStateOf(0f) }
+    var postureSource by remember { mutableStateOf("unknown") }
+    var postureIsFHP by remember { mutableStateOf(false) }
+    var postureFaceDetected by remember { mutableStateOf(false) }
+    var postureReadingCount by remember { mutableIntStateOf(0) }
+    var showPosturePreview by remember { mutableStateOf(false) }
+    var isPostureCameraActive by remember { mutableStateOf(false) }
+    var postureElapsedSeconds by remember { mutableIntStateOf(0) }
+
+    // Real fusion engine for debug card
+    val debugFusionEngine = remember { PostureFusionEngine() }
+    val debugImuSensor = remember { ImuTiltSensor(context) }
+    val debugFusedReading by debugFusionEngine.fusedPosture.collectAsState()
+
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
         onResult = { isGranted -> hasCameraPermission = isGranted }
@@ -96,6 +128,35 @@ fun InsightsScreen(
             }
         }
     }
+
+    // Posture camera timer
+    LaunchedEffect(isPostureCameraActive, hasCameraPermission) {
+        if (hasCameraPermission && isPostureCameraActive) {
+            debugFusionEngine.reset()
+            debugImuSensor.startListening { tiltDegrees ->
+                debugFusionEngine.onImuReading(tiltDegrees)
+            }
+            while (true) {
+                delay(1000L)
+                postureElapsedSeconds++
+            }
+        } else {
+            debugImuSensor.stopListening()
+            debugFusionEngine.reset()
+        }
+    }
+
+    // Update debug UI from fusion engine readings
+    LaunchedEffect(debugFusedReading) {
+        postureFusedAngle = debugFusedReading.fusedAngleX
+        postureConfidence = debugFusedReading.confidence
+        postureSource = debugFusedReading.source
+        postureIsFHP = debugFusedReading.isForwardHeadPosture
+        postureImuTilt = debugImuSensor.lastTilt ?: 0f
+    }
+
+    // Observe InterventionManager for real-time posture status
+    val interventionState by InterventionManager.state.collectAsState()
 
     val bpm = if (elapsedSeconds > 0) {
         (blinkCount * 60) / elapsedSeconds
@@ -295,6 +356,172 @@ fun InsightsScreen(
                             enabled = isCameraActive
                         ) {
                             Text(if (showPreview) "Hide Cam" else "Show Cam")
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // --- POSTURE MONITORING DEBUG CARD ---
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    // Header with posture status badge
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = "Posture Monitoring",
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            // Real-time posture status badge
+                            val (statusLabel, statusColor) = when (interventionState.postureStatus) {
+                                PostureStatus.GOOD -> "Good" to SageGreen
+                                PostureStatus.FAIR -> "Fair" to Color(0xFFFFA726)
+                                PostureStatus.POOR -> "Poor" to DistractionTint
+                                PostureStatus.UNKNOWN -> "Unknown" to Color.Gray
+                            }
+                            Surface(
+                                shape = RoundedCornerShape(50),
+                                color = statusColor.copy(alpha = 0.15f)
+                            ) {
+                                Text(
+                                    text = statusLabel,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = statusColor
+                                )
+                            }
+                        }
+
+                        if (isPostureCameraActive) {
+                            val cameraModifier = if (showPosturePreview) {
+                                Modifier
+                                    .fillMaxWidth()
+                                    .height(300.dp)
+                                    .clip(RoundedCornerShape(16.dp))
+                            } else {
+                                Modifier
+                                    .size(1.dp)
+                                    .alpha(0f)
+                            }
+
+                            PostureCameraPreview(
+                                modifier = cameraModifier,
+                                onPostureReading = { eulerX, eulerY, eulerZ, ipd, _ ->
+                                    debugFusionEngine.onCameraReading(eulerX, eulerY, eulerZ, ipd, System.currentTimeMillis())
+                                    postureEulerX = eulerX ?: 0f
+                                    postureEulerY = eulerY ?: 0f
+                                    postureEulerZ = eulerZ ?: 0f
+                                    postureIPD = ipd
+                                    postureFaceDetected = eulerX != null
+                                    postureReadingCount++
+                                }
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    // Euler angle stats
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        StatBox(title = "Euler X", value = String.format("%.1f°", postureEulerX))
+                        StatBox(title = "Euler Y", value = String.format("%.1f°", postureEulerY))
+                        StatBox(title = "Euler Z", value = String.format("%.1f°", postureEulerZ))
+                    }
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    // IMU + Fused stats
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        StatBox(title = "IMU Tilt", value = String.format("%.1f°", postureImuTilt))
+                        StatBox(title = "Fused", value = String.format("%.1f°", postureFusedAngle))
+                        StatBox(title = "Conf", value = String.format("%.0f%%", postureConfidence * 100f))
+                    }
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    // IPD and FHP stats
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        StatBox(title = "IPD", value = String.format("%.1fpx", postureIPD))
+                        StatBox(title = "Source", value = postureSource)
+                        StatBox(title = "FHP", value = if (postureIsFHP) "Yes" else "No")
+                    }
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    // Secondary stats row
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        StatBox(title = "Readings", value = "$postureReadingCount")
+                        StatBox(title = "Time", value = "${postureElapsedSeconds}s")
+                        StatBox(title = "Face", value = if (postureFaceDetected) "Yes" else "No")
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    // Posture guidance
+                    if (postureReadingCount > 0) {
+                        val guidance = when {
+                            postureEulerX < -30 -> "⚠ Significant forward head tilt detected"
+                            postureEulerX < -20 -> "⚠ Moderate slouch — lift your chin"
+                            postureEulerX < -15 -> "Fair posture — try sitting up straighter"
+                            postureEulerX > -15 -> "✓ Good posture!"
+                            else -> "Neutral head position"
+                        }
+                        Text(
+                            text = guidance,
+                            color = if (postureEulerX > -15) SageGreen else MaterialTheme.colorScheme.error,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Spacer(modifier = Modifier.height(16.dp))
+                    }
+
+                    // Control buttons
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Button(
+                            onClick = { isPostureCameraActive = !isPostureCameraActive },
+                            modifier = Modifier.weight(1f),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = if (isPostureCameraActive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+                            )
+                        ) {
+                            Text(if (isPostureCameraActive) "Stop" else "Start")
+                        }
+
+                        OutlinedButton(
+                            onClick = { showPosturePreview = !showPosturePreview },
+                            modifier = Modifier.weight(1f),
+                            enabled = isPostureCameraActive
+                        ) {
+                            Text(if (showPosturePreview) "Hide Cam" else "Show Cam")
                         }
                     }
                 }
@@ -619,6 +846,117 @@ fun CameraPreviewFeed(modifier: Modifier = Modifier, onBlinkDetected: () -> Unit
 }
 
 // --- INSIGHT & CONFIDENCE COMPONENTS ---
+
+@Composable
+fun PostureCameraPreview(
+    modifier: Modifier = Modifier,
+    onPostureReading: (Float?, Float?, Float?, Float, Long) -> Unit
+) {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val cameraProviderFuture = remember { ProcessCameraProvider.getInstance(context) }
+    val cameraAnalysisExecutor = remember { Executors.newSingleThreadExecutor() }
+
+    AndroidView(
+        modifier = modifier,
+        factory = { ctx ->
+            val previewView = PreviewView(ctx)
+            val mainExecutor = ContextCompat.getMainExecutor(ctx)
+
+            cameraProviderFuture.addListener({
+                val cameraProvider = cameraProviderFuture.get()
+
+                val preview = Preview.Builder().build().also {
+                    it.setSurfaceProvider(previewView.surfaceProvider)
+                }
+
+                val imageAnalysis = ImageAnalysis.Builder()
+                    .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+                    .build()
+                    .also { analysisUseCase ->
+                        analysisUseCase.setAnalyzer(
+                            cameraAnalysisExecutor,
+                            PostureOnlyAnalyzer(onPostureReading)
+                        )
+                    }
+
+                val cameraSelector = CameraSelector.DEFAULT_FRONT_CAMERA
+
+                try {
+                    cameraProvider.unbindAll()
+                    cameraProvider.bindToLifecycle(lifecycleOwner, cameraSelector, preview, imageAnalysis)
+                } catch (e: Exception) {
+                    Log.e("PostureCameraPreview", "Camera binding failed", e)
+                }
+            }, mainExecutor)
+
+            previewView
+        }
+    )
+}
+
+/**
+ * Standalone posture analyzer for debug/testing — only extracts Euler angles,
+ * no blink detection. Used in the Insights debug card.
+ */
+class PostureOnlyAnalyzer(
+    private val onPostureReading: (Float?, Float?, Float?, Float, Long) -> Unit
+) : ImageAnalysis.Analyzer {
+
+    private val faceDetectorOptions = FaceDetectorOptions.Builder()
+        .setPerformanceMode(FaceDetectorOptions.PERFORMANCE_MODE_FAST)
+        .setLandmarkMode(FaceDetectorOptions.LANDMARK_MODE_ALL)
+        .setClassificationMode(FaceDetectorOptions.CLASSIFICATION_MODE_NONE)
+        .setContourMode(FaceDetectorOptions.CONTOUR_MODE_NONE)
+        .build()
+    private val faceDetector = FaceDetection.getClient(faceDetectorOptions)
+
+    @SuppressLint("UnsafeOptInUsageError")
+    override fun analyze(imageProxy: ImageProxy) {
+        val mediaImage = imageProxy.image
+        if (mediaImage == null) {
+            imageProxy.close()
+            return
+        }
+
+        val inputImage = InputImage.fromMediaImage(
+            mediaImage,
+            imageProxy.imageInfo.rotationDegrees
+        )
+
+        faceDetector.process(inputImage)
+            .addOnSuccessListener { faces ->
+                if (faces.isNotEmpty()) {
+                    val face = faces[0]
+                    val ipd = extractIPD(face)
+                    onPostureReading(
+                        face.headEulerAngleX,
+                        face.headEulerAngleY,
+                        face.headEulerAngleZ,
+                        ipd,
+                        System.currentTimeMillis()
+                    )
+                } else {
+                    onPostureReading(null, null, null, 0f, System.currentTimeMillis())
+                }
+            }
+            .addOnCompleteListener {
+                imageProxy.close()
+            }
+    }
+
+    private fun extractIPD(face: com.google.mlkit.vision.face.Face): Float {
+        val leftEye = face.getLandmark(4) // LEFT_EYE
+        val rightEye = face.getLandmark(3) // RIGHT_EYE
+        return if (leftEye != null && rightEye != null) {
+            val dx = leftEye.position.x - rightEye.position.x
+            val dy = leftEye.position.y - rightEye.position.y
+            kotlin.math.sqrt((dx * dx + dy * dy).toDouble()).toFloat()
+        } else {
+            0f
+        }
+    }
+}
 
 @Composable
 fun InsightCard(

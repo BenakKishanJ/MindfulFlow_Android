@@ -20,6 +20,15 @@ val SecondaryBlue = Color(0xFF2196F3) // Blue 500
 val SageGreen = Color(0xFF87A878)
 val MutedGreen = Color(0xFFA8B89A)
 val WarmGray = Color(0xFF9E9E9E)
+val SoftWhite = Color(0xFFF8F7F4)
+val Cream = Color(0xFFF5F3EF)
+
+// Dark theme accent colors
+val DarkSage = Color(0xFF5A7A4E)
+val DarkMutedGreen = Color(0xFF6B8A5E)
+val DarkWarmGray = Color(0xFF3A3836)
+val DarkCream = Color(0xFF2A2826)
+val DarkSurface = Color(0xFF1E1C1A)
 
 // Dark theme colors
 val DarkPureWhite = Color(0xFFFFFFFF)

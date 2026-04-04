@@ -42,6 +42,7 @@ import com.example.mindfulflow.R
 import com.example.mindfulflow.ui.theme.MutedGreen
 import com.example.mindfulflow.ui.theme.PrimaryGreen
 import com.example.mindfulflow.ui.theme.SecondaryBlue
+import com.example.mindfulflow.ui.theme.SageGreen
 import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -55,6 +56,7 @@ fun ProfileScreen(
     val isLoading by profileViewModel.isLoading.collectAsState()
     val updateMessage by profileViewModel.updateMessage.collectAsState()
     val isTrackingEnabled by profileViewModel.isTrackingEnabled.collectAsState()
+    val isPostureEnabled by profileViewModel.isPostureEnabled.collectAsState()
 
     // Check permissions
     val hasCameraPermission = checkCameraPermission(context)
@@ -360,6 +362,57 @@ Text("Enable", color = PrimaryGreen, fontWeight = FontWeight.SemiBold)
                     fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        // --- POSTURE TRACKING SETTINGS ---
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+            shape = RoundedCornerShape(16.dp)
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text("Posture Monitoring", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Switch(
+                        checked = isPostureEnabled,
+                        onCheckedChange = {
+                            profileViewModel.togglePostureTracking(context, it)
+                        }
+                    )
+                }
+                Text(
+                    text = if (isPostureEnabled) "Sensor fusion posture detection active — slouch alerts enabled" else "Detect slouching and forward head posture using camera + IMU sensors",
+                    fontSize = 13.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                if (isPostureEnabled) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            Icons.Default.CheckCircle,
+                            contentDescription = null,
+                            tint = SageGreen,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = "Active — runs during blink analysis sampling windows",
+                            fontSize = 12.sp,
+                            color = SageGreen,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                }
             }
         }
 

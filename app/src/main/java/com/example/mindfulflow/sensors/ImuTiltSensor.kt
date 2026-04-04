@@ -22,6 +22,8 @@ class ImuTiltSensor(private val context: Context) {
     private val rotationVectorSensor = sensorManager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
 
     private var onTiltCallback: ((Float) -> Unit)? = null
+    var lastTilt: Float? = null
+        private set
 
     private val sensorEventListener = object : SensorEventListener {
         override fun onSensorChanged(event: SensorEvent) {
@@ -41,6 +43,7 @@ class ImuTiltSensor(private val context: Context) {
             //           negative = device tilted forward (top toward user)
             val pitchDegrees = Math.toDegrees(orientation[1].toDouble()).toFloat()
 
+            lastTilt = pitchDegrees
             onTiltCallback?.invoke(pitchDegrees)
         }
 
