@@ -60,14 +60,14 @@ fun MindfulBubble(
 
     // Dynamic Color based on App Category
     val color = when (state.currentCategory) {
-        AppCategory.DISTRACTION -> DistractionLight
-        AppCategory.PRODUCTIVITY -> ProductivityLight
-        else -> UtilityLight
+        AppCategory.DISTRACTION -> DistractionRed.copy(alpha = 0.15f)
+        AppCategory.PRODUCTIVITY -> Cerulean.copy(alpha = 0.15f)
+        else -> WillowGreen.copy(alpha = 0.15f)
     }
 
     // Alert color animation (pulse when threshold exceeded)
     val alertColor by animateColorAsState(
-        targetValue = if (isAlerting) DistractionTint.copy(alpha = 0.4f) else color,
+        targetValue = if (isAlerting) DistractionRed.copy(alpha = 0.4f) else color,
         animationSpec = tween(300),
         label = "alertColor"
     )
@@ -81,17 +81,17 @@ fun MindfulBubble(
 
     // Eye health indicator color
     val eyeHealthColor = when (state.ocularStatus) {
-        OcularHealthStatus.HEALTHY -> SageGreen
-        OcularHealthStatus.TRACKING -> MutedGreen
-        OcularHealthStatus.STRAINED -> DistractionTint
+        OcularHealthStatus.HEALTHY -> WillowGreen
+        OcularHealthStatus.TRACKING -> Cerulean
+        OcularHealthStatus.STRAINED -> DistractionRed
         else -> Color.Gray
     }
 
     // Posture status indicator color
     val postureStatusColor = when (state.postureStatus) {
-        PostureStatus.GOOD -> SageGreen
-        PostureStatus.FAIR -> Color(0xFFFFA726)
-        PostureStatus.POOR -> DistractionTint
+        PostureStatus.GOOD -> WillowGreen
+        PostureStatus.FAIR -> PostureFairWarning
+        PostureStatus.POOR -> DistractionRed
         PostureStatus.UNKNOWN -> Color.Gray
     }
 
@@ -171,9 +171,9 @@ fun MindfulBubble(
                         text = state.currentCategory.name,
                         fontWeight = FontWeight.Bold,
                         color = when (state.currentCategory) {
-                            AppCategory.DISTRACTION -> DistractionTint
-                            AppCategory.PRODUCTIVITY -> ProductivityTint
-                            else -> UtilityTint
+                            AppCategory.DISTRACTION -> DistractionRed
+                            AppCategory.PRODUCTIVITY -> Cerulean
+                            else -> WillowGreen
                         }
                     )
                 }
@@ -212,7 +212,7 @@ fun MindfulBubble(
                         },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFA726))
+                        colors = ButtonDefaults.buttonColors(containerColor = PostureFairWarning)
                     ) {
                         Icon(Icons.Default.Favorite, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(4.dp))
@@ -230,7 +230,7 @@ fun MindfulBubble(
                     },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = MutedGreen)
+                    colors = ButtonDefaults.buttonColors(containerColor = Cerulean)
                 ) {
                     Icon(Icons.Default.Pause, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
@@ -244,7 +244,7 @@ fun MindfulBubble(
                     onClick = { /* Handle 20-20-20 */ },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = SageGreen)
+                    colors = ButtonDefaults.buttonColors(containerColor = WillowGreen)
                 ) {
                     Text("Start 20-20-20 Break")
                 }

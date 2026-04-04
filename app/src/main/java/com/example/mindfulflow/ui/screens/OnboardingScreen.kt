@@ -365,7 +365,7 @@ fun PermissionsPage(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(16.dp),
             colors = CardDefaults.cardColors(
-                containerColor = SageGreen.copy(alpha = 0.1f)
+                containerColor = WillowGreen.copy(alpha = 0.15f)
             ),
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
         ) {
@@ -377,7 +377,7 @@ fun PermissionsPage(
                     imageVector = Icons.Default.Accessibility,
                     contentDescription = null,
                     modifier = Modifier.size(28.dp),
-                    tint = SageGreen
+                    tint = WillowGreen
                 )
                 Spacer(modifier = Modifier.width(12.dp))
                 Column {
@@ -437,7 +437,7 @@ fun PermissionStep(
     enabled: Boolean = true
 ) {
     val bgColor = when {
-        isGranted -> SageGreen.copy(alpha = 0.1f)
+        isGranted -> WillowGreen.copy(alpha = 0.15f)
         isSkipped -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
         isActive -> MaterialTheme.colorScheme.surface
         else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
@@ -455,7 +455,7 @@ fun PermissionStep(
                     imageVector = if (isGranted) Icons.Default.CheckCircle else icon,
                     contentDescription = null,
                     modifier = Modifier.size(28.dp),
-                    tint = if (isGranted) SageGreen else MaterialTheme.colorScheme.onSurfaceVariant
+                    tint = if (isGranted) WillowGreen else MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
@@ -489,7 +489,7 @@ fun PermissionStep(
                 }
             } else if (isGranted) {
                 Spacer(modifier = Modifier.height(4.dp))
-                Text("✓ Granted", fontSize = 12.sp, color = SageGreen, fontWeight = FontWeight.Medium)
+                Text("✓ Granted", fontSize = 12.sp, color = WillowGreen, fontWeight = FontWeight.Medium)
             } else if (isSkipped) {
                 Spacer(modifier = Modifier.height(4.dp))
                 Text("Skipped — reduced features", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
@@ -856,7 +856,7 @@ fun AppCategoryReviewRow(
                         Text(
                             text = "Review suggested",
                             fontSize = 11.sp,
-                            color = DistractionTint,
+                            color = DistractionRed,
                             fontWeight = FontWeight.Medium
                         )
                     }
@@ -874,19 +874,19 @@ fun AppCategoryReviewRow(
                 ) {
                     CategoryChip(
                         label = "Distraction",
-                        color = DistractionTint,
+                        color = DistractionRed,
                         isSelected = app.category == AppCategoryRepository.CATEGORY_DISTRACTION,
                         onClick = { onCategoryChange(app.packageName, AppCategoryRepository.CATEGORY_DISTRACTION) }
                     )
                     CategoryChip(
                         label = "Productivity",
-                        color = ProductivityTint,
+                        color = Cerulean,
                         isSelected = app.category == AppCategoryRepository.CATEGORY_PRODUCTIVITY,
                         onClick = { onCategoryChange(app.packageName, AppCategoryRepository.CATEGORY_PRODUCTIVITY) }
                     )
                     CategoryChip(
                         label = "Utility",
-                        color = UtilityTint,
+                        color = WillowGreen,
                         isSelected = app.category == AppCategoryRepository.CATEGORY_UTILITY,
                         onClick = { onCategoryChange(app.packageName, AppCategoryRepository.CATEGORY_UTILITY) }
                     )

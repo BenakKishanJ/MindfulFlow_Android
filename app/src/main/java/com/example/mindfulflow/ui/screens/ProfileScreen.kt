@@ -39,10 +39,9 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.mindfulflow.R
-import com.example.mindfulflow.ui.theme.MutedGreen
-import com.example.mindfulflow.ui.theme.PrimaryGreen
-import com.example.mindfulflow.ui.theme.SecondaryBlue
-import com.example.mindfulflow.ui.theme.SageGreen
+import com.example.mindfulflow.ui.theme.WillowGreen
+import com.example.mindfulflow.ui.theme.Cerulean
+import com.example.mindfulflow.ui.theme.Black
 import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -217,7 +216,7 @@ fun ProfileScreen(
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = updateMessage!!,
-                        color = if (updateMessage!!.contains("success", true)) PrimaryGreen else MaterialTheme.colorScheme.error,
+                        color = if (updateMessage!!.contains("success", true)) WillowGreen else MaterialTheme.colorScheme.error,
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.align(Alignment.CenterHorizontally)
                     )
@@ -316,10 +315,10 @@ TextButton(onClick = {
                                  context.startActivity(intent)
                              }
                          }) {
-Text("Enable", color = PrimaryGreen, fontWeight = FontWeight.SemiBold)
+Text("Enable", color = Cerulean, fontWeight = FontWeight.SemiBold)
                          }
                      } else {
-                         Text("Active", color = SecondaryBlue, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                         Text("Active", color = WillowGreen, fontSize = 12.sp, fontWeight = FontWeight.Medium)
                     }
                 }
                 Text(
@@ -351,10 +350,10 @@ Text("Enable", color = PrimaryGreen, fontWeight = FontWeight.SemiBold)
                             intent.data = android.net.Uri.fromParts("package", context.packageName, null)
                             context.startActivity(intent)
                         }) {
-                            Text("Enable", color = PrimaryGreen, fontWeight = FontWeight.SemiBold)
+Text("Enable", color = Cerulean, fontWeight = FontWeight.SemiBold)
                         }
                     } else {
-                        Text("Active", color = MutedGreen, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                        Text("Active", color = WillowGreen, fontSize = 12.sp, fontWeight = FontWeight.Medium)
                     }
                 }
                 Text(
@@ -401,14 +400,14 @@ Text("Enable", color = PrimaryGreen, fontWeight = FontWeight.SemiBold)
                         Icon(
                             Icons.Default.CheckCircle,
                             contentDescription = null,
-                            tint = SageGreen,
+                            tint = WillowGreen,
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             text = "Active — runs during blink analysis sampling windows",
                             fontSize = 12.sp,
-                            color = SageGreen,
+                            color = WillowGreen,
                             fontWeight = FontWeight.Medium
                         )
                     }

@@ -40,9 +40,9 @@ import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.mindfulflow.repository.AppCategoryRepository
-import com.example.mindfulflow.ui.theme.DistractionLight
-import com.example.mindfulflow.ui.theme.ProductivityLight
-import com.example.mindfulflow.ui.theme.PrimaryGreen
+import com.example.mindfulflow.ui.theme.DistractionRed
+import com.example.mindfulflow.ui.theme.Cerulean
+import com.example.mindfulflow.ui.theme.WillowGreen
 import com.example.mindfulflow.services.ContextEngineService
 import androidx.core.content.ContextCompat
 import androidx.navigation.NavController
@@ -174,7 +174,7 @@ fun HomeScreen(
                     CircularProgressIndicator(
                         modifier = Modifier.size(16.dp),
                         strokeWidth = 2.dp,
-                        color = PrimaryGreen
+                        color = WillowGreen
                     )
                 } else if (streakData != null) {
                     StreakIndicator(
@@ -408,8 +408,8 @@ fun AppCategoryRow(
     onCategorySelected: (String) -> Unit
 ) {
     val bgColor = when (currentCategory) {
-        AppCategoryRepository.CATEGORY_DISTRACTION -> DistractionLight
-        AppCategoryRepository.CATEGORY_PRODUCTIVITY -> ProductivityLight
+        AppCategoryRepository.CATEGORY_DISTRACTION -> DistractionRed.copy(alpha = 0.15f)
+        AppCategoryRepository.CATEGORY_PRODUCTIVITY -> Cerulean.copy(alpha = 0.15f)
         else -> MaterialTheme.colorScheme.surface
     }
 

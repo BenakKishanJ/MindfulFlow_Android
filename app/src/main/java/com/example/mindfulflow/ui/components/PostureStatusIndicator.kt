@@ -22,8 +22,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.mindfulflow.PostureStatus
-import com.example.mindfulflow.ui.theme.DistractionTint
-import com.example.mindfulflow.ui.theme.SageGreen
+import com.example.mindfulflow.ui.theme.DistractionRed
+import com.example.mindfulflow.ui.theme.PostureFairWarning
+import com.example.mindfulflow.ui.theme.WillowGreen
 
 // --- Compact inline indicator (icon + label) ---
 
@@ -33,9 +34,9 @@ fun PostureStatusIndicator(
     modifier: Modifier = Modifier
 ) {
     val (icon, label, color) = when (status) {
-        PostureStatus.GOOD -> Triple(Icons.Default.CheckCircle, "Good", SageGreen)
-        PostureStatus.FAIR -> Triple(Icons.Default.Warning, "Fair", Color(0xFFFFA726))
-        PostureStatus.POOR -> Triple(Icons.Default.Error, "Poor", DistractionTint)
+        PostureStatus.GOOD -> Triple(Icons.Default.CheckCircle, "Good", WillowGreen)
+        PostureStatus.FAIR -> Triple(Icons.Default.Warning, "Fair", PostureFairWarning)
+        PostureStatus.POOR -> Triple(Icons.Default.Error, "Poor", DistractionRed)
         PostureStatus.UNKNOWN -> Triple(Icons.Default.Help, "Unknown", Color.Gray)
     }
 
@@ -69,9 +70,9 @@ fun PostureStatusBadge(
     modifier: Modifier = Modifier
 ) {
     val (icon, label, bgColor, textColor) = when (status) {
-        PostureStatus.GOOD -> Quadruple(Icons.Default.CheckCircle, "Good", SageGreen.copy(alpha = 0.15f), SageGreen)
-        PostureStatus.FAIR -> Quadruple(Icons.Default.Warning, "Fair", Color(0xFFFFA726).copy(alpha = 0.15f), Color(0xFFFFA726))
-        PostureStatus.POOR -> Quadruple(Icons.Default.Error, "Poor", DistractionTint.copy(alpha = 0.15f), DistractionTint)
+        PostureStatus.GOOD -> Quadruple(Icons.Default.CheckCircle, "Good", WillowGreen.copy(alpha = 0.15f), WillowGreen)
+        PostureStatus.FAIR -> Quadruple(Icons.Default.Warning, "Fair", PostureFairWarning.copy(alpha = 0.15f), PostureFairWarning)
+        PostureStatus.POOR -> Quadruple(Icons.Default.Error, "Poor", DistractionRed.copy(alpha = 0.15f), DistractionRed)
         PostureStatus.UNKNOWN -> Quadruple(Icons.Default.Help, "Unknown", Color.Gray.copy(alpha = 0.15f), Color.Gray)
     }
 

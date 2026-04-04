@@ -41,10 +41,12 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.mindfulflow.ui.theme.SageGreen
-import com.example.mindfulflow.ui.theme.MutedGreen
-import com.example.mindfulflow.ui.theme.WarmGray
-import com.example.mindfulflow.ui.theme.DistractionTint
+import com.example.mindfulflow.ui.theme.WillowGreen
+import com.example.mindfulflow.ui.theme.Cerulean
+import com.example.mindfulflow.ui.theme.Black
+import com.example.mindfulflow.ui.theme.DistractionRed
+import com.example.mindfulflow.ui.theme.PostureFairWarning
+import com.example.mindfulflow.ui.theme.Border
 import com.example.mindfulflow.InterventionManager
 import com.example.mindfulflow.PostureStatus
 import com.example.mindfulflow.detection.MergedCameraAnalyzer
@@ -200,7 +202,7 @@ fun InsightsScreen(
                         .height(200.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    CircularProgressIndicator(color = SageGreen)
+                    CircularProgressIndicator(color = WillowGreen)
                 }
             }
 
@@ -331,7 +333,7 @@ fun InsightsScreen(
                         }
                         Spacer(modifier = Modifier.height(16.dp))
                     } else if (elapsedSeconds > 0) {
-                        Text("Your blink rate is healthy.", color = SageGreen, fontWeight = FontWeight.SemiBold)
+                        Text("Your blink rate is healthy.", color = WillowGreen, fontWeight = FontWeight.SemiBold)
                         Spacer(modifier = Modifier.height(16.dp))
                     }
 
@@ -388,9 +390,9 @@ fun InsightsScreen(
                             )
                             // Real-time posture status badge
                             val (statusLabel, statusColor) = when (interventionState.postureStatus) {
-                                PostureStatus.GOOD -> "Good" to SageGreen
+                                PostureStatus.GOOD -> "Good" to WillowGreen
                                 PostureStatus.FAIR -> "Fair" to Color(0xFFFFA726)
-                                PostureStatus.POOR -> "Poor" to DistractionTint
+                                PostureStatus.POOR -> "Poor" to DistractionRed
                                 PostureStatus.UNKNOWN -> "Unknown" to Color.Gray
                             }
                             Surface(
@@ -495,7 +497,7 @@ fun InsightsScreen(
                         }
                         Text(
                             text = guidance,
-                            color = if (postureEulerX > -15) SageGreen else MaterialTheme.colorScheme.error,
+                            color = if (postureEulerX > -15) WillowGreen else MaterialTheme.colorScheme.error,
                             fontWeight = FontWeight.SemiBold
                         )
                         Spacer(modifier = Modifier.height(16.dp))
@@ -583,7 +585,7 @@ fun AnalyticsTimeSpanSelector(
                 modifier = Modifier
                     .weight(1f)
                     .clip(RoundedCornerShape(50))
-                    .background(if (isSelected) SageGreen else Color.Transparent)
+                    .background(if (isSelected) WillowGreen else Color.Transparent)
                     .clickable { onSpanSelected(span) }
                     .padding(vertical = 12.dp),
                 contentAlignment = Alignment.Center
@@ -770,7 +772,7 @@ fun AnalyticsEmptyState() {
                 Icons.Default.BarChart,
                 contentDescription = null,
                 modifier = Modifier.size(48.dp),
-                tint = MutedGreen
+                tint = Cerulean
             )
             Spacer(modifier = Modifier.height(16.dp))
             Text(
@@ -987,7 +989,7 @@ fun InsightCard(
                 )
             } else {
                 // Direction arrow with color coding
-                val arrowColor = if (comparison.isImprovement) SageGreen else Color(0xFFD4785C)
+                val arrowColor = if (comparison.isImprovement) WillowGreen else DistractionRed
                 val arrowSign = if (comparison.isImprovement) comparison.direction else comparison.direction
 
                 Row(
@@ -1032,18 +1034,18 @@ fun ConfidenceBadge(
 ) {
     val (backgroundColor, textColor, label) = when (confidence) {
         EyeConfidence.HIGH -> Triple(
-            SageGreen.copy(alpha = 0.15f),
-            SageGreen,
+            WillowGreen.copy(alpha = 0.15f),
+            WillowGreen,
             "High confidence"
         )
         EyeConfidence.LOW -> Triple(
-            Color(0xFFF5DEB3).copy(alpha = 0.3f),
-            Color(0xFFD4A030),
+            DistractionRed.copy(alpha = 0.15f),
+            DistractionRed,
             "Low confidence"
         )
         EyeConfidence.TRACKING -> Triple(
-            WarmGray.copy(alpha = 0.15f),
-            WarmGray,
+            Black.copy(alpha = 0.08f),
+            Black.copy(alpha = 0.5f),
             "Collecting data..."
         )
     }
