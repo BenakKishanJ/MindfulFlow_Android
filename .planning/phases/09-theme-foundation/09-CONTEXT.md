@@ -111,6 +111,18 @@ No external design specs or ADRs referenced — all design decisions captured in
 - Vico charts in `InsightsScreen.kt` — currently use default theming, need `ProvideVicoTheme` wrapper
 - `OverlayService.kt` — Uses `MindfulBubble` composable via ComposeView — inherits theme from app
 
+### Navigation & Page Context (Downstream Phases 11-12)
+The theme built in this phase will be consumed by the restructured navigation:
+- **5-tab bottom bar**: Home, Screen Time, Eye Health, Posture, Profile
+- **Home**: User greeting, illustration, quick links, key stats overview
+- **Screen Time page**: Dedicated page with stats, charts, settings, exercise recommendations
+- **Eye Health page**: Dedicated page with blink rate stats, charts, settings, exercise recommendations
+- **Posture page**: Dedicated page with posture score, charts, settings, exercise recommendations
+- **Profile page**: User management + system-wide settings only
+- **Chatbot**: Floating action button (bottom-right, Cerulean) — ModalBottomSheet, not a tab
+- **Exercises**: Sub-route via quick links, not a tab destination
+All screens use bento grid layouts with category-colored cards and are vertically scrollable.
+
 ### Hardcoded Color Locations (46 instances)
 - `Color.kt` — 30+ old palette definitions (SageGreen, MutedGreen, WarmGray, etc.)
 - `Theme.kt` — 12 hardcoded colors in light/dark colorScheme definitions
@@ -118,6 +130,16 @@ No external design specs or ADRs referenced — all design decisions captured in
 - `InsightsScreen.kt` — 3 instances (arrow color, posture status, chart colors)
 - `PostureStatusIndicator.kt` — 2 instances (FAIR status color)
 - `PostureSettingsScreen.kt` — 1 instance (warning orange #FFA726)
+
+### New Page Files (Phases 11-12) — Theme Dependencies
+The following new files will be created in later phases and must use the new theme:
+- `HomeScreen.kt` (redesigned) — Bento grid with greeting, illustration, quick links, stats
+- `ScreenTimeScreen.kt` (new) — Dedicated screen time page
+- `EyeHealthScreen.kt` (new) — Dedicated eye health page
+- `PostureScreen.kt` (new) — Dedicated posture page
+- `ProfileScreen.kt` (redesigned) — Simplified to user management + system settings
+- `ChatFab.kt` (new) — Floating action button for chatbot
+- `MindfulBottomBar.kt` (redesigned) — 5-tab bottom navigation
 
 </code_context>
 
