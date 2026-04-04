@@ -240,6 +240,22 @@ class OverlayService : Service(), ViewModelStoreOwner, SavedStateRegistryOwner {
                     -1
                 ))
             }
+            AlertType.POSTURE_ALERT -> {
+                // Corrective nudge: gentle rising pattern [wait 0, buzz 100, pause 100, buzz 150, pause 100, buzz 200]
+                vibrator.vibrate(VibrationEffect.createWaveform(
+                    longArrayOf(0, 100, 100, 150, 100, 200),
+                    intArrayOf(0, 150, 0, 180, 0, 220),
+                    -1
+                ))
+            }
+            AlertType.WEEKLY_POSTURE_REPORT -> {
+                // Single long buzz (same as daily summary)
+                vibrator.vibrate(VibrationEffect.createWaveform(
+                    longArrayOf(0, 300),
+                    intArrayOf(0, 200),
+                    -1
+                ))
+            }
             AlertType.NONE -> { /* no vibration */ }
         }
     }
