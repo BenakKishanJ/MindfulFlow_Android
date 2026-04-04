@@ -79,6 +79,9 @@ class AppCategoryRepository(private val context: Context, private val firestore:
         // Posture exercise suggestion tracking (to avoid spamming)
         private val POSTURE_EXERCISE_SUGGESTED_KEY = longPreferencesKey("posture_exercise_last_suggested_time")
 
+        // Weekly posture report
+        private val WEEKLY_POSTURE_REPORT_ENABLED_KEY = booleanPreferencesKey("weekly_posture_report_enabled")
+
         // Default values
         const val PRESET_MODERATE = "moderate"
         const val PRESET_STRICT = "strict"
@@ -595,6 +598,22 @@ class AppCategoryRepository(private val context: Context, private val firestore:
     suspend fun savePostureExerciseSuggestionTime() {
         context.dataStore.edit { preferences ->
             preferences[POSTURE_EXERCISE_SUGGESTED_KEY] = System.currentTimeMillis()
+        }
+    }
+
+    // --- Weekly Posture Report ---
+
+    // Get weekly posture report enabled state, defaults to true
+    fun isWeeklyPostureReportEnabled(): Flow<Boolean> {
+        return context.dataStore.data.map { preferences ->
+            preferences[WEEKLY_POSTURE_REPORT_ENABLED_KEY] ?: true
+        }
+    }
+
+    // Set weekly posture report enabled state
+    suspend fun setWeeklyPostureReportEnabled(enabled: Boolean) {
+        context.dataStore.edit { preferences ->
+            preferences[WEEKLY_POSTURE_REPORT_ENABLED_KEY] = enabled
         }
     }
 }
