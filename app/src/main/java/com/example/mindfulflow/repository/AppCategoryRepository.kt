@@ -76,6 +76,9 @@ class AppCategoryRepository(private val context: Context, private val firestore:
         // Posture alert threshold
         private val POSTURE_ALERT_THRESHOLD_KEY = intPreferencesKey("posture_alert_threshold_minutes")
 
+        // Posture exercise suggestion tracking (to avoid spamming)
+        private val POSTURE_EXERCISE_SUGGESTED_KEY = longPreferencesKey("posture_exercise_last_suggested_time")
+
         // Default values
         const val PRESET_MODERATE = "moderate"
         const val PRESET_STRICT = "strict"
@@ -576,6 +579,22 @@ class AppCategoryRepository(private val context: Context, private val firestore:
     suspend fun savePostureAlertThresholdMinutes(minutes: Int) {
         context.dataStore.edit { preferences ->
             preferences[POSTURE_ALERT_THRESHOLD_KEY] = minutes
+        }
+    }
+
+    // --- Posture Exercise Suggestions ---
+
+    // Get last posture exercise suggestion time, defaults to 0L (never suggested)
+    fun getLastPostureExerciseSuggestionTime(): Flow<Long> {
+        return context.dataStore.data.map { preferences ->
+            preferences[POSTURE_EXERCISE_SUGGESTED_KEY] ?: 0L
+        }
+    }
+
+    // Save current time as last posture exercise suggestion time
+    suspend fun savePostureExerciseSuggestionTime() {
+        context.dataStore.edit { preferences ->
+            preferences[POSTURE_EXERCISE_SUGGESTED_KEY] = System.currentTimeMillis()
         }
     }
 }

@@ -47,6 +47,9 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         
+        // Check for exercise deep link from notification
+        val openExerciseId = intent.getStringExtra("open_exercise")
+        
         // Check persistent tracking state before starting service
         val repo = AppCategoryRepository(this, FirebaseFirestore.getInstance())
         lifecycleScope.launch {
@@ -90,13 +93,13 @@ class MainActivity : ComponentActivity() {
         })
         
         setContent {
-            MindfulFlowApp()
+            MindfulFlowApp(highlightedExerciseId = openExerciseId)
         }
     }
 }
 
 @Composable
-fun MindfulFlowApp() {
+fun MindfulFlowApp(highlightedExerciseId: String? = null) {
     // 1. Check onboarding completion status
     val context = androidx.compose.ui.platform.LocalContext.current
     var isOnboardingComplete by remember { mutableStateOf(false) }
@@ -155,7 +158,9 @@ fun MindfulFlowApp() {
                 composable(Screen.Home.route) { HomeScreen(navController = navController) }
                 composable(Screen.Chatbot.route) { ChatbotScreen() }
                 composable(Screen.Insights.route) { InsightsScreen() }
-                composable(Screen.Exercises.route) { ExercisesScreen() }
+                composable(Screen.Exercises.route) { 
+                    ExercisesScreen(highlightedExerciseId = openExerciseId) 
+                }
 
                 // We pass the authViewModel to the ProfileScreen so the user can log out
                 composable(Screen.Profile.route) {

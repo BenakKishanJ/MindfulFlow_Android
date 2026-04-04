@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -76,6 +77,9 @@ class ContextEngineService : LifecycleService() {
     private var postureAlertThresholdMinutes = 10
     private var postureQuietHoursStart = 22
     private var postureQuietHoursEnd = 7
+
+    // Posture exercise suggestion state
+    private var lastPostureExerciseSuggestionTime = 0L
 
     override fun onCreate() {
         super.onCreate()
@@ -210,7 +214,10 @@ class ContextEngineService : LifecycleService() {
                     // 6. Check posture alerts
                     checkPostureAlerts()
 
-                    // 7. Trigger Blink Analysis Logic
+                    // 7. Check posture exercise suggestions
+                    checkPostureExerciseSuggestions()
+
+                    // 8. Trigger Blink Analysis Logic
                     val now = System.currentTimeMillis()
                     val interval = if (category == AppCategory.DISTRACTION) distractionCheckInterval else normalCheckInterval
                     
@@ -356,6 +363,95 @@ class ContextEngineService : LifecycleService() {
         channel.description = "Notifications when sustained poor posture is detected"
         val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         notificationManager.createNotificationChannel(channel)
+    }
+
+    // --- Posture Exercise Suggestions ---
+
+    /**
+     * Maps slouch duration to an appropriate exercise suggestion.
+     *
+     * - 10-20 min → "Neck & Shoulder Release" (id: "p1", 3 min)
+     * - 20+ min → "Upper Back Mobility" (id: "p2", 5 min)
+     */
+    private fun getSuggestedExerciseForSlouchDuration(durationMinutes: Int): Pair<String, String> {
+        return if (durationMinutes >= 20) {
+            Pair("Upper Back Mobility", "p2")
+        } else {
+            Pair("Neck & Shoulder Release", "p1")
+        }
+    }
+
+    /**
+     * Sends a notification suggesting a posture exercise with a deep link to the Exercises screen.
+     */
+    private fun sendExerciseSuggestionNotification(exerciseTitle: String, exerciseId: String) {
+        val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+
+        // Create intent to open MainActivity with exercise ID
+        val intent = Intent(this, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            putExtra("open_exercise", exerciseId)
+        }
+
+        val pendingIntent = PendingIntent.getActivity(
+            this,
+            exerciseId.hashCode(), // Unique request code per exercise
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val notification = NotificationCompat.Builder(this, "posture_alerts")
+            .setContentTitle("Time for a posture break")
+            .setContentText("Try: $exerciseTitle")
+            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setAutoCancel(true)
+            .addAction(
+                R.drawable.ic_launcher_foreground,
+                "Open Exercise",
+                pendingIntent
+            )
+            .setContentIntent(pendingIntent)
+            .build()
+
+        notificationManager.notify(System.currentTimeMillis().toInt() % 10000 + 2000, notification)
+        Log.d("ContextEngine", "Exercise suggestion notification sent: $exerciseTitle (id: $exerciseId)")
+    }
+
+    /**
+     * Checks if conditions are met to suggest a posture exercise.
+     * Triggers when:
+     * - Posture is enabled and currently POOR
+     * - Poor posture duration >= 10 minutes
+     * - At least 30 minutes since last suggestion
+     * - Not within posture quiet hours
+     */
+    private fun checkPostureExerciseSuggestions() {
+        if (!isPostureEnabled) return
+
+        val now = System.currentTimeMillis()
+        val poorPostureDurationMs = postureFusionEngine.consecutivePoorPostureDurationMs
+        val poorPostureMinutes = poorPostureDurationMs / 60_000
+
+        // Check if posture is currently POOR and sustained for at least 10 minutes
+        if (postureFusionEngine.fusedPosture.value.status != PostureStatus.POOR) return
+        if (poorPostureMinutes < 10) return
+
+        // Check cooldown: at least 30 minutes since last suggestion
+        if (now - lastPostureExerciseSuggestionTime < 30 * 60 * 1000L) return
+
+        // Respect posture quiet hours
+        if (isInPostureQuietHours()) return
+
+        // All conditions met — send suggestion
+        val durationMinutes = poorPostureMinutes.toInt()
+        val (exerciseTitle, exerciseId) = getSuggestedExerciseForSlouchDuration(durationMinutes)
+        sendExerciseSuggestionNotification(exerciseTitle, exerciseId)
+
+        // Update last suggestion time
+        lastPostureExerciseSuggestionTime = now
+        lifecycleScope.launch { appCategoryRepo.savePostureExerciseSuggestionTime() }
+        Log.d("ContextEngine", "Posture exercise suggestion sent after ${durationMinutes}min of poor posture")
     }
 
     /**

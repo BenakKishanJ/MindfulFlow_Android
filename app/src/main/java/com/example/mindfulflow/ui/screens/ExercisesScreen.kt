@@ -33,7 +33,10 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 
 @Composable
-fun ExercisesScreen(viewModel: ExerciseViewModel = viewModel()) {
+fun ExercisesScreen(
+    viewModel: ExerciseViewModel = viewModel(),
+    highlightedExerciseId: String? = null
+) {
     // 1. Observe the list of exercises
     val exercises by viewModel.exercises.collectAsState()
 
@@ -42,6 +45,16 @@ fun ExercisesScreen(viewModel: ExerciseViewModel = viewModel()) {
 
     // 2. State to track if a video should be playing
     var playingExercise by remember { mutableStateOf<Exercise?>(null) }
+
+    // 3. Auto-open highlighted exercise from notification deep link
+    LaunchedEffect(highlightedExerciseId, exercises) {
+        if (highlightedExerciseId != null && exercises.isNotEmpty()) {
+            val exercise = exercises.find { it.id == highlightedExerciseId }
+            if (exercise != null) {
+                playingExercise = exercise
+            }
+        }
+    }
 
     Column(
         modifier = Modifier
