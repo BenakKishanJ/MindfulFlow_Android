@@ -58,6 +58,7 @@ import com.example.mindfulflow.ui.screens.AuthScreen
 import com.example.mindfulflow.ui.screens.AuthState
 import com.example.mindfulflow.ui.screens.AuthViewModel
 import com.example.mindfulflow.ui.screens.EyeHealthScreen
+import com.example.mindfulflow.ui.screens.ExercisesScreen
 import com.example.mindfulflow.ui.screens.HomeScreen
 import com.example.mindfulflow.ui.screens.OnboardingScreen
 import com.example.mindfulflow.ui.screens.PostureScreen
@@ -196,6 +197,10 @@ fun MindfulFlowApp(highlightedExerciseId: String? = null) {
                 composable(Screen.Posture.route) { PostureScreen() }
                 composable(Screen.Profile.route) {
                     ProfileScreen(authViewModel = authViewModel)
+                }
+                // Exercises as sub-route — accessible via quick links and deep links
+                composable("exercises") {
+                    ExercisesScreen(highlightedExerciseId = highlightedExerciseId)
                 }
             }
         }
