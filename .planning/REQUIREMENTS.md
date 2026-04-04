@@ -147,8 +147,8 @@ Explicitly excluded. Documented to prevent scope creep.
 | ILLUS-06 | Phase 14 | Pending |
 
 **Coverage:**
-- v3.0 requirements: 35 total
-- Mapped to phases: 35
+- v3.0 requirements: 34 total
+- Mapped to phases: 34
 - Unmapped: 0 ✓
 
 ---
