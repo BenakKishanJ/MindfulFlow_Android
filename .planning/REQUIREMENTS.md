@@ -1,121 +1,63 @@
-# Requirements: MindfulFlow
+# Requirements: MindfulFlow v3.0
 
-**Defined:** 2026-03-29
+**Defined:** 2026-04-04
 **Core Value:** Help users build healthier phone habits through awareness, timely interventions, and personalized AI guidance.
 
-## v1 Requirements
+## v3.0 Requirements
 
-Requirements for initial release. Each maps to roadmap phases.
+### Color System & Theme
 
-### Onboarding
+- [ ] **THEME-01**: Full Material 3 `darkColorScheme` override with Chocolate Plum (#554348) background, Dodger Blue (#90bede) primary, Lime Cream (#c8d96f) tertiary, Lavender Veil (#e5e1ee) on-surface, Muted Teal (#a5b452) surface variant
+- [ ] **THEME-02**: Dynamic colors disabled (`dynamicColor = false`) to prevent Android 12+ from overriding the deliberate palette
+- [ ] **THEME-03**: Vico charts restyled via `ProvideVicoTheme` with custom `VicoTheme` mapping to new palette
+- [ ] **THEME-04**: Category semantic colors updated — DistractionRed (#E85D5D), ProductivityTint → DodgerBlue, UtilityTint → MutedTeal
+- [ ] **THEME-05**: All existing `MaterialTheme.colorScheme.*` references audited — no hardcoded color literals remain in composables
 
-- [x] **ONBOARD-01**: User sees a 3-4 screen onboarding flow on first launch explaining the app's purpose
-- [x] **ONBOARD-02**: User configures screen time alert thresholds during onboarding (preset options: Strict/Moderate/Relaxed)
-- [x] **ONBOARD-03**: User grants required permissions progressively during onboarding (camera, usage stats, overlay) with clear explanations for each
-- [x] **ONBOARD-04**: User reviews and can override AI-generated app categorizations during onboarding
-- [x] **ONBOARD-05**: User can skip onboarding with sensible defaults applied
+### Bento Grid Components
 
-### Screen Time Tracking
+- [ ] **BENTO-01**: Reusable `BentoGrid` composable with 2-column layout, 12dp spacing, and `verticalScroll` root
+- [ ] **BENTO-02**: `BentoCard` composable with 24dp rounded corners (`RoundedCornerShape(24.dp)`), solid color backgrounds (inactive = MutedTeal, active = LavenderVeil), consistent internal padding
+- [ ] **BENTO-03**: `StatCard` composable for displaying metric values (big number + label + optional trend indicator) in bento grid
+- [ ] **BENTO-04**: Extracted `ChartComponents` — Vico chart wrappers restyled to new palette (bar charts for screen time, line charts for blink rate/posture)
+- [ ] **BENTO-05**: `EmptyStateCard` composable with illustration placeholder, title, and guidance text for when no data exists
+- [ ] **BENTO-06**: `QuickLinkCard` composable for navigation shortcuts (icon + label) on Home screen and feature pages
+- [ ] **BENTO-07**: Charcoal-grain texture overlay component using 64x64 noise PNG with `ImageShader` + `BlendMode.Overlay` at ~8% alpha
 
-- [x] **TRACK-01**: User sees daily screen time per app on the home screen
-- [x] **TRACK-02**: User receives threshold-based alerts when exceeding time limits on distractive apps
-- [x] **TRACK-03**: User can adjust alert thresholds at any time from settings
-- [x] **TRACK-04**: Alerts respect quiet hours (configurable, default: sleep time)
-- [x] **TRACK-05**: Alert frequency is capped (max 3-5 nudges per day to prevent notification fatigue)
+### Navigation Restructure
 
-### Eye Health
+- [ ] **NAV-01**: `Screen` sealed class updated — 5 tab destinations: Home, ScreenTime, EyeHealth, Posture, Profile (Chatbot, Insights, Exercises removed as tabs)
+- [ ] **NAV-02**: Bottom navigation bar displays 5 `NavigationBarItem` with correct icons and labels
+- [ ] **NAV-03**: Persistent `ChatFab` — solid Lime Cream FAB at bottom-right, accessible from all 5 tabs via `Scaffold.floatingActionButton`
+- [ ] **NAV-04**: Chatbot opens as `ModalBottomSheet` overlay (not a navigation destination), preserving current tab context on dismiss
+- [ ] **NAV-05**: Exercises accessible as sub-route via quick links from feature pages and Home screen (not in bottom bar)
 
-- [x] **EYE-01**: User sees blink rate status on the home screen and in the bubble overlay
-- [x] **EYE-02**: User receives eye break reminders when blink rate drops below healthy threshold
-- [x] **EYE-03**: Eye health data shows confidence levels (not shown when confidence is low)
-- [x] **EYE-04**: App degrades gracefully when camera permission is denied (manual eye break reminders instead)
+### Screen Redesigns
 
-### Bubble Overlay
+- [ ] **SCRN-01**: Home screen redesigned as bento grid — user greeting with illustration, quick links to feature pages, key stats overview (today's screen time, blink rate, posture status)
+- [ ] **SCRN-02**: Screen Time page — dedicated bento grid with today's total, distraction/productivity breakdown, screen time bar chart, 7-day avg comparison, top distraction app, recommended exercises, settings section (threshold, quiet hours, tracking toggle)
+- [ ] **SCRN-03**: Eye Health page — dedicated bento grid with current blink rate + confidence badge, total blinks, eye health status, blink rate line chart, 7-day avg comparison, 20-20-20 break timer, recommended eye exercises, settings section (camera toggle, blink threshold)
+- [ ] **SCRN-04**: Posture page — dedicated bento grid with current posture status (Good/Fair/Poor), posture score (0-100), today's slouch count, posture trend chart, calibration status, quick calibration button, recommended posture exercises, link to posture settings
+- [ ] **SCRN-05**: Profile page simplified — user management (display name, email, sign out) + system-wide settings only (feature-specific toggles moved to dedicated pages)
+- [ ] **SCRN-06**: All screens are vertically scrollable (`Modifier.verticalScroll` or `LazyColumn`) — content is never clipped on small devices
 
-- [x] **OVERLAY-01**: User sees a minimal bubble overlay showing daily screen time counter and time remaining before alert
-- [x] **OVERLAY-02**: Overlay shows eye health status indicator
-- [ ] **OVERLAY-03**: Overlay triggers haptic feedback when nudging user (VibrationEffect API)
-- [ ] **OVERLAY-04**: User can drag-to-reposition the overlay bubble
-- [x] **OVERLAY-05**: User can snooze the overlay temporarily
-- [x] **OVERLAY-06**: Overlay auto-minimizes during fullscreen/video apps
+### Bubble Overlay Redesign
 
-### App Categorization
+- [ ] **OVERLAY-V3-01**: Bubble overlay uses new color palette — no old green/neutral colors remain
+- [ ] **OVERLAY-V3-02**: Indicators categorized into three sections: screen time counter, eye health status, posture status — each with distinct visual treatment
+- [ ] **OVERLAY-V3-03**: Expand/collapse sections with smooth animation — collapsed shows minimal status, expanded shows all three categories with detail
+- [ ] **OVERLAY-V3-04**: Haptic feedback on expand/collapse interactions
+- [ ] **OVERLAY-V3-05**: Existing functionality preserved — snooze, auto-minimize during fullscreen, drag-to-reposition, real-time intervention state display
 
-- [x] **CATEGOR-01**: AI auto-categorizes installed apps as productive/distraction/utility
-- [x] **CATEGOR-02**: User can manually override any app's category
-- [x] **CATEGOR-03**: Low-confidence AI categorizations are flagged for user review
-- [x] **CATEGOR-04**: User overrides improve future categorization accuracy
+### Illustrations & Onboarding/Auth
 
-### Analytics
+- [ ] **ILLUS-01**: Hand-drawn charcoal-grain style illustration for each onboarding screen (4 illustrations minimum)
+- [ ] **ILLUS-02**: Illustrations for auth screens (login and register states)
+- [ ] **ILLUS-03**: Illustrated empty states for all feature pages (Screen Time, Eye Health, Posture) when no tracking data exists
+- [ ] **ILLUS-04**: All illustrations render correctly on Chocolate Plum (#554348) background — line art in light tones for contrast
+- [ ] **ILLUS-05**: Onboarding flow visually redesigned with new palette, bento-style cards, and illustration integration
+- [ ] **ILLUS-06**: Auth screens visually redesigned with new palette and illustration integration
 
-- [x] **ANALYTICS-01**: User views historical trend charts for screen time (daily/weekly/monthly)
-- [x] **ANALYTICS-02**: User views historical trend charts for blink rate
-- [ ] **ANALYTICS-03**: Analytics data is pre-aggregated daily via WorkManager for fast screen loads
-- [x] **ANALYTICS-04**: User sees comparative insights ("You used 2hrs more today vs your 7-day average")
-
-### AI Recommendations
-
-- [ ] **AI-01**: User receives personalized recommendations based on their screen time, blink rate, and exercise data
-- [ ] **AI-02**: AI suggests specific exercises from the exercises page based on user's current context
-- [ ] **AI-03**: Recommendations degrade gracefully to local heuristics when Gemini API is unavailable
-- [x] **AI-04**: User can give thumbs up/down on recommendations to improve future suggestions
-- [ ] **AI-05**: Recommendations are rate-limited (not every session)
-
-### UX Redesign
-
-- [x] **UX-01**: App uses clean & minimal visual design (Headspace/Apple Health aesthetic)
-- [x] **UX-02**: All screens have proper empty states with helpful guidance
-- [x] **UX-03**: Privacy transparency is accessible during onboarding
-- [x] **UX-04**: Offline state is indicated and app uses cached data gracefully
-
-### Lightweight Rewards
-
-- [x] **REWARD-01**: User receives visual encouragement (animated feedback) when staying within screen time limits
-- [x] **REWARD-02**: User sees streak indicator for consecutive days within limits
-- [x] **REWARD-03**: Rewards are lightweight (visual/animation only, no points/leaderboards)
-
-## v2 Requirements
-
-Posture monitoring milestone — sensor fusion–based posture detection.
-
-### Detection Engine
-
-- [x] **DET-01**: ML Kit Face Detection integrated for head Euler angles (X, Y, Z) with correct config (LANDMARK_MODE_ALL)
-- [x] **DET-02**: IMU Rotation Vector sensor listener for device tilt (TYPE_ROTATION_VECTOR, SENSOR_DELAY_NORMAL ~5Hz)
-- [x] **DET-03**: Sensor fusion logic — camera primary, IMU fallback, cross-validation to reduce false positives
-- [x] **DET-04**: Merged camera analyzer — Face Detection + Face Mesh run on same CameraX stream
-- [x] **DET-05**: Smart retry when face not detected — wait and retry instead of reporting 0 BPM or invalid posture
-
-### Calibration & UX
-
-- [x] **CAL-01**: Calibration flow on first enable — "hold phone normally for 5 seconds" to capture baseline Euler X
-- [x] **CAL-02**: Posture status indicator — Good/Fair/Poor based on fused tilt angle thresholds
-- [x] **CAL-03**: Posture settings screen — toggle, threshold slider, quiet hours, calibration button
-
-### Alerts & Interventions
-
-- [x] **ALERT-01**: Sustained slouch alerts — notification after configurable time in poor posture (default 10 min), respects quiet hours
-- [x] **ALERT-02**: Haptic posture nudges — distinct vibration pattern for posture correction via existing haptic system
-- [x] **ALERT-03**: Posture-triggered exercise suggestions — "20 min slouching → try neck stretch" linking to existing exercise library
-- [x] **ALERT-04**: Weekly AI posture report — WorkManager-triggered Gemini summary with push notification digest
-
-### Analytics & Insights
-
-- [ ] **ANAL-01**: Daily posture score (0-100) — weighted: % time good posture + average tilt severity
-- [ ] **ANAL-02**: Posture trend chart — Vico line chart showing 7/30/90 day history
-- [ ] **ANAL-03**: AI posture insights — Gemini natural language analysis ("Your posture improved 15% this week")
-
-### Overlay Extension
-
-- [x] **OVERLAY-P01**: Posture status in bubble — posture icon + color added to existing MindfulBubble
-
-### Integration
-
-- [x] **INT-01**: Posture toggle integrated with existing tracking controls (DataStore preference)
-- [x] **INT-02**: Posture feature explained during onboarding flow
-- [ ] **INT-03**: Posture section added to Insights page (alongside screen time and eye health)
-
-## v3 Requirements (Deferred)
+## v4 Requirements (Deferred)
 
 Deferred to future release. Tracked but not in current roadmap.
 
@@ -141,7 +83,7 @@ Deferred to future release. Tracked but not in current roadmap.
 ### Posture Enhancements
 
 - **POSTURE-V2-01**: Forward head posture detection via interpupillary distance (IPD)
-- **POSTURE-V2-02**: Posture + screen time correlation insights ("You slouch 40% more during distraction apps")
+- **POSTURE-V2-02**: Posture + screen time correlation insights
 - **POSTURE-V2-03**: Hourly posture breakdown bar chart
 
 ## Out of Scope
@@ -161,90 +103,54 @@ Explicitly excluded. Documented to prevent scope creep.
 | Custom Kalman filter / sensor fusion library | TYPE_ROTATION_VECTOR already performs hardware-level fusion |
 | Social/sharing posture data | Posture is deeply personal — keep all data private |
 | Medical diagnosis claims | Wellbeing app, not medical device — regulatory nightmare |
+| Gradients or translucency in UI | Contradicts solid-saturation design system |
+| Light theme variant | v3.0 is dark-only (Chocolate Plum base); light mode deferred |
+| Custom runtime noise shaders | Use PNG overlays for v3.0; shaders add complexity for marginal gain |
 
 ## Traceability
 
-### v1 Requirements
-
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| ONBOARD-01 | Phase 1 | Complete |
-| ONBOARD-02 | Phase 1 | Complete |
-| ONBOARD-03 | Phase 1 | Complete |
-| ONBOARD-04 | Phase 1 | Complete |
-| ONBOARD-05 | Phase 1 | Complete |
-| TRACK-01 | Phase 1 | Complete |
-| TRACK-02 | Phase 1 | Complete |
-| TRACK-03 | Phase 1 | Complete |
-| TRACK-04 | Phase 1 | Complete |
-| TRACK-05 | Phase 1 | Complete |
-| EYE-01 | Phase 1 | Complete |
-| EYE-02 | Phase 1 | Complete |
-| EYE-03 | Phase 2 | Complete |
-| EYE-04 | Phase 1 | Complete |
-| OVERLAY-01 | Phase 1 | Complete |
-| OVERLAY-02 | Phase 1 | Complete |
-| OVERLAY-03 | Phase 3 | Pending |
-| OVERLAY-04 | Phase 3 | Pending |
-| OVERLAY-05 | Phase 1 | Complete |
-| OVERLAY-06 | Phase 1 | Complete |
-| CATEGOR-01 | Phase 3 | Complete |
-| CATEGOR-02 | Phase 1 | Complete |
-| CATEGOR-03 | Phase 3 | Complete |
-| CATEGOR-04 | Phase 3 | Complete |
-| ANALYTICS-01 | Phase 2 | Complete |
-| ANALYTICS-02 | Phase 2 | Complete |
-| ANALYTICS-03 | Phase 2 | Pending |
-| ANALYTICS-04 | Phase 2 | Complete |
-| AI-01 | Phase 3 | Pending |
-| AI-02 | Phase 3 | Pending |
-| AI-03 | Phase 3 | Pending |
-| AI-04 | Phase 3 | Complete |
-| AI-05 | Phase 3 | Pending |
-| UX-01 | Phase 1 | Complete |
-| UX-02 | Phase 1 | Complete |
-| UX-03 | Phase 1 | Complete |
-| UX-04 | Phase 1 | Complete |
-| REWARD-01 | Phase 4 | Complete |
-| REWARD-02 | Phase 4 | Complete |
-| REWARD-03 | Phase 4 | Complete |
+| THEME-01 | Phase 9 | Pending |
+| THEME-02 | Phase 9 | Pending |
+| THEME-03 | Phase 9 | Pending |
+| THEME-04 | Phase 9 | Pending |
+| THEME-05 | Phase 9 | Pending |
+| BENTO-01 | Phase 10 | Pending |
+| BENTO-02 | Phase 10 | Pending |
+| BENTO-03 | Phase 10 | Pending |
+| BENTO-04 | Phase 10 | Pending |
+| BENTO-05 | Phase 10 | Pending |
+| BENTO-06 | Phase 10 | Pending |
+| BENTO-07 | Phase 10 | Pending |
+| NAV-01 | Phase 11 | Pending |
+| NAV-02 | Phase 11 | Pending |
+| NAV-03 | Phase 11 | Pending |
+| NAV-04 | Phase 11 | Pending |
+| NAV-05 | Phase 11 | Pending |
+| SCRN-01 | Phase 12 | Pending |
+| SCRN-02 | Phase 12 | Pending |
+| SCRN-03 | Phase 12 | Pending |
+| SCRN-04 | Phase 12 | Pending |
+| SCRN-05 | Phase 12 | Pending |
+| SCRN-06 | Phase 12 | Pending |
+| OVERLAY-V3-01 | Phase 13 | Pending |
+| OVERLAY-V3-02 | Phase 13 | Pending |
+| OVERLAY-V3-03 | Phase 13 | Pending |
+| OVERLAY-V3-04 | Phase 13 | Pending |
+| OVERLAY-V3-05 | Phase 13 | Pending |
+| ILLUS-01 | Phase 14 | Pending |
+| ILLUS-02 | Phase 14 | Pending |
+| ILLUS-03 | Phase 14 | Pending |
+| ILLUS-04 | Phase 14 | Pending |
+| ILLUS-05 | Phase 14 | Pending |
+| ILLUS-06 | Phase 14 | Pending |
 
 **Coverage:**
-- v1 requirements: 39 total
-- Mapped to phases: 39
-- Unmapped: 0
-
-### v2 Requirements
-
-| Requirement | Phase | Status |
-|-------------|-------|--------|
-| DET-01 | Phase 5 | Complete |
-| DET-02 | Phase 5 | Complete |
-| DET-03 | Phase 5 | Complete |
-| DET-04 | Phase 5 | Complete |
-| DET-05 | Phase 5 | Complete |
-| CAL-01 | Phase 6 | Complete |
-| CAL-02 | Phase 6 | Complete |
-| CAL-03 | Phase 6 | Complete |
-| ALERT-01 | Phase 7 | Complete |
-| ALERT-02 | Phase 7 | Complete |
-| ALERT-03 | Phase 7 | Complete |
-| ALERT-04 | Phase 7 | Complete |
-| ANAL-01 | Phase 8 | Pending |
-| ANAL-02 | Phase 8 | Pending |
-| ANAL-03 | Phase 8 | Pending |
-| OVERLAY-P01 | Phase 6 | Complete |
-| INT-01 | Phase 5 | Complete |
-| INT-02 | Phase 6 | Complete |
-| INT-03 | Phase 8 | Pending |
-
-**Coverage:**
-- v2 requirements: 19 total
-- Mapped to phases: 19
-- Unmapped: 0
+- v3.0 requirements: 35 total
+- Mapped to phases: 35
+- Unmapped: 0 ✓
 
 ---
-*Requirements defined: 2026-03-29*
-*v2 requirements added: 2026-04-03*
-*v2 roadmap created: 2026-04-03*
-*Last updated: 2026-04-03 after v2.0 roadmap creation*
+*Requirements defined: 2026-04-04*
+*Last updated: 2026-04-04 after v3.0 milestone requirements definition*
