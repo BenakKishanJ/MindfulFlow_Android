@@ -29,6 +29,7 @@ import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.example.mindfulflow.AlertType
 import com.example.mindfulflow.InterventionManager
+import com.example.mindfulflow.MainActivity
 import com.example.mindfulflow.repository.AppCategoryRepository
 import com.example.mindfulflow.ui.components.MindfulBubble
 import com.google.firebase.firestore.FirebaseFirestore

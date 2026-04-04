@@ -159,7 +159,7 @@ fun MindfulFlowApp(highlightedExerciseId: String? = null) {
                 composable(Screen.Chatbot.route) { ChatbotScreen() }
                 composable(Screen.Insights.route) { InsightsScreen() }
                 composable(Screen.Exercises.route) { 
-                    ExercisesScreen(highlightedExerciseId = openExerciseId) 
+                    ExercisesScreen(highlightedExerciseId = highlightedExerciseId) 
                 }
 
                 // We pass the authViewModel to the ProfileScreen so the user can log out

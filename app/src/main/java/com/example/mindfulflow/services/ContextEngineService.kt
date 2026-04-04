@@ -21,6 +21,7 @@ import androidx.lifecycle.lifecycleScope
 import com.example.mindfulflow.AlertType
 import com.example.mindfulflow.AppCategory
 import com.example.mindfulflow.InterventionManager
+import com.example.mindfulflow.MainActivity
 import com.example.mindfulflow.OcularHealthStatus
 import com.example.mindfulflow.PostureStatus
 import com.example.mindfulflow.R
