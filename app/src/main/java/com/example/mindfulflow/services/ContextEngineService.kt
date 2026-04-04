@@ -71,6 +71,12 @@ class ContextEngineService : LifecycleService() {
     private var lastNudgeDate = ""
     private var lastThresholdAlertTime = 0L
 
+    // Posture alert state
+    private var lastPostureAlertTime = 0L
+    private var postureAlertThresholdMinutes = 10
+    private var postureQuietHoursStart = 22
+    private var postureQuietHoursEnd = 7
+
     override fun onCreate() {
         super.onCreate()
         usageStatsManager = getSystemService(Context.USAGE_STATS_SERVICE) as android.app.usage.UsageStatsManager
@@ -108,9 +114,21 @@ class ContextEngineService : LifecycleService() {
             nudgeCap = appCategoryRepo.getNudgeCap().first()
             Log.d("ContextEngine", "Thresholds loaded: $thresholdMinutes, Quiet: $quietHoursStart-$quietHoursEnd, Cap: $nudgeCap")
         }
+
+        // Load posture alert configuration
+        lifecycleScope.launch {
+            postureAlertThresholdMinutes = appCategoryRepo.getPostureAlertThresholdMinutes().first()
+            val (start, end) = appCategoryRepo.getPostureQuietHours().first()
+            postureQuietHoursStart = start
+            postureQuietHoursEnd = end
+            Log.d("ContextEngine", "Posture alert threshold: ${postureAlertThresholdMinutes}min, Quiet: $postureQuietHoursStart-$postureQuietHoursEnd")
+        }
         
         // Create threshold alert notification channel
         createThresholdAlertChannel()
+
+        // Create posture alert notification channel
+        createPostureAlertChannel()
 
         startForeground(1, createNotification())
     }
@@ -189,7 +207,10 @@ class ContextEngineService : LifecycleService() {
                     // 5. Check threshold alerts
                     checkThresholdAlerts()
 
-                    // 6. Trigger Blink Analysis Logic
+                    // 6. Check posture alerts
+                    checkPostureAlerts()
+
+                    // 7. Trigger Blink Analysis Logic
                     val now = System.currentTimeMillis()
                     val interval = if (category == AppCategory.DISTRACTION) distractionCheckInterval else normalCheckInterval
                     
@@ -276,6 +297,67 @@ class ContextEngineService : LifecycleService() {
         notificationManager.createNotificationChannel(channel)
     }
 
+    // --- Posture Alert Logic ---
+
+    private fun checkPostureAlerts() {
+        if (!isPostureEnabled) return
+
+        val now = System.currentTimeMillis()
+        val thresholdMs = postureAlertThresholdMinutes * 60_000L
+
+        // Check if sustained poor posture exceeds threshold
+        if (postureFusionEngine.consecutivePoorPostureDurationMs < thresholdMs) return
+
+        // Respect quiet hours
+        if (isInPostureQuietHours()) return
+
+        // Enforce cooldown: 10 minutes between posture alerts
+        if (now - lastPostureAlertTime < 10 * 60 * 1000L) return
+
+        // Trigger haptic alert for overlay
+        InterventionManager.triggerAlert(AlertType.POSTURE_ALERT)
+
+        // Send notification
+        sendPostureAlertNotification()
+
+        lastPostureAlertTime = now
+        Log.d("ContextEngine", "Posture alert sent. Sustained poor posture: ${postureFusionEngine.consecutivePoorPostureDurationMs / 60_000}min")
+    }
+
+    private fun isInPostureQuietHours(): Boolean {
+        val currentHour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+        return if (postureQuietHoursStart > postureQuietHoursEnd) {
+            // Spans midnight (e.g., 22:00 - 07:00)
+            currentHour >= postureQuietHoursStart || currentHour < postureQuietHoursEnd
+        } else {
+            // Same day (e.g., 13:00 - 15:00)
+            currentHour in postureQuietHoursStart..postureQuietHoursEnd
+        }
+    }
+
+    private fun sendPostureAlertNotification() {
+        val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+
+        val notification = NotificationCompat.Builder(this, "posture_alerts")
+            .setContentTitle("Posture Check")
+            .setContentText("You've been slouching for ${postureAlertThresholdMinutes} minutes. Try a quick stretch!")
+            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setAutoCancel(true)
+            .build()
+
+        notificationManager.notify(System.currentTimeMillis().toInt() % 10000 + 1000, notification)
+        Log.d("ContextEngine", "Posture alert notification sent")
+    }
+
+    private fun createPostureAlertChannel() {
+        val channelId = "posture_alerts"
+        val channel = NotificationChannel(channelId, "Posture Alerts", NotificationManager.IMPORTANCE_DEFAULT)
+        channel.description = "Notifications when sustained poor posture is detected"
+        val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        notificationManager.createNotificationChannel(channel)
+    }
+
     /**
      * Combined blink + posture analysis using MergedCameraAnalyzer.
      *
@@ -321,7 +403,6 @@ class ContextEngineService : LifecycleService() {
                         var blinkCount = 0
 
                         // 2. Posture tracking state
-                        val postureReadings = mutableListOf<Float>()
                         // Re-read posture enabled state at each sampling interval (not cached from onCreate)
                         val currentPostureEnabled = appCategoryRepo.isPostureEnabled().first()
 
@@ -342,12 +423,7 @@ class ContextEngineService : LifecycleService() {
                             onPostureReading = { eulerX, eulerY, eulerZ, ipd, timestamp ->
                                 if (currentPostureEnabled) {
                                     postureFusionEngine.onCameraReading(eulerX, eulerY, eulerZ, ipd, timestamp)
-
-                                    // Track the fused angle for averaging
-                                    val currentReading = postureFusionEngine.fusedPosture.value
-                                    if (currentReading.source != "unknown") {
-                                        postureReadings.add(currentReading.fusedAngleX)
-                                    }
+                                    Log.d("ContextEngine", "Posture callback: eulerX=$eulerX, ipd=$ipd")
                                 }
                             }
                         )
@@ -381,18 +457,16 @@ class ContextEngineService : LifecycleService() {
                         InterventionManager.updateOcularStatus(ocularStatus, bpm)
 
                         // --- Process posture results ---
-                        if (currentPostureEnabled && postureReadings.isNotEmpty()) {
-                            val avgAngle = postureReadings.sum() / postureReadings.size
-                            val postureStatus = when {
-                                kotlin.math.abs(avgAngle) < 15f -> PostureStatus.GOOD
-                                kotlin.math.abs(avgAngle) < 30f -> PostureStatus.FAIR
-                                else -> PostureStatus.POOR
+                        if (currentPostureEnabled) {
+                            val finalReading = postureFusionEngine.fusedPosture.value
+                            Log.d("ContextEngine", "Posture final reading: fused=${finalReading.fusedAngleX}, source=${finalReading.source}, confidence=${finalReading.confidence}")
+                            if (finalReading.source != "unknown") {
+                                InterventionManager.updatePostureStatus(finalReading.status, finalReading.fusedAngleX)
+                                Log.d("ContextEngine", "Posture analysis complete. Status: ${finalReading.status}, Angle: ${finalReading.fusedAngleX}")
+                            } else {
+                                InterventionManager.updatePostureStatus(PostureStatus.UNKNOWN, 0f)
+                                Log.d("ContextEngine", "Posture analysis complete. No valid readings collected")
                             }
-                            InterventionManager.updatePostureStatus(postureStatus, avgAngle)
-                            Log.d("ContextEngine", "Posture analysis complete. Avg angle: $avgAngle, Status: $postureStatus (${postureReadings.size} readings)")
-                        } else if (currentPostureEnabled) {
-                            InterventionManager.updatePostureStatus(PostureStatus.UNKNOWN, 0f)
-                            Log.d("ContextEngine", "Posture analysis complete. No valid readings collected")
                         }
 
                         // Log next sample time based on current category
@@ -404,17 +478,13 @@ class ContextEngineService : LifecycleService() {
                     } catch (e: Exception) {
                         Log.e("ContextEngine", "Camera binding failed", e)
                         InterventionManager.updateOcularStatus(OcularHealthStatus.UNKNOWN, 0)
-                        if (isPostureEnabled) {
-                            InterventionManager.updatePostureStatus(PostureStatus.UNKNOWN, 0f)
-                        }
+                        InterventionManager.updatePostureStatus(PostureStatus.UNKNOWN, 0f)
                     }
                 }
             } catch (e: Exception) {
                 Log.e("ContextEngine", "Camera provider initialization failed", e)
                 InterventionManager.updateOcularStatus(OcularHealthStatus.UNKNOWN, 0)
-                if (isPostureEnabled) {
-                    InterventionManager.updatePostureStatus(PostureStatus.UNKNOWN, 0f)
-                }
+                InterventionManager.updatePostureStatus(PostureStatus.UNKNOWN, 0f)
             }
         }
     }
