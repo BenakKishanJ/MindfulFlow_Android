@@ -40,6 +40,7 @@ fun MindfulBubble(
     onClose: () -> Unit,
     onDrag: (Float, Float) -> Unit,
     onSnooze: () -> Unit = {},
+    onOpenExercises: () -> Unit = {},
     isSnoozed: Boolean = false,
     isAlerting: Boolean = false,
     modifier: Modifier = Modifier
@@ -199,6 +200,24 @@ fun MindfulBubble(
                 ) {
                     Text("Posture:", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     PostureStatusIndicator(status = state.postureStatus)
+                }
+
+                // Posture exercise suggestion (only when posture is POOR)
+                if (state.postureStatus == PostureStatus.POOR) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Button(
+                        onClick = {
+                            onOpenExercises()
+                            isExpanded = false
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFA726))
+                    ) {
+                        Icon(Icons.Default.Favorite, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Try a posture exercise")
+                    }
                 }
 
                 Spacer(modifier = Modifier.height(16.dp))

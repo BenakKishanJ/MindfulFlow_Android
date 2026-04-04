@@ -131,6 +131,12 @@ class OverlayService : Service(), ViewModelStoreOwner, SavedStateRegistryOwner {
                         }
                     },
                     onSnooze = { snoozeOverlay(30) },
+                    onOpenExercises = {
+                        val intent = Intent(this@OverlayService, MainActivity::class.java).apply {
+                            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                        }
+                        startActivity(intent)
+                    },
                     isSnoozed = isSnoozed,
                     isAlerting = isAlerting
                 )
