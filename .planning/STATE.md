@@ -1,15 +1,15 @@
 ---
 gsd_state_version: 1.0
-milestone: v2.0
-milestone_name: milestone
-status: verifying
-last_updated: "2026-04-04T07:34:36.468Z"
+milestone: v3.0
+milestone_name: Neo-Minimalist UI Redesign
+status: defining_requirements
+last_updated: "2026-04-04T08:00:00.000Z"
 last_activity: 2026-04-04
 progress:
-  total_phases: 8
-  completed_phases: 7
-  total_plans: 22
-  completed_plans: 22
+  total_phases: 0
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 0
 ---
 
 # State: MindfulFlow
@@ -19,14 +19,14 @@ progress:
 - **Core Value:** Help users build healthier phone habits through awareness, timely interventions, and personalized AI guidance.
 - **Stack:** Kotlin + Jetpack Compose + Firebase + CameraX + ML Kit (Face Mesh + Face Detection) + IMU Sensors + Gemini 2.5 Flash
 - **Architecture:** MVVM, single-activity, manual DI, StateFlow
-- **Milestone:** v2.0 Posture Monitoring — sensor fusion–based posture detection
+- **Milestone:** v3.0 Neo-Minimalist UI Redesign — complete visual and structural overhaul
 
 ## Current Position
 
-Phase: 8
-Plan: Not started
-Status: Phase complete — ready for verification
-Last activity: 2026-04-04
+Phase: Not started (defining requirements)
+Plan: —
+Status: Defining requirements
+Last activity: 2026-04-04 — Milestone v3.0 started
 
 ## Accumulated Context
 
@@ -82,16 +82,23 @@ Last activity: 2026-04-04
 - AI-03: Local heuristic fallback when Gemini unavailable (Phase 3)
 - AI-05: Rate-limited recommendations (Phase 3)
 
+### v2.0 Pending Items
+
+- ANAL-01: Daily posture score (0-100) (Phase 8)
+- ANAL-02: Posture trend chart (Phase 8)
+- ANAL-03: AI posture insights (Phase 8)
+- INT-03: Posture section on Insights page (Phase 8)
+
 ### v2.0 Roadmap Summary
 
 | Phase | Name | Requirements | Status |
 |-------|------|-------------|--------|
-| 5 | Detection Engine | DET-01–05, INT-01 (6) | Not started |
-| 6 | Calibration & UX | CAL-01–03, OVERLAY-P01, INT-02 (5) | Not started |
-| 7 | Alerts & Interventions | ALERT-01–04 (4) | Not started |
+| 5 | Detection Engine | DET-01–05, INT-01 (6) | Complete |
+| 6 | Calibration & UX | CAL-01–03, OVERLAY-P01, INT-02 (5) | Complete |
+| 7 | Alerts & Interventions | ALERT-01–04 (4) | Complete |
 | 8 | Analytics & Insights | ANAL-01–03, INT-03 (4) | Not started |
 
 ---
 
-*State updated for v2.0 Posture Monitoring — Roadmap defined.*
-*Last updated: 2026-04-03*
+*State reset for v3.0 Neo-Minimalist UI Redesign — Defining requirements.*
+*Last updated: 2026-04-04*

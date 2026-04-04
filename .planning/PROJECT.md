@@ -40,6 +40,55 @@ Help users build healthier phone habits through awareness, timely interventions,
 - [x] Historical trend analytics: daily/weekly/monthly charts for screen time, blink rate, app usage — **Phase 2 complete**
 - [x] Lightweight reward feedback for corrective measures (visual encouragement, not heavy gamification) — **Phase 4 complete**
 
+## Current Milestone: v3.0 Neo-Minimalist UI Redesign
+
+**Goal:** Complete visual and structural overhaul — new solid-saturation color system, bento grid layouts, restructured navigation with dedicated feature pages, floating AI chatbot, and redesigned bubble overlay.
+
+**Design system:**
+- **Background**: Deep Chocolate Plum (#554348)
+- **Inactive cards**: Muted Teal (#a5b452)
+- **Active cards**: Lavender Veil (#e5e1ee)
+- **Focus/Action**: Dodger Blue (#90bede)
+- **Peak interaction**: Lime Cream (#c8d96f) — CTA, success, live indicator
+- **Layout**: Bento Grid with 24dp rounded corners
+- **Visuals**: Hand-drawn linear illustrations with charcoal-grain textures
+- **Rules**: Zero gradients, zero translucency, high contrast typography
+- **Feeling**: Professional, energetic, empathetic
+
+**Navigation restructure (5 tabs + FAB):**
+1. **Home** — User greeting, illustration, quick links, key stats overview
+2. **Screen Time** — Dedicated page: stats, charts, settings, recommended exercises
+3. **Eye Health** — Dedicated page: blink rate stats, charts, settings, recommended exercises
+4. **Posture** — Dedicated page: posture score, charts, settings, recommended exercises
+5. **Profile** — User management + system-wide settings only
+
+**AI Chatbot**: Floating action button (bottom-right, solid Lime Cream) accessible from all pages
+
+**All screens**: Scrollable (`verticalScroll`) when content exceeds viewport
+
+**Bubble overlay redesign:**
+- Updated to new color palette (no more old green/neutral)
+- Proper categorization and layout of indicators (screen time, eye health, posture)
+- Clean expand/collapse sections with clear visual hierarchy
+
+**Illustrations**: Hand-drawn style for onboarding screens, auth screens, empty states, and encouragement moments
+
+**Target features:**
+- New Material 3 theme with custom color scheme (Chocolate Plum base)
+- Bento grid layout components for all screens
+- Restructured navigation: 5-tab bottom bar + floating chatbot FAB
+- Redesigned Home screen with greeting, illustration, quick links, stats overview
+- Dedicated Screen Time page (stats, charts, settings, exercise recommendations)
+- Dedicated Eye Health page (blink rate stats, charts, settings, exercise recommendations)
+- Dedicated Posture page (posture score, charts, settings, exercise recommendations)
+- Redesigned Profile page (user management + system-wide settings only)
+- Redesigned onboarding flow with illustrations
+- Redesigned auth screens with illustrations
+- Redesigned bubble overlay with categorized indicators and new palette
+- All screens made scrollable for content overflow
+- Vico charts restyled to new color palette
+- Illustration assets for onboarding, auth, empty states
+
 ## Current Milestone: v2.0 Posture Monitoring
 
 **Goal:** Add sensor fusion–based posture detection that distinguishes slouching from phone tilt, alerting users to bad posture and tracking posture health over time.
@@ -84,9 +133,9 @@ Help users build healthier phone habits through awareness, timely interventions,
 ## Constraints
 
 - **Tech stack**: Kotlin + Jetpack Compose + Firebase — established, no framework changes
-- **Scope**: Focused v2.0 — posture monitoring added to existing feature set
+- **Scope**: Focused v3.0 — complete UI/UX redesign, all existing features preserved
 - **Priority**: Detection engine first, then UX, then analytics, then interventions
-- **Visual**: Clean & minimal — Headspace/Apple Health inspired, not playful/gamified
+- **Visual**: Neo-Minimalist Solid-Saturation — Chocolate Plum base, bento grids, hand-drawn illustrations, zero gradients/translucency
 - **Battery**: Interval-based sampling only — continuous camera monitoring prohibited
 - **Privacy**: Posture data stays local by default, cloud sync opt-in
 
@@ -121,4 +170,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-04-03 after v2.0 milestone start*
+*Last updated: 2026-04-04 after v3.0 milestone start*
