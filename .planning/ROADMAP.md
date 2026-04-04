@@ -400,7 +400,12 @@ Phase 5 (Detection Engine) → Phase 6 (Calibration & UX) → Phase 7 (Alerts & 
   5. Quick link cards show an icon + label and navigate to the correct destination when tapped
   6. A subtle charcoal-grain texture is visible across the app surface at ~8% alpha — adds warmth without visual noise
 
-**Plans**: TBD
+**Plans**: 3 plans
+
+Plans:
+- [ ] 10-01-PLAN.md — BentoGrid + BentoCard: 2-column scrollable grid layout + themed card container (24dp corners, active/inactive states)
+- [ ] 10-02-PLAN.md — StatCard + EmptyStateCard + QuickLinkCard: metric display, empty state guidance, navigation shortcuts
+- [ ] 10-03-PLAN.md — ChartComponents + GrainTexture: Vico chart wrappers with new palette + charcoal-grain texture overlay
 
 **UI hint**: yes
 
