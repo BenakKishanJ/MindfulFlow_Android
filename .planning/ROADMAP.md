@@ -474,7 +474,11 @@ Plans:
   4. User feels haptic feedback when expanding or collapsing the bubble
   5. Existing functionality works unchanged — user can snooze the overlay, it auto-minimizes during fullscreen apps, drag-to-reposition works, and real-time intervention state updates correctly
 
-**Plans**: TBD
+**Plans**: 2 plans
+
+Plans:
+- [ ] 13-01-PLAN.md — Collapsed bubble rewrite (Cerulean bg, 12-image Greek philosopher mascot, no status dots) + expanded card rewrite (3 categorized sections with colored headers, smooth animation)
+- [ ] 13-02-PLAN.md — Haptic feedback on expand/collapse (VibrationEffect.createOneShot 50ms) wired via callback from MindfulBubble to OverlayService
 
 ---
 
