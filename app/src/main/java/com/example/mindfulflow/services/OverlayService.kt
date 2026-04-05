@@ -138,6 +138,7 @@ class OverlayService : Service(), ViewModelStoreOwner, SavedStateRegistryOwner {
                         }
                         startActivity(intent)
                     },
+                    onExpandCollapse = { triggerExpandCollapseHaptic() },
                     isSnoozed = isSnoozed,
                     isAlerting = isAlerting
                 )
@@ -265,6 +266,12 @@ class OverlayService : Service(), ViewModelStoreOwner, SavedStateRegistryOwner {
             }
             AlertType.NONE -> { /* no vibration */ }
         }
+    }
+
+    private fun triggerExpandCollapseHaptic() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        val vibrator = getSystemService(VIBRATOR_SERVICE) as Vibrator
+        vibrator.vibrate(VibrationEffect.createOneShot(50, VibrationEffect.DEFAULT_AMPLITUDE))
     }
 
     private fun startAlertListener() {
