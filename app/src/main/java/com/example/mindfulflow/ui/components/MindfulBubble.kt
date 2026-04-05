@@ -142,7 +142,7 @@ fun MindfulBubble(
             Column(
                 modifier = Modifier
                     .width(260.dp)
-                    .background(Black, RoundedCornerShape(24.dp))
+                    .background(Canvas, RoundedCornerShape(24.dp))
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
@@ -150,7 +150,8 @@ fun MindfulBubble(
                 SectionCard(
                     headerText = "Screen Time",
                     headerColor = TeaGreen,
-                    headerIcon = Icons.Default.AccessTime
+                    headerIcon = Icons.Default.AccessTime,
+                    contentColor = Black
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -161,7 +162,7 @@ fun MindfulBubble(
                             fontFamily = JetBrainsMono,
                             fontWeight = FontWeight.Bold,
                             fontSize = 16.sp,
-                            color = Color.White
+                            color = Black
                         )
                         Text(
                             text = state.currentCategory.name,
@@ -180,7 +181,8 @@ fun MindfulBubble(
                 SectionCard(
                     headerText = "Eye Health",
                     headerColor = FrozenWater,
-                    headerIcon = Icons.Default.Visibility
+                    headerIcon = Icons.Default.Visibility,
+                    contentColor = Black
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -191,7 +193,7 @@ fun MindfulBubble(
                             fontFamily = JetBrainsMono,
                             fontWeight = FontWeight.Bold,
                             fontSize = 16.sp,
-                            color = Color.White
+                            color = Black
                         )
                         Text(
                             text = statusText,
@@ -206,7 +208,8 @@ fun MindfulBubble(
                 SectionCard(
                     headerText = "Posture",
                     headerColor = WillowGreen,
-                    headerIcon = Icons.Default.Accessibility
+                    headerIcon = Icons.Default.Accessibility,
+                    contentColor = Black
                 ) {
                     PostureStatusIndicator(status = state.postureStatus)
 
@@ -223,7 +226,7 @@ fun MindfulBubble(
                         ) {
                             Icon(Icons.Default.Favorite, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Try a posture exercise", fontSize = 13.sp)
+                            Text("Try a posture exercise", fontSize = 13.sp, color = Black)
                         }
                     }
                 }
@@ -242,7 +245,7 @@ fun MindfulBubble(
                 ) {
                     Icon(Icons.Default.Pause, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("Snooze 30 min", fontWeight = FontWeight.SemiBold)
+                    Text("Snooze 30 min", fontWeight = FontWeight.SemiBold, color = FrozenWater)
                 }
 
                 Button(
@@ -251,7 +254,7 @@ fun MindfulBubble(
                     shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = WillowGreen)
                 ) {
-                    Text("Start 20-20-20 Break", fontWeight = FontWeight.SemiBold)
+                    Text("Start 20-20-20 Break", fontWeight = FontWeight.SemiBold, color = Black)
                 }
 
                 Row(
@@ -262,7 +265,7 @@ fun MindfulBubble(
                         isExpanded = false
                         onExpandCollapse()
                     }) {
-                        Icon(Icons.Default.Close, "Close", tint = Color.White.copy(alpha = 0.5f))
+                        Icon(Icons.Default.Close, "Close", tint = Black.copy(alpha = 0.4f))
                     }
                 }
             }
@@ -331,12 +334,13 @@ private fun SectionCard(
     headerText: String,
     headerColor: Color,
     headerIcon: androidx.compose.ui.graphics.vector.ImageVector,
+    contentColor: Color = Black,
     content: @Composable ColumnScope.() -> Unit
 ) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(headerColor.copy(alpha = 0.15f), RoundedCornerShape(16.dp))
+            .background(headerColor.copy(alpha = 0.3f), RoundedCornerShape(16.dp))
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -348,13 +352,13 @@ private fun SectionCard(
                 imageVector = headerIcon,
                 contentDescription = null,
                 modifier = Modifier.size(16.dp),
-                tint = headerColor
+                tint = Black
             )
             Text(
                 text = headerText,
                 fontWeight = FontWeight.Bold,
                 fontSize = 13.sp,
-                color = headerColor
+                color = Black
             )
         }
         Column(content = content)
