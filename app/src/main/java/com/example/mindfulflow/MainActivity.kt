@@ -192,7 +192,7 @@ fun MindfulFlowApp(highlightedExerciseId: String? = null) {
                 modifier = Modifier.padding(innerPadding)
             ) {
                 composable(Screen.Home.route) { HomeScreen(navController = navController) }
-                composable(Screen.ScreenTime.route) { ScreenTimeScreen(navController = navController) }
+                composable(Screen.ScreenTime.route) { ScreenTimeScreen() }
                 composable(Screen.EyeHealth.route) { EyeHealthScreen() }
                 composable(Screen.Posture.route) { PostureScreen() }
                 composable(Screen.Profile.route) {
