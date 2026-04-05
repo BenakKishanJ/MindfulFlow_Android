@@ -29,6 +29,7 @@ private val LightColorScheme = lightColorScheme(
     onSurface = Black,
     surfaceVariant = TeaGreen,
     onSurfaceVariant = Black,
+    surfaceTint = Color.Unspecified,
     error = DistractionRed,
     onError = Color.White,
     errorContainer = DistractionRed.copy(0.15f),

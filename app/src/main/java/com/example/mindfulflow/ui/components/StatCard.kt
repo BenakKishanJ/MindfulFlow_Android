@@ -21,6 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.mindfulflow.ui.theme.JetBrainsMono
 import com.example.mindfulflow.ui.theme.MindfulFlowTheme
 
 /**
@@ -56,8 +57,9 @@ fun StatCard(
     BentoCard(isActive = isActive, modifier = modifier) {
         Text(
             text = value,
-            style = MaterialTheme.typography.headlineMedium,
+            fontFamily = JetBrainsMono,
             fontWeight = FontWeight.ExtraBold,
+            fontSize = 28.sp,
             color = MaterialTheme.colorScheme.onSurface
         )
         Text(
