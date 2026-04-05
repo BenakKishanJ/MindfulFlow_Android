@@ -1,8 +1,13 @@
 package com.example.mindfulflow.ui.components
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -16,6 +21,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
@@ -31,7 +37,6 @@ import com.example.mindfulflow.InterventionManager
 import com.example.mindfulflow.OcularHealthStatus
 import com.example.mindfulflow.PostureStatus
 import com.example.mindfulflow.R
-import com.example.mindfulflow.ui.components.PostureStatusIndicator
 import com.example.mindfulflow.ui.theme.*
 import kotlinx.coroutines.delay
 
@@ -41,6 +46,7 @@ fun MindfulBubble(
     onDrag: (Float, Float) -> Unit,
     onSnooze: () -> Unit = {},
     onOpenExercises: () -> Unit = {},
+    onExpandCollapse: () -> Unit = {},
     isSnoozed: Boolean = false,
     isAlerting: Boolean = false,
     modifier: Modifier = Modifier
@@ -49,27 +55,18 @@ fun MindfulBubble(
     var isExpanded by remember { mutableStateOf(false) }
     val context = LocalContext.current
 
-    // Haptic is handled by OverlayService's alert listener.
-    // This LaunchedEffect manages visual-only alert state timing.
+    // Visual alert state timing
     LaunchedEffect(isAlerting) {
         if (isAlerting) {
-            // Brief pause then reset visual animation
             delay(500)
         }
     }
 
-    // Dynamic Color based on App Category
-    val color = when (state.currentCategory) {
-        AppCategory.DISTRACTION -> DistractionRed.copy(alpha = 0.15f)
-        AppCategory.PRODUCTIVITY -> Cerulean.copy(alpha = 0.15f)
-        else -> WillowGreen.copy(alpha = 0.15f)
-    }
-
-    // Alert color animation (pulse when threshold exceeded)
-    val alertColor by animateColorAsState(
-        targetValue = if (isAlerting) DistractionRed.copy(alpha = 0.4f) else color,
+    // Alert pulse animation — uses Cerulean base with DistractionRed pulse
+    val alertBgColor by animateColorAsState(
+        targetValue = if (isAlerting) DistractionRed else Cerulean,
         animationSpec = tween(300),
-        label = "alertColor"
+        label = "alertBgColor"
     )
 
     // Scale animation for pulse effect
@@ -79,39 +76,42 @@ fun MindfulBubble(
         label = "pulseScale"
     )
 
-    // Eye health indicator color
-    val eyeHealthColor = when (state.ocularStatus) {
-        OcularHealthStatus.HEALTHY -> WillowGreen
-        OcularHealthStatus.TRACKING -> Cerulean
-        OcularHealthStatus.STRAINED -> DistractionRed
-        else -> Color.Gray
+    // Expand/collapse animation
+    val expandScale by animateFloatAsState(
+        targetValue = if (isExpanded) 1f else 0.8f,
+        animationSpec = tween(300),
+        label = "expandScale"
+    )
+    val expandAlpha by animateFloatAsState(
+        targetValue = if (isExpanded) 1f else 0f,
+        animationSpec = tween(300),
+        label = "expandAlpha"
+    )
+
+    // Select Greek Philosopher Mascot Image (12 images: 3 categories × 4 states)
+    val categoryPrefix = when (state.currentCategory) {
+        AppCategory.PRODUCTIVITY -> "productive"
+        AppCategory.DISTRACTION -> "distraction"
+        else -> "utility"
     }
 
-    // Posture status indicator color
-    val postureStatusColor = when (state.postureStatus) {
-        PostureStatus.GOOD -> WillowGreen
-        PostureStatus.FAIR -> PostureFairWarning
-        PostureStatus.POOR -> DistractionRed
-        PostureStatus.UNKNOWN -> Color.Gray
+    val isEyeStrained = state.ocularStatus == OcularHealthStatus.STRAINED
+    val isPosturePoor = state.postureStatus == PostureStatus.POOR
+
+    val stateSuffix = when {
+        isEyeStrained && isPosturePoor -> "doublestrained"
+        isEyeStrained -> "eye"
+        isPosturePoor -> "posture"
+        else -> "healthy"
     }
 
-    // Select Mascot Image based on Category and Ocular Status
-    val mascotRes = when (state.currentCategory) {
-        AppCategory.PRODUCTIVITY -> {
-            if (state.ocularStatus == OcularHealthStatus.STRAINED) R.drawable.cat_prod_strained
-            else R.drawable.cat_prod_healthy
-        }
-        AppCategory.DISTRACTION -> {
-            if (state.ocularStatus == OcularHealthStatus.STRAINED) R.drawable.cat_dist_strained
-            else R.drawable.cat_dist_healthy
-        }
-        else -> { // UTILITY
-            if (state.ocularStatus == OcularHealthStatus.STRAINED) R.drawable.cat_util_strained
-            else R.drawable.cat_util_healthy
-        }
-    }
+    val mascotRes = context.resources.getIdentifier(
+        "${categoryPrefix}_$stateSuffix",
+        "drawable",
+        context.packageName
+    ).takeIf { it != 0 } ?: R.drawable.utility_healthy
 
-    // Status Text
+    // Status text for display
     val statusText = when (state.ocularStatus) {
         OcularHealthStatus.HEALTHY -> "Healthy"
         OcularHealthStatus.STRAINED -> "Strained"
@@ -119,197 +119,195 @@ fun MindfulBubble(
         else -> "Unknown"
     }
 
+    val statusColor = when (state.ocularStatus) {
+        OcularHealthStatus.HEALTHY -> WillowGreen
+        OcularHealthStatus.TRACKING -> Cerulean
+        OcularHealthStatus.STRAINED -> DistractionRed
+        else -> Color.Gray
+    }
+
     if (isSnoozed) {
-        // Don't render anything during snooze
         return
     }
 
+    // --- EXPANDED STATE ---
     if (isExpanded) {
-        // Expanded Intervention Hub
-        Card(
+        Box(
             modifier = Modifier
-                .width(260.dp)
-                .padding(16.dp),
-            shape = RoundedCornerShape(16.dp),
-            elevation = CardDefaults.cardElevation(8.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                .padding(16.dp)
+                .scale(expandScale)
+                .alpha(expandAlpha),
+            contentAlignment = Alignment.TopStart
         ) {
             Column(
-                modifier = Modifier.padding(16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+                modifier = Modifier
+                    .width(260.dp)
+                    .background(Black, RoundedCornerShape(24.dp))
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                // Header
-                Text(
-                    text = "Mindful Context",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-
-                // Screen Time Counter
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
+                // Section 1: Screen Time (TeaGreen header)
+                SectionCard(
+                    headerText = "Screen Time",
+                    headerColor = TeaGreen,
+                    headerIcon = Icons.Default.AccessTime
                 ) {
-                    Text("Screen time:", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(
-                        text = "${state.distractionTimeMinutes}m",
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
-                Spacer(modifier = Modifier.height(4.dp))
-
-                // App Category
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text("Category:", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(
-                        text = state.currentCategory.name,
-                        fontWeight = FontWeight.Bold,
-                        color = when (state.currentCategory) {
-                            AppCategory.DISTRACTION -> DistractionRed
-                            AppCategory.PRODUCTIVITY -> Cerulean
-                            else -> WillowGreen
-                        }
-                    )
-                }
-                Spacer(modifier = Modifier.height(4.dp))
-
-                // Blink Rate
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text("Blink Rate:", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(
-                        text = "${state.bpm} BPM ($statusText)",
-                        fontWeight = FontWeight.Bold,
-                        color = eyeHealthColor
-                    )
-                }
-
-                // Posture Status
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("Posture:", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    PostureStatusIndicator(status = state.postureStatus)
-                }
-
-                // Posture exercise suggestion (only when posture is POOR)
-                if (state.postureStatus == PostureStatus.POOR) {
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Button(
-                        onClick = {
-                            onOpenExercises()
-                            isExpanded = false
-                        },
+                    Row(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = PostureFairWarning)
+                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Icon(Icons.Default.Favorite, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("Try a posture exercise")
+                        Text(
+                            text = "${state.distractionTimeMinutes}m",
+                            fontFamily = JetBrainsMono,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 16.sp,
+                            color = Color.White
+                        )
+                        Text(
+                            text = state.currentCategory.name,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 13.sp,
+                            color = when (state.currentCategory) {
+                                AppCategory.DISTRACTION -> DistractionRed
+                                AppCategory.PRODUCTIVITY -> Cerulean
+                                else -> WillowGreen
+                            }
+                        )
                     }
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
+                // Section 2: Eye Health (FrozenWater header)
+                SectionCard(
+                    headerText = "Eye Health",
+                    headerColor = FrozenWater,
+                    headerIcon = Icons.Default.Visibility
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = "${state.bpm} BPM",
+                            fontFamily = JetBrainsMono,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 16.sp,
+                            color = Color.White
+                        )
+                        Text(
+                            text = statusText,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 13.sp,
+                            color = statusColor
+                        )
+                    }
+                }
 
-                // Snooze Button
+                // Section 3: Posture (WillowGreen header)
+                SectionCard(
+                    headerText = "Posture",
+                    headerColor = WillowGreen,
+                    headerIcon = Icons.Default.Accessibility
+                ) {
+                    PostureStatusIndicator(status = state.postureStatus)
+
+                    if (state.postureStatus == PostureStatus.POOR) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Button(
+                            onClick = {
+                                onOpenExercises()
+                                isExpanded = false
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = PostureFairWarning)
+                        ) {
+                            Icon(Icons.Default.Favorite, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("Try a posture exercise", fontSize = 13.sp)
+                        }
+                    }
+                }
+
+                // Action Buttons
+                Spacer(modifier = Modifier.height(4.dp))
+
                 Button(
                     onClick = {
                         onSnooze()
                         isExpanded = false
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = Cerulean)
                 ) {
                     Icon(Icons.Default.Pause, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("Snooze 30 min")
+                    Text("Snooze 30 min", fontWeight = FontWeight.SemiBold)
                 }
 
-                Spacer(modifier = Modifier.height(8.dp))
-
-                // 20-20-20 Break
                 Button(
-                    onClick = { /* Handle 20-20-20 */ },
+                    onClick = { /* 20-20-20 break */ },
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = WillowGreen)
                 ) {
-                    Text("Start 20-20-20 Break")
+                    Text("Start 20-20-20 Break", fontWeight = FontWeight.SemiBold)
                 }
 
-                Spacer(modifier = Modifier.height(8.dp))
-
-                // Close Button
-                IconButton(onClick = { isExpanded = false }) {
-                    Icon(Icons.Default.Close, "Close Hub")
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    IconButton(onClick = {
+                        isExpanded = false
+                        onExpandCollapse()
+                    }) {
+                        Icon(Icons.Default.Close, "Close", tint = Color.White.copy(alpha = 0.5f))
+                    }
                 }
             }
         }
     } else {
-        // Collapsed Bubble — enhanced with screen time + eye health indicator
+        // --- COLLAPSED BUBBLE ---
         Box(
             modifier = modifier
                 .size(60.dp)
                 .scale(pulseScale)
-                .background(alertColor, CircleShape)
+                .background(alertBgColor, CircleShape)
                 .pointerInput(Unit) {
                     detectDragGestures { change, dragAmount ->
                         change.consume()
                         onDrag(dragAmount.x, dragAmount.y)
                     }
                 }
-                .clickable { isExpanded = true },
+                .clickable {
+                    isExpanded = true
+                    onExpandCollapse()
+                },
             contentAlignment = Alignment.Center
         ) {
+            // Greek Philosopher Mascot
             Image(
                 painter = painterResource(id = mascotRes),
-                contentDescription = "Mindful Cat",
+                contentDescription = "Mindful Philosopher",
                 modifier = Modifier.fillMaxSize().clip(CircleShape),
                 contentScale = ContentScale.Crop
             )
 
-            // Screen time counter (small text overlay at bottom of bubble)
+            // Screen time counter (bottom-center)
             Text(
                 text = "${state.distractionTimeMinutes}m",
                 fontSize = 8.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color.Black.copy(alpha = 0.7f),
+                color = Color.White.copy(alpha = 0.85f),
                 modifier = Modifier.align(Alignment.BottomCenter)
             )
 
-            // Eye health status indicator (small dot at top-right)
-            Box(
-                modifier = Modifier
-                    .size(10.dp)
-                    .background(eyeHealthColor, CircleShape)
-                    .align(Alignment.TopEnd)
-            )
-
-            // Posture status indicator (small dot at bottom-right)
-            Box(
-                modifier = Modifier
-                    .size(10.dp)
-                    .background(postureStatusColor, CircleShape)
-                    .align(Alignment.BottomEnd)
-            )
-
-            // Close button (Small overlay on the bubble)
+            // Close button (top-left)
             Box(
                 modifier = Modifier
                     .size(20.dp)
-                    .background(Color.Black.copy(alpha = 0.5f), CircleShape)
+                    .background(Color.Black.copy(alpha = 0.4f), CircleShape)
                     .clickable { onClose() }
                     .align(Alignment.TopStart),
                 contentAlignment = Alignment.Center
@@ -318,9 +316,47 @@ fun MindfulBubble(
                     imageVector = Icons.Default.Close,
                     contentDescription = "Close",
                     tint = Color.White,
-                    modifier = Modifier.size(16.dp)
+                    modifier = Modifier.size(14.dp)
                 )
             }
         }
+    }
+}
+
+/**
+ * A section card for the expanded bubble with a colored header bar.
+ */
+@Composable
+private fun SectionCard(
+    headerText: String,
+    headerColor: Color,
+    headerIcon: androidx.compose.ui.graphics.vector.ImageVector,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(headerColor.copy(alpha = 0.15f), RoundedCornerShape(16.dp))
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Icon(
+                imageVector = headerIcon,
+                contentDescription = null,
+                modifier = Modifier.size(16.dp),
+                tint = headerColor
+            )
+            Text(
+                text = headerText,
+                fontWeight = FontWeight.Bold,
+                fontSize = 13.sp,
+                color = headerColor
+            )
+        }
+        Column(content = content)
     }
 }
