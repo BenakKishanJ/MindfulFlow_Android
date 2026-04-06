@@ -48,7 +48,7 @@ fun BentoBarChart(
     isActive: Boolean = false
 ) {
     if (entries.isEmpty()) {
-        EmptyStateCard(
+        EmptyStateCardBento(
             title = "No chart data",
             message = "Data will appear after a day of tracking."
         )
@@ -125,7 +125,7 @@ fun BentoLineChart(
     isActive: Boolean = false
 ) {
     if (values.isEmpty()) {
-        EmptyStateCard(
+        EmptyStateCardBento(
             title = "No chart data",
             message = "Data will appear after a day of tracking."
         )

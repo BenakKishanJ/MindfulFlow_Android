@@ -23,10 +23,12 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.mindfulflow.PostureStatus
+import com.example.mindfulflow.R
 import com.example.mindfulflow.repository.AppCategoryRepository
 import com.example.mindfulflow.services.ContextEngineService
 import com.example.mindfulflow.ui.components.BentoCard
 import com.example.mindfulflow.ui.components.BentoLineChart
+import com.example.mindfulflow.ui.components.EmptyStateCard
 import com.example.mindfulflow.ui.components.PostureStatusBadge
 import com.example.mindfulflow.ui.theme.JetBrainsMono
 import com.example.mindfulflow.ui.theme.MindfulFlowTheme
@@ -49,6 +51,20 @@ fun PostureScreen(
 ) {
     val context = LocalContext.current
     val isPostureEnabled by profileViewModel.isPostureEnabled.collectAsState(initial = false)
+
+    if (!isPostureEnabled) {
+        EmptyStateCard(
+            illustration = R.drawable.illust_empty_posture,
+            title = "No posture data yet",
+            description = "Enable posture tracking to monitor your sitting habits and get gentle reminders when you slouch.",
+            ctaText = "Enable Tracking",
+            onCtaClick = {
+                profileViewModel.togglePostureTracking(context, true)
+                context.startService(Intent(context, ContextEngineService::class.java))
+            }
+        )
+        return
+    }
 
     // Placeholder data — will be wired to real ViewModel in future phase
     val postureStatus = PostureStatus.GOOD

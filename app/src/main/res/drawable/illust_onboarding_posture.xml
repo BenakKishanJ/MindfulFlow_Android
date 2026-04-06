@@ -1,0 +1,55 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp"
+    android:height="200dp"
+    android:viewportWidth="200"
+    android:viewportHeight="200">
+    <!-- Person head -->
+    <circle
+        android:fillColor="#e5e1ee"
+        android:cx="100"
+        android:cy="55"
+        android:r="25"/>
+    <!-- Person body (upright posture) -->
+    <path
+        android:fillColor="#90bede"
+        android:pathData="M75,90 C75,80 125,80 125,90 L130,160 L70,160Z"/>
+    <!-- Spine line -->
+    <line
+        android:strokeColor="#c8d96f"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:x1="100"
+        android:y1="80"
+        android:x2="100"
+        android:y2="155"/>
+    <!-- Good posture checkmark -->
+    <path
+        android:fillColor="none"
+        android:strokeColor="#c8d96f"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M140,40 L150,50 L170,30"/>
+    <!-- Chair -->
+    <rect
+        android:fillColor="#a5b452"
+        android:x="65"
+        android:y="155"
+        android:width="70"
+        android:height="8"
+        android:rx="2"/>
+    <rect
+        android:fillColor="#a5b452"
+        android:x="65"
+        android:y="100"
+        android:width="8"
+        android:height="55"
+        android:rx="2"/>
+    <!-- Alignment arrows -->
+    <line android:strokeColor="#e5e1ee" android:strokeWidth="2" android:x1="140" android:y1="90" android:x2="160" android:y2="90"/>
+    <line android:strokeColor="#e5e1ee" android:strokeWidth="2" android:x1="160" android:y1="90" android:x2="155" android:y2="85"/>
+    <line android:strokeColor="#e5e1ee" android:strokeWidth="2" android:x1="160" android:y1="90" android:x2="155" android:y2="95"/>
+    <!-- Decorative circles -->
+    <circle android:fillColor="#c8d96f" android:cx="40" android:cy="40" android:r="5"/>
+    <circle android:fillColor="#e5e1ee" android:cx="170" android:cy="140" android:r="4"/>
+</vector>

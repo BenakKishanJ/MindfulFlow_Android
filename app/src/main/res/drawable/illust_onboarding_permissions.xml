@@ -1,0 +1,49 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp"
+    android:height="200dp"
+    android:viewportWidth="200"
+    android:viewportHeight="200">
+    <!-- Shield body -->
+    <path
+        android:fillColor="#e5e1ee"
+        android:strokeColor="#e5e1ee"
+        android:strokeWidth="2"
+        android:pathData="M100,25 L155,50 L155,100 C155,140 130,170 100,185 C70,170 45,140 45,100 L45,50Z"/>
+    <!-- Checkmark inside shield -->
+    <path
+        android:fillColor="none"
+        android:strokeColor="#90bede"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M72,100 L92,120 L130,75"/>
+    <!-- Lock icon top -->
+    <rect
+        android:fillColor="#c8d96f"
+        android:x="85"
+        android:y="55"
+        android:width="30"
+        android:height="22"
+        android:rx="3"/>
+    <path
+        android:fillColor="none"
+        android:strokeColor="#c8d96f"
+        android:strokeWidth="3"
+        android:pathData="M90,55 L90,45 C90,38 110,38 110,45 L110,55"/>
+    <!-- Privacy dots -->
+    <circle
+        android:fillColor="#a5b452"
+        android:cx="35"
+        android:cy="60"
+        android:r="4"/>
+    <circle
+        android:fillColor="#90bede"
+        android:cx="165"
+        android:cy="70"
+        android:r="5"/>
+    <circle
+        android:fillColor="#e5e1ee"
+        android:cx="170"
+        android:cy="140"
+        android:r="3"/>
+</vector>

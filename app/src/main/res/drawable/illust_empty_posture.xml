@@ -1,0 +1,62 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp"
+    android:height="200dp"
+    android:viewportWidth="200"
+    android:viewportHeight="200">
+    <!-- Person sitting (slouched posture) -->
+    <!-- Head -->
+    <circle
+        android:fillColor="#e5e1ee"
+        android:cx="90"
+        android:cy="50"
+        android:r="20"/>
+    <!-- Slouched body -->
+    <path
+        android:fillColor="#90bede"
+        android:pathData="M70,75 C70,65 110,65 110,75 L120,130 L60,130Z"/>
+    <!-- Slouched spine indicator -->
+    <path
+        android:fillColor="none"
+        android:strokeColor="#c8d96f"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:pathData="M90,70 C85,90 95,110 90,125"/>
+    <!-- Warning triangle -->
+    <path
+        android:fillColor="#a5b452"
+        android:pathData="M140,40 L160,75 L120,75Z"/>
+    <!-- Exclamation mark -->
+    <line android:strokeColor="#554348" android:strokeWidth="3" android:strokeLineCap="round" android:x1="140" y1="50" x2="140" y2="62"/>
+    <circle android:fillColor="#554348" android:cx="140" cy="68" r="2"/>
+    <!-- Chair -->
+    <rect
+        android:fillColor="#e5e1ee"
+        android:x="55"
+        android:y="130"
+        android:width="70"
+        android:height="8"
+        android:rx="2"/>
+    <rect
+        android:fillColor="#e5e1ee"
+        android:x="55"
+        android:y="80"
+        android:width="8"
+        android:height="50"
+        android:rx="2"/>
+    <!-- Corrective arrow -->
+    <path
+        android:fillColor="none"
+        android:strokeColor="#c8d96f"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:pathData="M130,90 L130,60 L125,65"/>
+    <path
+        android:fillColor="none"
+        android:strokeColor="#c8d96f"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:pathData="M130,60 L135,65"/>
+    <!-- Decorative circles -->
+    <circle android:fillColor="#90bede" android:cx="35" cy="40" r="5"/>
+    <circle android:fillColor="#e5e1ee" android:cx="165" cy="120" r="4"/>
+</vector>

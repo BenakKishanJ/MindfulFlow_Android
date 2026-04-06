@@ -1,5 +1,6 @@
 package com.example.mindfulflow.ui.screens
 
+import android.content.Intent
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -59,7 +60,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.mindfulflow.R
 import com.example.mindfulflow.services.ContextEngineService
+import com.example.mindfulflow.ui.components.EmptyStateCard
 import com.example.mindfulflow.ui.theme.BricolageGrotesque
 import com.example.mindfulflow.ui.theme.Cerulean
 import com.example.mindfulflow.ui.theme.DistractionRed
@@ -75,6 +78,20 @@ fun EyeHealthScreen(
     val context = LocalContext.current
     var settingsExpanded by remember { mutableStateOf(false) }
     val isTrackingEnabled by profileViewModel.isTrackingEnabled.collectAsState(initial = true)
+
+    if (!isTrackingEnabled) {
+        EmptyStateCard(
+            illustration = R.drawable.illust_empty_eyehealth,
+            title = "No eye health data yet",
+            description = "Enable camera tracking to monitor your blink rate and get personalized eye health insights.",
+            ctaText = "Enable Tracking",
+            onCtaClick = {
+                profileViewModel.toggleTracking(context, true)
+                context.startService(Intent(context, ContextEngineService::class.java))
+            }
+        )
+        return
+    }
 
     LazyColumn(
         modifier = Modifier
