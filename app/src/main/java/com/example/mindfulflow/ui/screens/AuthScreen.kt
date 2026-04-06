@@ -1,6 +1,7 @@
 package com.example.mindfulflow.ui.screens
 
 import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -12,12 +13,16 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.mindfulflow.R
+import com.example.mindfulflow.ui.theme.BricolageGrotesque
 
 @Composable
 fun AuthScreen(
@@ -40,18 +45,40 @@ fun AuthScreen(
             .fillMaxSize()
             .padding(24.dp)
             .verticalScroll(rememberScrollState()),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        Spacer(modifier = Modifier.height(24.dp))
+
+        // Illustration above form (changes based on login/register mode)
+        Crossfade(targetState = isLoginMode, label = "AuthIllustrationCrossfade") { loginMode ->
+            Image(
+                painter = painterResource(
+                    id = if (loginMode) R.drawable.illust_auth_login else R.drawable.illust_auth_register
+                ),
+                contentDescription = null,
+                modifier = Modifier
+                    .fillMaxWidth(0.6f)
+                    .height(160.dp)
+            )
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
         Text(
             text = "MindfulFlow",
+            fontFamily = BricolageGrotesque,
             fontSize = 32.sp,
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.ExtraBold,
             color = MaterialTheme.colorScheme.primary
         )
-        Text("Your Digital Wellness Companion")
+        Text(
+            text = "Your Digital Wellness Companion",
+            fontSize = 14.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
 
-        Spacer(modifier = Modifier.height(48.dp))
+        Spacer(modifier = Modifier.height(32.dp))
 
         // Smoothly animate between the two forms
         Crossfade(targetState = isLoginMode, label = "AuthModeAnimation") { loginMode ->
@@ -61,6 +88,8 @@ fun AuthScreen(
                 RegisterView(viewModel, authState) { isLoginMode = true }
             }
         }
+
+        Spacer(modifier = Modifier.height(24.dp))
     }
 }
 
@@ -94,9 +123,10 @@ fun LoginView(viewModel: AuthViewModel, authState: AuthState, onSwitchToRegister
         } else {
             Button(
                 onClick = { viewModel.login(email, password) },
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.medium
             ) {
-                Text("Log In")
+                Text("Log In", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             }
             Spacer(modifier = Modifier.height(16.dp))
             TextButton(onClick = onSwitchToRegister) {
@@ -218,9 +248,10 @@ fun RegisterView(viewModel: AuthViewModel, authState: AuthState, onSwitchToLogin
                     val year = birthYear.toIntOrNull() ?: 2000
                     viewModel.register(email, password, username, year, selectedGender)
                 },
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.medium
             ) {
-                Text("Create Account")
+                Text("Create Account", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             }
             Spacer(modifier = Modifier.height(16.dp))
             TextButton(onClick = onSwitchToLogin) {
