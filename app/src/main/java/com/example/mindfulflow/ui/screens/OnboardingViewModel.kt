@@ -20,6 +20,7 @@ sealed class OnboardingPage {
     data object Permissions : OnboardingPage()
     data object Thresholds : OnboardingPage()
     data object CategorizationReview : OnboardingPage()
+    data object Posture : OnboardingPage()
     data object Complete : OnboardingPage()
 }
 
@@ -79,7 +80,8 @@ class OnboardingViewModel(application: Application) : AndroidViewModel(applicati
                 OnboardingPage.Welcome -> OnboardingPage.Permissions
                 OnboardingPage.Permissions -> OnboardingPage.Thresholds
                 OnboardingPage.Thresholds -> OnboardingPage.CategorizationReview
-                OnboardingPage.CategorizationReview -> {
+                OnboardingPage.CategorizationReview -> OnboardingPage.Posture
+                OnboardingPage.Posture -> {
                     completeOnboarding()
                     OnboardingPage.Complete
                 }
@@ -96,6 +98,7 @@ class OnboardingViewModel(application: Application) : AndroidViewModel(applicati
             OnboardingPage.Permissions -> OnboardingPage.Welcome
             OnboardingPage.Thresholds -> OnboardingPage.Permissions
             OnboardingPage.CategorizationReview -> OnboardingPage.Thresholds
+            OnboardingPage.Posture -> OnboardingPage.CategorizationReview
             else -> currentState.currentPage
         }
         _state.value = currentState.copy(currentPage = prevPage)

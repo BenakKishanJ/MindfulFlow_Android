@@ -10,6 +10,7 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -18,8 +19,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -30,13 +33,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.mindfulflow.R
 import com.example.mindfulflow.repository.AppCategoryRepository
+import com.example.mindfulflow.ui.components.BentoCard
 import com.example.mindfulflow.ui.theme.*
 
 // --- Installed App Data ---
@@ -54,7 +60,7 @@ fun OnboardingScreen(
     onComplete: () -> Unit = {}
 ) {
     val state by viewModel.state.collectAsState()
-    val pagerState = rememberPagerState(pageCount = { 4 })
+    val pagerState = rememberPagerState(pageCount = { 5 })
     val context = LocalContext.current
 
     // Sync pager state with ViewModel
@@ -64,7 +70,8 @@ fun OnboardingScreen(
             is OnboardingPage.Permissions -> 1
             is OnboardingPage.Thresholds -> 2
             is OnboardingPage.CategorizationReview -> 3
-            is OnboardingPage.Complete -> 3
+            is OnboardingPage.Posture -> 4
+            is OnboardingPage.Complete -> 4
         }
         if (pagerState.currentPage != pageIndex) {
             pagerState.animateScrollToPage(pageIndex)
@@ -85,7 +92,7 @@ fun OnboardingScreen(
     ) {
         HorizontalPager(
             state = pagerState,
-            userScrollEnabled = false // Force button navigation
+            userScrollEnabled = false
         ) { page ->
             when (page) {
                 0 -> WelcomePage(
@@ -115,6 +122,10 @@ fun OnboardingScreen(
                         viewModel.updateAppCategory(packageName, newCategory)
                     }
                 )
+                4 -> PostureOnboardingPage(
+                    onNext = { viewModel.nextPage() },
+                    onPrevious = { viewModel.previousPage() }
+                )
             }
         }
 
@@ -122,7 +133,7 @@ fun OnboardingScreen(
         Spacer(modifier = Modifier.height(16.dp))
         PageIndicator(
             currentPage = pagerState.currentPage,
-            pageCount = 4,
+            pageCount = 5,
             modifier = Modifier.align(Alignment.CenterHorizontally)
         )
         Spacer(modifier = Modifier.height(24.dp))
@@ -132,86 +143,119 @@ fun OnboardingScreen(
 // --- Page 1: Welcome ---
 @Composable
 fun WelcomePage(onNext: () -> Unit) {
-    val context = LocalContext.current
-
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // Mascot placeholder (cat stays as temporary placeholder)
-        Icon(
-            imageVector = Icons.Default.Pets,
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // Illustration at top
+        Image(
+            painter = painterResource(id = R.drawable.illust_onboarding_welcome),
             contentDescription = null,
-            modifier = Modifier.size(80.dp),
-            tint = MaterialTheme.colorScheme.primary
+            modifier = Modifier
+                .fillMaxWidth(0.7f)
+                .height(180.dp)
         )
 
         Spacer(modifier = Modifier.height(24.dp))
 
         Text(
             text = "Build healthier phone habits",
+            fontFamily = BricolageGrotesque,
+            fontWeight = FontWeight.ExtraBold,
             fontSize = 28.sp,
-            fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onBackground,
             textAlign = TextAlign.Center
         )
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(8.dp))
 
         Text(
             text = "MindfulFlow helps you understand your phone usage, protect your eyes, and build better habits — all with gentle guidance, not punishment.",
-            fontSize = 16.sp,
+            fontSize = 14.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
         )
 
-        Spacer(modifier = Modifier.height(32.dp))
+        Spacer(modifier = Modifier.height(24.dp))
 
-        // Benefit cards
-        BenefitCard(
-            icon = Icons.Default.Timer,
-            title = "Track screen time",
-            description = "See exactly where your time goes with per-app tracking"
-        )
+        // Bento-style benefit cards
+        BentoCard(isActive = false) {
+            Row(
+                modifier = Modifier.padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Icon(Icons.Default.Timer, null, modifier = Modifier.size(28.dp), tint = Cerulean)
+                Column {
+                    Text("Track screen time", fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface)
+                    Text("See exactly where your time goes", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(8.dp))
 
-        BenefitCard(
-            icon = Icons.Default.Visibility,
-            title = "Protect your eyes",
-            description = "Monitor blink rate and get reminders to take eye breaks"
-        )
+        BentoCard(isActive = false) {
+            Row(
+                modifier = Modifier.padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Icon(Icons.Default.Visibility, null, modifier = Modifier.size(28.dp), tint = FrozenWater)
+                Column {
+                    Text("Protect your eyes", fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface)
+                    Text("Monitor blink rate and get eye break reminders", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(8.dp))
 
-        BenefitCard(
-            icon = Icons.Default.SmartToy,
-            title = "Get personalized coaching",
-            description = "AI-powered insights tailored to your usage patterns"
-        )
+        BentoCard(isActive = false) {
+            Row(
+                modifier = Modifier.padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Icon(Icons.Default.SmartToy, null, modifier = Modifier.size(28.dp), tint = Cerulean)
+                Column {
+                    Text("Get personalized coaching", fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface)
+                    Text("AI-powered insights tailored to your patterns", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(8.dp))
 
-        BenefitCard(
-            icon = Icons.Default.Accessibility,
-            title = "Monitor your posture",
-            description = "Get gentle reminders when you're slouching — protect your neck and spine"
-        )
+        BentoCard(isActive = false) {
+            Row(
+                modifier = Modifier.padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Icon(Icons.Default.Accessibility, null, modifier = Modifier.size(28.dp), tint = WillowGreen)
+                Column {
+                    Text("Monitor your posture", fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface)
+                    Text("Gentle reminders when you're slouching", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
 
-        Spacer(modifier = Modifier.height(32.dp))
+        Spacer(modifier = Modifier.height(16.dp))
 
-        // Privacy note
         Text(
-            text = "Your data stays on your device. Posture analysis runs locally using your front camera.",
-            fontSize = 12.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+            text = "Your data stays on your device. Posture analysis runs locally.",
+            fontSize = 11.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
             textAlign = TextAlign.Center
         )
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(20.dp))
 
         Button(
             onClick = onNext,
@@ -221,33 +265,8 @@ fun WelcomePage(onNext: () -> Unit) {
         ) {
             Text("Get Started", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
         }
-    }
-}
 
-@Composable
-fun BenefitCard(icon: ImageVector, title: String, description: String) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-    ) {
-        Row(
-            modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                modifier = Modifier.size(32.dp),
-                tint = MaterialTheme.colorScheme.primary
-            )
-            Spacer(modifier = Modifier.width(16.dp))
-            Column {
-                Text(title, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
-                Text(description, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
+        Spacer(modifier = Modifier.height(16.dp))
     }
 }
 
@@ -265,44 +284,57 @@ fun PermissionsPage(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Spacer(modifier = Modifier.height(32.dp))
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // Illustration
+        Image(
+            painter = painterResource(id = R.drawable.illust_onboarding_permissions),
+            contentDescription = null,
+            modifier = Modifier
+                .fillMaxWidth(0.7f)
+                .height(160.dp)
+        )
+
+        Spacer(modifier = Modifier.height(20.dp))
 
         Text(
             text = "Let's set things up",
+            fontFamily = BricolageGrotesque,
+            fontWeight = FontWeight.ExtraBold,
             fontSize = 28.sp,
-            fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onBackground
         )
 
         Spacer(modifier = Modifier.height(8.dp))
 
         Text(
-            text = "We need a few permissions to work. You can revoke any permission at any time from your device settings.",
+            text = "We need a few permissions to work. You can revoke any permission at any time.",
             fontSize = 14.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
         )
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(20.dp))
 
         // Progress indicator
         Text(
             text = "${permissionState.currentStep + 1}/3 permissions",
-            fontSize = 14.sp,
+            fontSize = 13.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontWeight = FontWeight.Medium
         )
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(16.dp))
 
-        // Permission 1: Usage Stats
-        PermissionStep(
+        // Permission steps as bento cards
+        PermissionStepBento(
             icon = Icons.Default.Phone,
             title = "Usage Access",
-            description = "Lets us track which apps you use and for how long — the core of MindfulFlow.",
+            description = "Track which apps you use and for how long.",
             isGranted = permissionState.usageStatsGranted,
             isSkipped = permissionState.usageStatsSkipped,
             isActive = permissionState.currentStep == 0,
@@ -313,9 +345,8 @@ fun PermissionsPage(
             onSkip = { onSkipPermission("usage_stats") }
         )
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(8.dp))
 
-        // Permission 2: Camera
         val cameraLauncher = rememberLauncherForActivityResult(
             contract = ActivityResultContracts.RequestPermission(),
             onResult = { granted ->
@@ -324,27 +355,24 @@ fun PermissionsPage(
             }
         )
 
-        PermissionStep(
+        PermissionStepBento(
             icon = Icons.Default.CameraAlt,
             title = "Camera",
-            description = "Used for blink rate analysis and posture monitoring. No photos or videos are saved — all analysis runs locally.",
+            description = "Blink rate analysis and posture monitoring. No photos saved.",
             isGranted = permissionState.cameraGranted,
             isSkipped = permissionState.cameraSkipped,
             isActive = permissionState.currentStep == 1,
-            onGrant = {
-                cameraLauncher.launch(Manifest.permission.CAMERA)
-            },
+            onGrant = { cameraLauncher.launch(Manifest.permission.CAMERA) },
             onSkip = { onSkipPermission("camera") },
             enabled = permissionState.currentStep >= 1
         )
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(8.dp))
 
-        // Permission 3: Overlay
-        PermissionStep(
+        PermissionStepBento(
             icon = Icons.Default.PanTool,
-            title = "Display Over Other Apps",
-            description = "Shows a small bubble with your screen time and eye health status while you use your phone.",
+            title = "Display Over Apps",
+            description = "Shows a bubble with your screen time and eye health status.",
             isGranted = permissionState.overlayGranted,
             isSkipped = permissionState.overlaySkipped,
             isActive = permissionState.currentStep == 2,
@@ -360,18 +388,14 @@ fun PermissionsPage(
             enabled = permissionState.currentStep >= 2
         )
 
+        Spacer(modifier = Modifier.height(12.dp))
+
         // Posture monitoring info card
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = WillowGreen.copy(alpha = 0.15f)
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-        ) {
+        BentoCard(isActive = false) {
             Row(
-                modifier = Modifier.padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically
+                modifier = Modifier.padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Icon(
                     imageVector = Icons.Default.Accessibility,
@@ -379,25 +403,14 @@ fun PermissionsPage(
                     modifier = Modifier.size(28.dp),
                     tint = WillowGreen
                 )
-                Spacer(modifier = Modifier.width(12.dp))
                 Column {
-                    Text(
-                        "Posture monitoring",
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 16.sp
-                    )
-                    Text(
-                        "After setup, you'll calibrate your normal viewing angle. We'll gently nudge you when you slouch.",
-                        fontSize = 13.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    Text("Posture monitoring", fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface)
+                    Text("After setup, you'll calibrate your normal viewing angle.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Spacer(modifier = Modifier.weight(1f))
+        Spacer(modifier = Modifier.height(20.dp))
 
         // Navigation buttons
         Row(
@@ -419,6 +432,70 @@ fun PermissionsPage(
                 enabled = permissionState.allHandled
             ) {
                 Text("Continue")
+            }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+    }
+}
+
+@Composable
+fun PermissionStepBento(
+    icon: ImageVector,
+    title: String,
+    description: String,
+    isGranted: Boolean,
+    isSkipped: Boolean,
+    isActive: Boolean,
+    onGrant: () -> Unit,
+    onSkip: () -> Unit,
+    enabled: Boolean = true
+) {
+    BentoCard(isActive = isActive) {
+        Column(modifier = Modifier.padding(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = if (isGranted) Icons.Default.CheckCircle else icon,
+                    contentDescription = null,
+                    modifier = Modifier.size(28.dp),
+                    tint = if (isGranted) WillowGreen else MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(title, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface)
+                    Text(description, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+
+            if (isActive && !isGranted && !isSkipped) {
+                Spacer(modifier = Modifier.height(12.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Button(
+                        onClick = onGrant,
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                        enabled = enabled
+                    ) {
+                        Text("Grant", fontSize = 14.sp)
+                    }
+                    TextButton(
+                        onClick = onSkip,
+                        shape = RoundedCornerShape(12.dp),
+                        enabled = enabled
+                    ) {
+                        Text("Skip", fontSize = 14.sp)
+                    }
+                }
+            } else if (isGranted) {
+                Spacer(modifier = Modifier.height(4.dp))
+                Text("✓ Granted", fontSize = 12.sp, color = WillowGreen, fontWeight = FontWeight.Medium)
+            } else if (isSkipped) {
+                Spacer(modifier = Modifier.height(4.dp))
+                Text("Skipped", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
             }
         }
     }
@@ -915,6 +992,142 @@ fun CategoryChip(label: String, color: Color, isSelected: Boolean, onClick: () -
             fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
             color = textColor
         )
+    }
+}
+
+// --- Page 5: Posture ---
+@Composable
+fun PostureOnboardingPage(
+    onNext: () -> Unit,
+    onPrevious: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // Illustration
+        Image(
+            painter = painterResource(id = R.drawable.illust_onboarding_posture),
+            contentDescription = null,
+            modifier = Modifier
+                .fillMaxWidth(0.7f)
+                .height(180.dp)
+        )
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        Text(
+            text = "Posture monitoring",
+            fontFamily = BricolageGrotesque,
+            fontWeight = FontWeight.ExtraBold,
+            fontSize = 28.sp,
+            color = MaterialTheme.colorScheme.onBackground,
+            textAlign = TextAlign.Center
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Text(
+            text = "MindfulFlow gently monitors your posture and reminds you when you slouch — protecting your neck and spine.",
+            fontSize = 14.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        // Feature cards
+        BentoCard(isActive = false) {
+            Row(
+                modifier = Modifier.padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Icon(Icons.Default.Tune, null, modifier = Modifier.size(28.dp), tint = Cerulean)
+                Column {
+                    Text("Quick calibration", fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface)
+                    Text("Hold your phone normally for 5 seconds to set your baseline", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        BentoCard(isActive = false) {
+            Row(
+                modifier = Modifier.padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Icon(Icons.Default.Notifications, null, modifier = Modifier.size(28.dp), tint = TeaGreen)
+                Column {
+                    Text("Gentle reminders", fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface)
+                    Text("Get nudged when you slouch — not punished, just reminded", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        BentoCard(isActive = false) {
+            Row(
+                modifier = Modifier.padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Icon(Icons.Default.TrendingUp, null, modifier = Modifier.size(28.dp), tint = WillowGreen)
+                Column {
+                    Text("Track your progress", fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface)
+                    Text("See your posture score improve over time with charts", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        BentoCard(isActive = false) {
+            Row(
+                modifier = Modifier.padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Icon(Icons.Default.Lock, null, modifier = Modifier.size(28.dp), tint = FrozenWater)
+                Column {
+                    Text("Privacy first", fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface)
+                    Text("Posture data stays on your device — never shared or uploaded", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        // Navigation buttons
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            OutlinedButton(
+                onClick = onPrevious,
+                modifier = Modifier.weight(1f),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Text("Back")
+            }
+            Button(
+                onClick = onNext,
+                modifier = Modifier.weight(1f),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Text("Finish Setup")
+            }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
     }
 }
 
