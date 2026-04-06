@@ -1,6 +1,9 @@
 package com.example.mindfulflow.ui.screens
 
+import android.widget.Toast
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -36,6 +39,7 @@ fun ProfileScreen(
     authViewModel: AuthViewModel = viewModel(),
     profileViewModel: ProfileViewModel = viewModel()
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     val userProfile by profileViewModel.userProfile.collectAsState()
     val isLoading by profileViewModel.isLoading.collectAsState()
 
@@ -133,7 +137,15 @@ fun ProfileScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     // Notifications
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null
+                            ) {
+                                Toast.makeText(context, "Notifications settings coming soon", Toast.LENGTH_SHORT).show()
+                            }
+                            .padding(vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
@@ -170,7 +182,15 @@ fun ProfileScreen(
 
                     // Privacy
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null
+                            ) {
+                                Toast.makeText(context, "Privacy settings coming soon", Toast.LENGTH_SHORT).show()
+                            }
+                            .padding(vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
@@ -207,7 +227,15 @@ fun ProfileScreen(
 
                     // Appearance
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null
+                            ) {
+                                Toast.makeText(context, "Appearance settings coming soon", Toast.LENGTH_SHORT).show()
+                            }
+                            .padding(vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
@@ -244,7 +272,15 @@ fun ProfileScreen(
 
                     // About
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null
+                            ) {
+                                Toast.makeText(context, "MindfulFlow v3.0", Toast.LENGTH_SHORT).show()
+                            }
+                            .padding(vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {

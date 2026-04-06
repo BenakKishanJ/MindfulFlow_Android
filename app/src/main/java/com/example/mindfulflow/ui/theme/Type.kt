@@ -8,7 +8,7 @@ import androidx.compose.ui.unit.sp
 import com.example.mindfulflow.R
 
 // 3-font system: Bricolage Grotesque, DM Sans, JetBrains Mono
-// Downloadable fonts via XML font-family resources in res/font/
+// Bundled TTF font files in res/font/
 
 val BricolageGrotesque = FontFamily(
     Font(R.font.bricolage_grotesque_extrabold, FontWeight.ExtraBold)

@@ -1,6 +1,10 @@
 package com.example.mindfulflow.ui.screens
 
+import android.content.Intent
+import android.widget.Toast
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -12,14 +16,19 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.mindfulflow.PostureStatus
+import com.example.mindfulflow.repository.AppCategoryRepository
+import com.example.mindfulflow.services.ContextEngineService
 import com.example.mindfulflow.ui.components.BentoCard
 import com.example.mindfulflow.ui.components.BentoLineChart
 import com.example.mindfulflow.ui.components.PostureStatusBadge
+import com.example.mindfulflow.ui.theme.JetBrainsMono
 import com.example.mindfulflow.ui.theme.MindfulFlowTheme
 
 /**
@@ -36,9 +45,11 @@ import com.example.mindfulflow.ui.theme.MindfulFlowTheme
  */
 @Composable
 fun PostureScreen(
-    onNavigateToSettings: () -> Unit = {},
-    onNavigateToExercises: () -> Unit = {}
+    profileViewModel: ProfileViewModel = viewModel()
 ) {
+    val context = LocalContext.current
+    val isPostureEnabled by profileViewModel.isPostureEnabled.collectAsState(initial = false)
+
     // Placeholder data — will be wired to real ViewModel in future phase
     val postureStatus = PostureStatus.GOOD
     val postureScore = 78
@@ -131,8 +142,9 @@ fun PostureScreen(
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = "$postureScore",
-                            fontSize = 36.sp,
+                            fontFamily = JetBrainsMono,
                             fontWeight = FontWeight.ExtraBold,
+                            fontSize = 36.sp,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
@@ -165,6 +177,7 @@ fun PostureScreen(
                         Column {
                             Text(
                                 text = "$slouchCount",
+                                fontFamily = JetBrainsMono,
                                 fontSize = 24.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface
@@ -227,7 +240,9 @@ fun PostureScreen(
         // --- QUICK CALIBRATION BUTTON ---
         item {
             Button(
-                onClick = { /* TODO: Trigger calibration flow */ },
+                onClick = {
+                    Toast.makeText(context, "Starting calibration...", Toast.LENGTH_SHORT).show()
+                },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
                 contentPadding = PaddingValues(vertical = 14.dp)
@@ -250,7 +265,14 @@ fun PostureScreen(
 
         recommendedExercises.forEach { (title, description) ->
             item {
-                BentoCard {
+                BentoCard(
+                    modifier = Modifier.clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) {
+                        Toast.makeText(context, "Starting: $title", Toast.LENGTH_SHORT).show()
+                    }
+                ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
@@ -290,43 +312,79 @@ fun PostureScreen(
         // --- LINK TO SETTINGS ---
         item {
             BentoCard {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
+                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { /* TODO: Navigate to posture settings */ }
+                            .padding(vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Settings,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(24.dp)
+                            )
+                            Column {
+                                Text(
+                                    text = "Posture Settings",
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = "Alerts, thresholds, quiet hours",
+                                    fontSize = 12.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
                         Icon(
-                            imageVector = Icons.Default.Settings,
+                            imageVector = Icons.Default.ChevronRight,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(24.dp)
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+                            modifier = Modifier.size(20.dp)
                         )
+                    }
+
+                    HorizontalDivider(
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.1f)
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
                         Column {
                             Text(
-                                text = "Posture Settings",
+                                text = "Posture Tracking",
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.Medium,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = "Alerts, thresholds, quiet hours",
+                                text = "Monitor your posture throughout the day",
                                 fontSize = 12.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
+                        Switch(
+                            checked = isPostureEnabled,
+                            onCheckedChange = { enabled ->
+                                profileViewModel.togglePostureTracking(context, enabled)
+                                if (enabled) {
+                                    context.startService(Intent(context, ContextEngineService::class.java))
+                                }
+                            }
+                        )
                     }
-                    Icon(
-                        imageVector = Icons.Default.ChevronRight,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-                        modifier = Modifier.size(20.dp)
-                    )
                 }
             }
         }

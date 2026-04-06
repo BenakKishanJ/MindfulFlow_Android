@@ -1,7 +1,9 @@
 package com.example.mindfulflow.ui.screens
 
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,6 +44,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -49,11 +52,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.mindfulflow.services.ContextEngineService
 import com.example.mindfulflow.ui.theme.BricolageGrotesque
 import com.example.mindfulflow.ui.theme.Cerulean
 import com.example.mindfulflow.ui.theme.DistractionRed
@@ -63,8 +69,12 @@ import com.example.mindfulflow.ui.theme.MindfulFlowTheme
 import com.example.mindfulflow.ui.theme.WillowGreen
 
 @Composable
-fun EyeHealthScreen() {
+fun EyeHealthScreen(
+    profileViewModel: ProfileViewModel = viewModel()
+) {
+    val context = LocalContext.current
     var settingsExpanded by remember { mutableStateOf(false) }
+    val isTrackingEnabled by profileViewModel.isTrackingEnabled.collectAsState(initial = true)
 
     LazyColumn(
         modifier = Modifier
@@ -170,7 +180,9 @@ fun EyeHealthScreen() {
         item {
             ExpandableEyeSettingsSection(
                 expanded = settingsExpanded,
-                onToggle = { settingsExpanded = !settingsExpanded }
+                onToggle = { settingsExpanded = !settingsExpanded },
+                isTrackingEnabled = isTrackingEnabled,
+                onTrackingChange = { enabled -> profileViewModel.toggleTracking(context, enabled) }
             )
         }
     }
@@ -332,6 +344,7 @@ private fun BlinkRateChartCard() {
 
 @Composable
 private fun TwentyTwentyTwentyCard() {
+    val context = LocalContext.current
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
@@ -366,7 +379,9 @@ private fun TwentyTwentyTwentyCard() {
                 )
             }
             Button(
-                onClick = { /* TODO: Start timer */ },
+                onClick = {
+                    Toast.makeText(context, "20-20-20 timer started", Toast.LENGTH_SHORT).show()
+                },
                 colors = ButtonDefaults.buttonColors(containerColor = Cerulean),
                 shape = RoundedCornerShape(16.dp)
             ) {
@@ -378,8 +393,16 @@ private fun TwentyTwentyTwentyCard() {
 
 @Composable
 private fun EyeExerciseCard(exercise: EyeExerciseItem) {
+    val context = LocalContext.current
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null
+            ) {
+                Toast.makeText(context, "Starting: ${exercise.title}", Toast.LENGTH_SHORT).show()
+            },
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         shape = RoundedCornerShape(24.dp)
     ) {
@@ -432,7 +455,9 @@ private fun EyeExerciseCard(exercise: EyeExerciseItem) {
 @Composable
 private fun ExpandableEyeSettingsSection(
     expanded: Boolean,
-    onToggle: () -> Unit
+    onToggle: () -> Unit,
+    isTrackingEnabled: Boolean,
+    onTrackingChange: (Boolean) -> Unit
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -484,8 +509,8 @@ private fun ExpandableEyeSettingsSection(
                         )
                     }
                     Switch(
-                        checked = true,
-                        onCheckedChange = { /* TODO */ },
+                        checked = isTrackingEnabled,
+                        onCheckedChange = onTrackingChange,
                         colors = SwitchDefaults.colors(
                             checkedThumbColor = WillowGreen,
                             checkedTrackColor = WillowGreen.copy(alpha = 0.5f)

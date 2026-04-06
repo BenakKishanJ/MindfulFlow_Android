@@ -29,6 +29,7 @@ import com.example.mindfulflow.services.ContextEngineService
 import com.example.mindfulflow.ui.components.QuickLinkCard
 import com.example.mindfulflow.ui.components.StatCard
 import com.example.mindfulflow.ui.components.TrendDirection
+import com.example.mindfulflow.ui.theme.JetBrainsMono
 import java.text.SimpleDateFormat
 import java.util.*
 

@@ -66,6 +66,7 @@ import com.example.mindfulflow.ui.screens.ProfileScreen
 import com.example.mindfulflow.ui.screens.ScreenTimeScreen
 import com.example.mindfulflow.ui.screens.ChatViewModel
 import com.example.mindfulflow.ui.screens.ChatMessage
+import com.example.mindfulflow.ui.theme.MindfulFlowTheme
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -123,7 +124,9 @@ class MainActivity : ComponentActivity() {
         })
         
         setContent {
-            MindfulFlowApp(highlightedExerciseId = openExerciseId)
+            MindfulFlowTheme {
+                MindfulFlowApp(highlightedExerciseId = openExerciseId)
+            }
         }
     }
 }
@@ -175,7 +178,7 @@ fun MindfulFlowApp(highlightedExerciseId: String? = null) {
             Screen.ScreenTime,
             Screen.EyeHealth,
             Screen.Posture,
-            Screen.Profile
+            Screen.Profile,
         )
 
         Scaffold(
