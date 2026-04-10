@@ -342,13 +342,18 @@ fun PostureScreen(
         }
 
         recommendedExercises.forEach { (title, description) ->
+            val exerciseId = getExerciseIdForTitle(title)
             item {
                 BentoCard(
                     modifier = Modifier.clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null
                     ) {
-                        Toast.makeText(context, "Starting: $title", Toast.LENGTH_SHORT).show()
+                        if (navController != null) {
+                            navController.navigate("exercises?highlight=$exerciseId")
+                        } else {
+                            Toast.makeText(context, "Starting: $title", Toast.LENGTH_SHORT).show()
+                        }
                     }
                 ) {
                     Row(
@@ -472,6 +477,17 @@ fun PostureScreen(
             Spacer(modifier = Modifier.height(80.dp))
         }
     }
+}
+
+/**
+ * Maps exercise title to exercise ID for navigation.
+ */
+private fun getExerciseIdForTitle(title: String): String = when (title) {
+    "Chin Tucks" -> "p0"
+    "Shoulder Blade Squeezes" -> "p1"
+    "Wall Angels" -> "p2"
+    "Cat-Cow Stretch" -> "p3"
+    else -> "p0"
 }
 
 @Preview(showBackground = true)

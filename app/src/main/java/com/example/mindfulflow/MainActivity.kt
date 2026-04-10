@@ -197,13 +197,23 @@ fun MindfulFlowApp(highlightedExerciseId: String? = null) {
                 composable(Screen.Home.route) { HomeScreen(navController = navController) }
                 composable(Screen.ScreenTime.route) { ScreenTimeScreen() }
                 composable(Screen.EyeHealth.route) { EyeHealthScreen() }
-                composable(Screen.Posture.route) { PostureScreen() }
+                composable(Screen.Posture.route) { PostureScreen(navController = navController) }
                 composable(Screen.Profile.route) {
                     ProfileScreen(authViewModel = authViewModel)
                 }
                 // Exercises as sub-route — accessible via quick links and deep links
-                composable("exercises") {
-                    ExercisesScreen(highlightedExerciseId = highlightedExerciseId)
+                composable(
+                    route = "exercises?highlight={exerciseId}",
+                    arguments = listOf(
+                        androidx.navigation.NavArgument("exerciseId") {
+                            type = androidx.navigation.NavType.StringType
+                            nullable = true
+                            defaultValue = null
+                        }
+                    )
+                ) { backStackEntry ->
+                    val highlightedId = backStackEntry.arguments?.getString("exerciseId")
+                    ExercisesScreen(highlightedExerciseId = highlightedId)
                 }
             }
         }
