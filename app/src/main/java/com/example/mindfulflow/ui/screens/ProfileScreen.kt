@@ -46,6 +46,19 @@ fun ProfileScreen(
     val displayName = userProfile?.username?.takeIf { it.isNotBlank() } ?: "User"
     val email = userProfile?.email ?: "Loading..."
 
+    var showEditProfile by remember { mutableStateOf(false) }
+
+    if (showEditProfile) {
+        EditProfileBottomSheet(
+            userProfile = userProfile,
+            onDismiss = { showEditProfile = false },
+            onSave = { name, year, gen ->
+                profileViewModel.updateProfile(name, year, gen)
+                showEditProfile = false
+            }
+        )
+    }
+
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -63,11 +76,11 @@ fun ProfileScreen(
             )
         }
 
-        // --- USER INFO CARD ---
+// --- USER INFO CARD ---
         item {
             BentoCard(isActive = true) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
@@ -99,6 +112,14 @@ fun ProfileScreen(
                             text = email,
                             fontSize = 14.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    // Edit Button
+                    IconButton(onClick = { showEditProfile = true }) {
+                        Icon(
+                            imageVector = Icons.Default.Edit,
+                            contentDescription = "Edit Profile",
+                            tint = MaterialTheme.colorScheme.primary
                         )
                     }
                 }
@@ -321,10 +342,54 @@ fun ProfileScreen(
     }
 }
 
-@Preview(showBackground = true)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ProfileScreenPreview() {
-    MindfulFlowTheme {
-        ProfileScreen()
+fun EditProfileBottomSheet(
+    userProfile: com.example.mindfulflow.ui.screens.UserProfile?,
+    onDismiss: () -> Unit,
+    onSave: (String, Int, String) -> Unit
+) {
+    val modalBottomSheetState = rememberModalBottomSheetState()
+    var username by remember { mutableStateOf(userProfile?.username ?: "") }
+    var birthYear by remember { mutableStateOf(userProfile?.birthYear?.toString() ?: "2000") }
+    var gender by remember { mutableStateOf(userProfile?.gender ?: "Prefer not to say") }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = modalBottomSheetState
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Text("Edit Profile", style = MaterialTheme.typography.titleLarge)
+            OutlinedTextField(
+                value = username,
+                onValueChange = { username = it },
+                label = { Text("Username") },
+                modifier = Modifier.fillMaxWidth()
+            )
+            OutlinedTextField(
+                value = birthYear,
+                onValueChange = { if (it.length <= 4) birthYear = it.filter { c -> c.isDigit() } },
+                label = { Text("Birth Year") },
+                modifier = Modifier.fillMaxWidth()
+            )
+            OutlinedTextField(
+                value = gender,
+                onValueChange = { gender = it },
+                label = { Text("Gender") },
+                modifier = Modifier.fillMaxWidth()
+            )
+            Button(
+                onClick = { onSave(username, birthYear.toIntOrNull() ?: 2000, gender) },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Save Changes")
+            }
+            Spacer(modifier = Modifier.height(32.dp))
+        }
     }
 }
