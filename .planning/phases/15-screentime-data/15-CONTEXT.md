@@ -112,6 +112,8 @@ This phase delivers:
 2. **Personalized exercises** — Based on usage patterns (future phase)
 3. **Quiet hours UI** — Separate settings phase
 4. **Forward head posture** — V2.0 posture phase (out of scope)
+5. **Bubble screen time integration** — Show threshold proximity, distraction time in bubble overlay (future phase)
+6. **AI Journaling** — AI-assisted journaling with替代activity suggestions (future phase)
 
 </deferred>
 

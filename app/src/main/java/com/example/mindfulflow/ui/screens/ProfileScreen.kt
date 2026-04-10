@@ -42,11 +42,15 @@ fun ProfileScreen(
     val context = androidx.compose.ui.platform.LocalContext.current
     val userProfile by profileViewModel.userProfile.collectAsState()
     val isLoading by profileViewModel.isLoading.collectAsState()
+    val scanDuration by profileViewModel.scanDuration.collectAsState()
+    val scanIntervalDistraction by profileViewModel.scanIntervalDistraction.collectAsState()
+    val scanIntervalNormal by profileViewModel.scanIntervalNormal.collectAsState()
 
     val displayName = userProfile?.username?.takeIf { it.isNotBlank() } ?: "User"
     val email = userProfile?.email ?: "Loading..."
 
     var showEditProfile by remember { mutableStateOf(false) }
+    var showScanSettings by remember { mutableStateOf(false) }
 
     if (showEditProfile) {
         EditProfileBottomSheet(
@@ -55,6 +59,21 @@ fun ProfileScreen(
             onSave = { name, year, gen ->
                 profileViewModel.updateProfile(name, year, gen)
                 showEditProfile = false
+            }
+        )
+    }
+
+    if (showScanSettings) {
+        ScanSettingsBottomSheet(
+            currentDuration = scanDuration,
+            currentIntervalDistraction = scanIntervalDistraction,
+            currentIntervalNormal = scanIntervalNormal,
+            onDismiss = { showScanSettings = false },
+            onSave = { duration, intervalDistraction, intervalNormal ->
+                profileViewModel.setScanDuration(duration)
+                profileViewModel.setScanIntervalDistraction(intervalDistraction)
+                profileViewModel.setScanIntervalNormal(intervalNormal)
+                showScanSettings = false
             }
         )
     }
@@ -201,7 +220,7 @@ fun ProfileScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.1f)
                     )
 
-                    // Privacy
+                    // Scan Settings
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -209,72 +228,27 @@ fun ProfileScreen(
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = null
                             ) {
-                                Toast.makeText(context, "Privacy settings coming soon", Toast.LENGTH_SHORT).show()
+                                showScanSettings = true
                             }
                             .padding(vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Lock,
+                            imageVector = Icons.Default.CameraAlt,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(24.dp)
                         )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Privacy",
+                                text = "Scan Settings",
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.Medium,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = "Data management, permissions",
-                                fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        Icon(
-                            imageVector = Icons.Default.ChevronRight,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-
-                    HorizontalDivider(
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.1f)
-                    )
-
-                    // Appearance
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null
-                            ) {
-                                Toast.makeText(context, "Appearance settings coming soon", Toast.LENGTH_SHORT).show()
-                            }
-                            .padding(vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Palette,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(24.dp)
-                        )
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "Appearance",
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                text = "Theme, display options",
+                                text = "Scan duration, interval, frequency",
                                 fontSize = 12.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -388,6 +362,88 @@ fun EditProfileBottomSheet(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text("Save Changes")
+            }
+            Spacer(modifier = Modifier.height(32.dp))
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ScanSettingsBottomSheet(
+    currentDuration: Int,
+    currentIntervalDistraction: Int,
+    currentIntervalNormal: Int,
+    onDismiss: () -> Unit,
+    onSave: (Int, Int, Int) -> Unit
+) {
+    val modalBottomSheetState = rememberModalBottomSheetState()
+    var duration by remember { mutableStateOf(currentDuration.toString()) }
+    var intervalDistraction by remember { mutableStateOf(currentIntervalDistraction.toString()) }
+    var intervalNormal by remember { mutableStateOf(currentIntervalNormal.toString()) }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = modalBottomSheetState
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Text("Scan Settings", style = MaterialTheme.typography.titleLarge)
+            
+            Text(
+                text = "How long each scan session lasts",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            OutlinedTextField(
+                value = duration,
+                onValueChange = { duration = it.filter { c -> c.isDigit() }.take(2) },
+                label = { Text("Scan Duration (15-60 seconds)") },
+                modifier = Modifier.fillMaxWidth()
+            )
+            
+            HorizontalDivider()
+            
+            Text(
+                text = "Time between scans when using distraction apps",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            OutlinedTextField(
+                value = intervalDistraction,
+                onValueChange = { intervalDistraction = it.filter { c -> c.isDigit() }.take(3) },
+                label = { Text("Distraction Interval (30s - 2min)") },
+                modifier = Modifier.fillMaxWidth()
+            )
+            
+            HorizontalDivider()
+            
+            Text(
+                text = "Time between scans when using productive apps",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            OutlinedTextField(
+                value = intervalNormal,
+                onValueChange = { intervalNormal = it.filter { c -> c.isDigit() }.take(3) },
+                label = { Text("Normal Interval (1-5 min)") },
+                modifier = Modifier.fillMaxWidth()
+            )
+            
+            Button(
+                onClick = {
+                    val d = duration.toIntOrNull()?.coerceIn(15, 60) ?: 15
+                    val dist = intervalDistraction.toIntOrNull()?.coerceIn(30, 120) ?: 120
+                    val norm = intervalNormal.toIntOrNull()?.coerceIn(60, 300) ?: 300
+                    onSave(d, dist, norm)
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Save Settings")
             }
             Spacer(modifier = Modifier.height(32.dp))
         }

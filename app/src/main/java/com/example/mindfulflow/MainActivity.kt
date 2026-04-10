@@ -203,16 +203,7 @@ fun MindfulFlowApp(highlightedExerciseId: String? = null) {
                     ProfileScreen(authViewModel = authViewModel)
                 }
                 // Exercises as sub-route — accessible via quick links and deep links
-                composable(
-                    route = "exercises?highlight={exerciseId}",
-                    arguments = listOf(
-                        androidx.navigation.NavArgument("exerciseId") {
-                            type = androidx.navigation.NavType.StringType
-                            nullable = true
-                            defaultValue = null
-                        }
-                    )
-                ) { backStackEntry ->
+                composable("exercises") { backStackEntry ->
                     val highlightedId = backStackEntry.arguments?.getString("exerciseId")
                     ExercisesScreen(highlightedExerciseId = highlightedId)
                 }

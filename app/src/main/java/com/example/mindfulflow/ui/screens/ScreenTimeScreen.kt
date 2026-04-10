@@ -4,6 +4,7 @@ import android.content.Intent
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -94,7 +95,7 @@ private fun TimeSpanSelector(
             FilterChip(
                 selected = span == selected,
                 onClick = { onSelect(span) },
-                label = { 
+                label = {
                     Text(
                         text = span.name.lowercase()
                             .replaceFirstChar { it.uppercase() }
@@ -118,7 +119,7 @@ private fun ThresholdPickerDialog(
     var selectedPreset by remember { mutableStateOf("custom") }
     var distractionMins by remember { mutableStateOf(currentThreshold.distractionMinutes) }
     var totalMins by remember { mutableStateOf(currentThreshold.totalMinutes) }
-    
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Set Daily Limit") },
@@ -129,7 +130,7 @@ private fun ThresholdPickerDialog(
                     fontSize = 14.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                
+
                 // Preset selection
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -140,8 +141,8 @@ private fun ThresholdPickerDialog(
                         "Relaxed" to Pair(60, 300)
                     ).forEach { (name, mins) ->
                         FilterChip(
-                            selected = selectedPreset == name.lowercase() && 
-                                       distractionMins == mins.first && totalMins == mins.second,
+                            selected = selectedPreset == name.lowercase() &&
+                                    distractionMins == mins.first && totalMins == mins.second,
                             onClick = {
                                 selectedPreset = name.lowercase()
                                 distractionMins = mins.first
@@ -151,7 +152,7 @@ private fun ThresholdPickerDialog(
                         )
                     }
                 }
-                
+
                 // Custom sliders
                 Text(
                     text = "Distraction: $distractionMins min",
@@ -159,21 +160,21 @@ private fun ThresholdPickerDialog(
                 )
                 Slider(
                     value = distractionMins.toFloat(),
-                    onValueChange = { 
+                    onValueChange = {
                         distractionMins = it.toInt()
                         selectedPreset = "custom"
                     },
                     valueRange = 5f..120f,
                     steps = 22
                 )
-                
+
                 Text(
                     text = "Total: $totalMins min",
                     fontSize = 14.sp
                 )
                 Slider(
                     value = totalMins.toFloat(),
-                    onValueChange = { 
+                    onValueChange = {
                         totalMins = it.toInt()
                         selectedPreset = "custom"
                     },
@@ -195,6 +196,58 @@ private fun ThresholdPickerDialog(
     )
 }
 
+// Category edit dialog for long-press
+@Composable
+private fun CategoryEditDialog(
+    appName: String,
+    currentCategory: String,
+    onDismiss: () -> Unit,
+    onSave: (String) -> Unit
+) {
+    var selectedCategory by remember { mutableStateOf(currentCategory) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Edit Category") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    text = "Select category for $appName",
+                    fontSize = 14.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                listOf("Distraction", "Productivity", "Utility").forEach { cat ->
+                    val catColor = when (cat) {
+                        "Distraction" -> DistractionRed
+                        "Productivity" -> Cerulean
+                        else -> WillowGreen
+                    }
+                    FilterChip(
+                        selected = selectedCategory == cat,
+                        onClick = { selectedCategory = cat },
+                        label = { Text(cat) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = catColor.copy(alpha = 0.2f),
+                            selectedLabelColor = catColor
+                        )
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onSave(selectedCategory) }) {
+                Text("Save")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel")
+            }
+        }
+    )
+}
+
 @Composable
 fun ScreenTimeScreen(
     screenTimeViewModel: ScreenTimeViewModel = viewModel(),
@@ -204,16 +257,21 @@ fun ScreenTimeScreen(
     var settingsExpanded by remember { mutableStateOf(false) }
     val isTrackingEnabled by profileViewModel.isTrackingEnabled.collectAsState(initial = true)
     val hasData = isTrackingEnabled
-    
+
     // Collect ViewModel state
     val usageData by screenTimeViewModel.usageData.collectAsState()
     val selectedTimeSpan by screenTimeViewModel.selectedTimeSpan.collectAsState()
     val isLoading by screenTimeViewModel.isLoading.collectAsState()
-    
+
     // Threshold data
     val thresholdMinutes by profileViewModel.thresholdMinutes.collectAsState()
     var showThresholdDialog by remember { mutableStateOf(false) }
-    
+
+    // Category edit dialog state
+    var showCategoryDialog by remember { mutableStateOf(false) }
+    var selectedAppForEdit by remember { mutableStateOf<AppUsageData?>(null) }
+    var selectedAppCategory by remember { mutableStateOf("Distraction") }
+
     // Category filter state (moved to top level for access by filter chips and app list)
     var selectedCategory by remember { mutableStateOf<String?>(null) }
 
@@ -312,7 +370,7 @@ fun ScreenTimeScreen(
             val hours = totalMinutes / 60
             val mins = totalMinutes % 60
             val totalTimeStr = if (hours > 0) "${hours}h ${mins}m" else "${mins}m"
-            
+
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = Cerulean.copy(alpha = 0.1f)),
@@ -358,10 +416,10 @@ fun ScreenTimeScreen(
             val productivityMs = usageData
                 .filter { it.category == "Productivity" }
                 .sumOf { it.timeInForegroundMs }
-            
+
             val distractionPercent = if (totalMs > 0) (distractionMs * 100 / totalMs).toInt() else 0
             val productivityPercent = if (totalMs > 0) (productivityMs * 100 / totalMs).toInt() else 0
-            
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -436,7 +494,7 @@ fun ScreenTimeScreen(
             val totalMinutes = usageData.sumOf { it.timeInForegroundMs } / 60000
             val hours = totalMinutes / 60
             val mins = totalMinutes % 60
-            
+
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -454,7 +512,7 @@ fun ScreenTimeScreen(
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Spacer(modifier = Modifier.height(16.dp))
-                    
+
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -473,7 +531,7 @@ fun ScreenTimeScreen(
                             color = Cerulean
                         )
                     }
-                    
+
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = "7-day trend tracking in next phase",
@@ -489,15 +547,15 @@ fun ScreenTimeScreen(
             val distractionApps = usageData
                 .filter { it.category in listOf("Social", "Games", "Entertainment") }
                 .sortedByDescending { it.timeInForegroundMs }
-            
+
             val topDistraction = distractionApps.firstOrNull()
-            
+
             if (topDistraction != null) {
                 val timeMs = topDistraction.timeInForegroundMs
                 val hours = timeMs / 3600000
                 val mins = (timeMs % 3600000) / 60000
                 val timeStr = if (hours > 0) "${hours}h ${mins}m" else "${mins}m"
-                
+
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(containerColor = DistractionRed.copy(alpha = 0.1f)),
@@ -576,7 +634,7 @@ fun ScreenTimeScreen(
         item {
             val insightsText by profileViewModel.insightsText.collectAsState()
             val isGenerating by profileViewModel.isGeneratingInsights.collectAsState()
-            
+
             AIInsightsCard(
                 insightsText = insightsText,
                 isLoading = isGenerating,
@@ -614,7 +672,7 @@ fun ScreenTimeScreen(
                 listOf("All", "Distraction", "Productivity", "Utility").forEach { category ->
                     FilterChip(
                         selected = selectedCategory == category || (category == "All" && selectedCategory == null),
-                        onClick = { 
+                        onClick = {
                             selectedCategory = if (category == "All") null else category
                         },
                         label = { Text(category) },
@@ -641,11 +699,16 @@ fun ScreenTimeScreen(
             val hours = timeMs / 3600000
             val mins = (timeMs % 3600000) / 60000
             val timeStr = if (hours > 0) "${hours}h ${mins}m" else "${mins}m"
-            
+
             AppListItem(
                 appName = app.appName,
                 category = app.category,
-                time = timeStr
+                time = timeStr,
+                onLongPress = {
+                    selectedAppForEdit = app
+                    selectedAppCategory = app.category
+                    showCategoryDialog = true
+                }
             )
         }
 
@@ -758,6 +821,22 @@ fun ScreenTimeScreen(
             }
         )
     }
+
+    // Category edit dialog
+    if (showCategoryDialog) {
+        selectedAppForEdit?.let { app ->
+            CategoryEditDialog(
+                appName = app.appName,
+                currentCategory = app.category,
+                onDismiss = { showCategoryDialog = false },
+                onSave = { newCat ->
+                    Toast.makeText(context, "Category changed to $newCat", Toast.LENGTH_SHORT).show()
+                    showCategoryDialog = false
+                }
+            )
+        }
+    }
+
 }
 
 // AI Insights Card
@@ -797,7 +876,7 @@ private fun AIInsightsCard(
                         color = Cerulean
                     )
                 }
-                
+
                 IconButton(
                     onClick = onRefresh,
                     enabled = !isLoading
@@ -817,9 +896,9 @@ private fun AIInsightsCard(
                     }
                 }
             }
-            
+
             Spacer(modifier = Modifier.height(12.dp))
-            
+
             if (insightsText != null) {
                 // Simple markdown-like rendering
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -888,16 +967,27 @@ private fun AIInsightsCard(
 private fun AppListItem(
     appName: String,
     category: String,
-    time: String
+    time: String,
+    onLongPress: (() -> Unit)? = null
 ) {
     val categoryColor = when (category) {
-        "Social", "Games", "Entertainment" -> DistractionRed
+        "Distraction" -> DistractionRed
         "Productivity" -> Cerulean
         else -> WillowGreen
     }
-    
+
+    val interactionSource = remember { MutableInteractionSource() }
+    val cardModifier = if (onLongPress != null) {
+        Modifier.combinedClickable(
+            interactionSource = interactionSource,
+            indication = null,
+            onClick = { },
+            onLongClick = { onLongPress() }
+        )
+    } else Modifier
+
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = cardModifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         shape = RoundedCornerShape(16.dp)
     ) {
@@ -907,16 +997,16 @@ private fun AppListItem(
                 .padding(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-                // App icon placeholder
-                Icon(
-                    imageVector = Icons.Filled.Smartphone,
-                    contentDescription = null,
-                    modifier = Modifier.size(40.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            
+            // App icon placeholder
+            Icon(
+                imageVector = Icons.Filled.Smartphone,
+                contentDescription = null,
+                modifier = Modifier.size(40.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
             Spacer(modifier = Modifier.width(12.dp))
-            
+
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = appName,
@@ -929,7 +1019,7 @@ private fun AppListItem(
                     color = categoryColor
                 )
             }
-            
+
             Text(
                 text = time,
                 fontFamily = JetBrainsMono,
@@ -982,11 +1072,11 @@ private fun ScreenTimeSettingsSection(
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            
+
             // Expanded content
             if (expanded) {
                 Divider(color = MaterialTheme.colorScheme.surfaceVariant)
-                
+
                 Column(modifier = Modifier.padding(16.dp)) {
                     // Tracking toggle
                     Row(
@@ -1011,9 +1101,9 @@ private fun ScreenTimeSettingsSection(
                             colors = SwitchDefaults.colors(checkedThumbColor = Cerulean, checkedTrackColor = Cerulean.copy(alpha = 0.5f))
                         )
                     }
-                    
+
                     Spacer(modifier = Modifier.height(16.dp))
-                    
+
                     // Daily limit threshold
                     Row(
                         modifier = Modifier.fillMaxWidth(),

@@ -390,18 +390,19 @@ class ContextEngineService : LifecycleService() {
         if (now - lastPostureSnapshotTime < postureSnapshotInterval) return
         
         // Get current posture state from fusion engine
-        val currentPosture = postureFusionEngine.getCurrentPosture()
-        val score = when (currentPosture.status) {
+        val fusedReading = postureFusionEngine.fusedPosture.value
+        val score = when (fusedReading.status) {
             PostureStatus.GOOD -> 100
             PostureStatus.FAIR -> 60
             PostureStatus.POOR -> 30
             PostureStatus.UNKNOWN -> 0
+            else -> 0
         }
         
         val snapshot = PostureSnapshot(
             score = score,
-            status = currentPosture.status.name,
-            angle = currentPosture.eulerAngleX,
+            status = fusedReading.status.name,
+            angle = fusedReading.fusedAngleX,
             slouchDurationSeconds = (postureFusionEngine.consecutivePoorPostureDurationMs / 1000).toInt(),
             timestamp = now
         )

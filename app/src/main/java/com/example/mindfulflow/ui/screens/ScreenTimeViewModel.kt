@@ -89,8 +89,8 @@ class ScreenTimeViewModel(application: Application) : AndroidViewModel(applicati
 
             // --- 2. Filter, Categorize, and Extract ---
             stats.forEach { (packageName, usageStats) ->
-                // Ignore any app used for less than 60 seconds to keep the list clean
-                if (usageStats.totalTimeInForeground > 60_000) {
+                // Show all apps with any usage (no minimum threshold)
+                if (usageStats.totalTimeInForeground > 0) {
                     try {
                         // THE MAGIC FILTER: Does this app have an icon the user can tap?
                         // If null, it's a hidden background system process. Skip it!
@@ -100,14 +100,14 @@ class ScreenTimeViewModel(application: Application) : AndroidViewModel(applicati
                             val appName = packageManager.getApplicationLabel(appInfo).toString()
                             val icon = packageManager.getApplicationIcon(appInfo)
 
-                            // Map Android's internal category integers to our UI strings
+                            // Map Android categories to our 3 categories: Distraction, Productivity, Utility
                             val categoryString = when (appInfo.category) {
-                                ApplicationInfo.CATEGORY_SOCIAL -> "Social"
-                                ApplicationInfo.CATEGORY_GAME -> "Games"
-                                ApplicationInfo.CATEGORY_VIDEO -> "Entertainment"
+                                ApplicationInfo.CATEGORY_SOCIAL -> "Distraction"
+                                ApplicationInfo.CATEGORY_GAME -> "Distraction"
+                                ApplicationInfo.CATEGORY_VIDEO -> "Distraction"
+                                ApplicationInfo.CATEGORY_AUDIO -> "Distraction"
                                 ApplicationInfo.CATEGORY_PRODUCTIVITY -> "Productivity"
-                                ApplicationInfo.CATEGORY_AUDIO -> "Audio"
-                                else -> "Other" // Catches older apps that don't declare a category
+                                else -> "Utility" // Default to Utility (includes unclassified)
                             }
 
                             usageList.add(

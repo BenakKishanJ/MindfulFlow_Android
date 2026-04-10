@@ -1,21 +1,24 @@
 package com.example.mindfulflow.ui.screens
 
+import android.app.Application
 import android.content.Context
-import androidx.lifecycle.ViewModel
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.mindfulflow.InterventionManager
 import com.example.mindfulflow.InterventionState
 import com.example.mindfulflow.OcularHealthStatus
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
 
 class EyeHealthViewModel(
-    private val profileViewModel: ProfileViewModel
-) : ViewModel() {
+    application: Application
+) : AndroidViewModel(application) {
 
     private val _totalBlinks = MutableStateFlow(0)
+    private val _isTrackingEnabled = MutableStateFlow(false)
 
     val ocularState: StateFlow<InterventionState> = InterventionManager.state
 
@@ -67,7 +70,8 @@ class EyeHealthViewModel(
             }
         }
 
-    val isTrackingEnabled: StateFlow<Boolean> = profileViewModel.isTrackingEnabled
+    val isTrackingEnabled: StateFlow<Boolean>
+        get() = _isTrackingEnabled.asStateFlow()
 
     init {
         viewModelScope.launch {
@@ -77,13 +81,5 @@ class EyeHealthViewModel(
                 }
             }
         }
-    }
-
-    fun startTracking(context: Context) {
-        profileViewModel.toggleTracking(context, true)
-    }
-
-    fun stopTracking(context: Context) {
-        profileViewModel.toggleTracking(context, false)
     }
 }
