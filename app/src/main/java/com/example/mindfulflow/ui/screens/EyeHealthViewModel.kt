@@ -9,6 +9,7 @@ import com.example.mindfulflow.InterventionState
 import com.example.mindfulflow.OcularHealthStatus
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
