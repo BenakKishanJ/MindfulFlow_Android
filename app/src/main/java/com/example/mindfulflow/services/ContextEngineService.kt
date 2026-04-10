@@ -29,6 +29,8 @@ import com.example.mindfulflow.detection.MergedCameraAnalyzer
 import com.example.mindfulflow.engine.FusedPostureReading
 import com.example.mindfulflow.engine.PostureFusionEngine
 import com.example.mindfulflow.repository.AppCategoryRepository
+import com.example.mindfulflow.repository.PostureHistoryRepository
+import com.example.mindfulflow.repository.PostureSnapshot
 import com.example.mindfulflow.repository.ThresholdMinutes
 import com.example.mindfulflow.sensors.ImuTiltSensor
 import com.google.firebase.firestore.FirebaseFirestore
@@ -63,6 +65,11 @@ class ContextEngineService : LifecycleService() {
     private lateinit var imuTiltSensor: ImuTiltSensor
     private lateinit var postureFusionEngine: PostureFusionEngine
     private var isPostureEnabled = false
+    private lateinit var postureHistoryRepo: PostureHistoryRepository
+
+    // Hourly snapshot tracking
+    private var lastPostureSnapshotTime = 0L
+    private val postureSnapshotInterval = 60 * 60 * 1000L // 1 hour in ms
 
     // Threshold alert state
     private var thresholdMinutes = ThresholdMinutes(distractionMinutes = 30, totalMinutes = 180)
@@ -95,6 +102,7 @@ class ContextEngineService : LifecycleService() {
         // Initialize posture detection components
         imuTiltSensor = ImuTiltSensor(this)
         postureFusionEngine = PostureFusionEngine()
+        postureHistoryRepo = PostureHistoryRepository(this, FirebaseFirestore.getInstance())
 
         // Read posture enabled state from DataStore
         lifecycleScope.launch {
@@ -215,7 +223,10 @@ class ContextEngineService : LifecycleService() {
                     // 6. Check posture alerts
                     checkPostureAlerts()
 
-                    // 7. Check posture exercise suggestions
+                    // 7. Save hourly posture snapshot to Firestore
+                    saveHourlyPostureSnapshot()
+
+                    // 8. Check posture exercise suggestions
                     checkPostureExerciseSuggestions()
 
                     // 8. Trigger Blink Analysis Logic
@@ -332,6 +343,9 @@ class ContextEngineService : LifecycleService() {
         // Trigger haptic alert for overlay
         InterventionManager.triggerAlert(AlertType.POSTURE_ALERT)
 
+        // Increment slouch count
+        lifecycleScope.launch { onSlouchDetected() }
+
         // Send notification
         sendPostureAlertNotification()
 
@@ -363,6 +377,56 @@ class ContextEngineService : LifecycleService() {
 
         notificationManager.notify(System.currentTimeMillis().toInt() % 10000 + 1000, notification)
         Log.d("ContextEngine", "Posture alert notification sent")
+    }
+
+    // --- Hourly Posture Snapshot ---
+
+    private suspend fun saveHourlyPostureSnapshot() {
+        if (!isPostureEnabled) return
+        
+        val now = System.currentTimeMillis()
+        
+        // Only save once per hour
+        if (now - lastPostureSnapshotTime < postureSnapshotInterval) return
+        
+        // Get current posture state from fusion engine
+        val currentPosture = postureFusionEngine.getCurrentPosture()
+        val score = when (currentPosture.status) {
+            PostureStatus.GOOD -> 100
+            PostureStatus.FAIR -> 60
+            PostureStatus.POOR -> 30
+            PostureStatus.UNKNOWN -> 0
+        }
+        
+        val snapshot = PostureSnapshot(
+            score = score,
+            status = currentPosture.status.name,
+            angle = currentPosture.eulerAngleX,
+            slouchDurationSeconds = (postureFusionEngine.consecutivePoorPostureDurationMs / 1000).toInt(),
+            timestamp = now
+        )
+        
+        // Try to save to Firestore (user ID would come from auth - skip if not authenticated)
+        try {
+            // Note: In production, get userId from FirebaseAuth.getInstance().currentUser
+            // For now, we just log - the UI will handle authenticated users
+            Log.d("ContextEngine", "Would save posture snapshot: $snapshot")
+            lastPostureSnapshotTime = now
+        } catch (e: Exception) {
+            Log.e("ContextEngine", "Error saving posture snapshot", e)
+        }
+    }
+
+    // Increment slouch count when poor posture is detected
+    private suspend fun onSlouchDetected() {
+        if (!isPostureEnabled) return
+        
+        try {
+            postureHistoryRepo.incrementSlouchCount()
+            Log.d("ContextEngine", "Slouch count incremented")
+        } catch (e: Exception) {
+            Log.e("ContextEngine", "Error incrementing slouch count", e)
+        }
     }
 
     private fun createPostureAlertChannel() {
