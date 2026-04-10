@@ -62,6 +62,7 @@ import com.example.mindfulflow.ui.screens.ExercisesScreen
 import com.example.mindfulflow.ui.screens.HomeScreen
 import com.example.mindfulflow.ui.screens.OnboardingScreen
 import com.example.mindfulflow.ui.screens.PostureScreen
+import com.example.mindfulflow.ui.screens.PostureSettingsScreen
 import com.example.mindfulflow.ui.screens.ProfileScreen
 import com.example.mindfulflow.ui.screens.ScreenTimeScreen
 import com.example.mindfulflow.ui.screens.ChatViewModel
@@ -214,6 +215,12 @@ fun MindfulFlowApp(highlightedExerciseId: String? = null) {
                 ) { backStackEntry ->
                     val highlightedId = backStackEntry.arguments?.getString("exerciseId")
                     ExercisesScreen(highlightedExerciseId = highlightedId)
+                }
+                composable("posture_settings") {
+                    PostureSettingsScreen(
+                        onNavigateBack = { navController.popBackStack() },
+                        onStartCalibration = { /* TODO: Trigger calibration flow */ }
+                    )
                 }
             }
         }

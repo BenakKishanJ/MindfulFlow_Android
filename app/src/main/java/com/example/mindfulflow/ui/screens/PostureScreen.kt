@@ -399,7 +399,7 @@ fun PostureScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { /* TODO: Navigate to posture settings */ }
+                            .clickable { navController?.navigate("posture_settings") }
                             .padding(vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
