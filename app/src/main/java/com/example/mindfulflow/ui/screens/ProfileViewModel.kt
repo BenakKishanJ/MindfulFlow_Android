@@ -7,6 +7,7 @@ import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.mindfulflow.repository.AppCategoryRepository
+import com.example.mindfulflow.repository.ThresholdMinutes
 import com.example.mindfulflow.services.ContextEngineService
 import com.example.mindfulflow.services.OverlayService
 import com.google.firebase.auth.FirebaseAuth
@@ -14,6 +15,8 @@ import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 class ProfileViewModel(application: Application) : AndroidViewModel(application) {
@@ -40,6 +43,16 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
     private val _isPostureEnabled = MutableStateFlow(false)
     val isPostureEnabled: StateFlow<Boolean> = _isPostureEnabled.asStateFlow()
 
+    // Scan settings
+    private val _scanDuration = MutableStateFlow(15)
+    val scanDuration: StateFlow<Int> = _scanDuration.asStateFlow()
+
+    private val _scanIntervalDistraction = MutableStateFlow(120)
+    val scanIntervalDistraction: StateFlow<Int> = _scanIntervalDistraction.asStateFlow()
+
+    private val _scanIntervalNormal = MutableStateFlow(300)
+    val scanIntervalNormal: StateFlow<Int> = _scanIntervalNormal.asStateFlow()
+
     init {
         fetchUserData()
         // Load persistent tracking state
@@ -53,6 +66,16 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
             repo.isPostureEnabled().collect { enabled ->
                 _isPostureEnabled.value = enabled
             }
+        }
+        // Load scan settings
+        viewModelScope.launch {
+            repo.getScanDuration().collect { _scanDuration.value = it }
+        }
+        viewModelScope.launch {
+            repo.getScanIntervalDistraction().collect { _scanIntervalDistraction.value = it }
+        }
+        viewModelScope.launch {
+            repo.getScanIntervalNormal().collect { _scanIntervalNormal.value = it }
         }
     }
 
@@ -125,5 +148,98 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
 
     fun clearMessage() {
         _updateMessage.value = null
+    }
+
+    fun setScanDuration(seconds: Int) {
+        viewModelScope.launch {
+            repo.saveScanDuration(seconds)
+        }
+    }
+
+    fun setScanIntervalDistraction(seconds: Int) {
+        viewModelScope.launch {
+            repo.saveScanIntervalDistraction(seconds)
+        }
+    }
+
+    fun setScanIntervalNormal(seconds: Int) {
+        viewModelScope.launch {
+            repo.saveScanIntervalNormal(seconds)
+        }
+    }
+
+    // Threshold data
+    val thresholdMinutes: StateFlow<ThresholdMinutes> = repo.getThresholdMinutes()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ThresholdMinutes(30, 180))
+    
+    // Save custom threshold
+    fun saveCustomThreshold(distractionMinutes: Int, totalMinutes: Int) {
+        viewModelScope.launch {
+            repo.saveCustomThreshold(distractionMinutes, totalMinutes)
+        }
+    }
+    
+    // AI Insights
+    private val _insightsText = MutableStateFlow<String?>(null)
+    val insightsText: StateFlow<String?> = _insightsText.asStateFlow()
+    
+    private val _isGeneratingInsights = MutableStateFlow(false)
+    val isGeneratingInsights: StateFlow<Boolean> = _isGeneratingInsights.asStateFlow()
+    
+    // Generate AI insights based on usage data
+    fun generateInsights(usageData: List<AppUsageData>) {
+        if (_isGeneratingInsights.value) return
+        
+        viewModelScope.launch {
+            _isGeneratingInsights.value = true
+            try {
+                val summary = buildString {
+                    appendLine("## Your Screen Time Insights")
+                    appendLine()
+                    
+                    val totalMs = usageData.sumOf { it.timeInForegroundMs }
+                    val totalMinutes = totalMs / 60_000
+                    val hours = totalMinutes / 60
+                    val mins = totalMinutes % 60
+                    
+                    appendLine("**Total Screen Time:** ${hours}h ${mins}m")
+                    appendLine()
+                    
+                    val distractionApps = usageData.filter { 
+                        it.category in listOf("Social", "Games", "Entertainment") 
+                    }.take(3)
+                    
+                    if (distractionApps.isNotEmpty()) {
+                        appendLine("### Top Time Consumers:")
+                        distractionApps.forEach { app ->
+                            val appMins = app.timeInForegroundMs / 60_000
+                            appendLine("- ${app.appName}: ${appMins} min")
+                        }
+                        appendLine()
+                    }
+                    
+                    // Add personalized tip
+                    val topCategory = usageData.groupBy { it.category }
+                        .maxByOrNull { it.value.sumOf { d -> d.timeInForegroundMs } }?.key ?: "Utility"
+                    
+                    appendLine("### Recommendation:")
+                    appendLine(
+                        when (topCategory) {
+                            "Social" -> "Consider setting specific times for social media to reduce mindless scrolling."
+                            "Games" -> "Try the 20-20-20 rule: every 20 minutes, look at something 20 feet away for 20 seconds."
+                            "Entertainment" -> "Set a daily limit for streaming apps to prevent binge-watching."
+                            "Productivity" -> "Great job staying productive! Remember to take regular breaks."
+                            else -> "Review your app usage to identify areas for improvement."
+                        }
+                    )
+                }
+                _insightsText.value = summary
+            } catch (e: Exception) {
+                Log.e("ProfileVM", "Error generating insights", e)
+                _insightsText.value = "Unable to generate insights. Please try again."
+            } finally {
+                _isGeneratingInsights.value = false
+            }
+        }
     }
 }
