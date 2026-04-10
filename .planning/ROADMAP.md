@@ -43,20 +43,20 @@
 - [ ] 16-01-PLAN.md — EyeHealthViewModel + real-time data wiring
 
 ## Phase 17: Posture (Extended)
-- [POSTURE-01] Live posture status display
-- [POSTURE-02] Real-time score and angle
-- [POSTURE-03] Posture history storage
-- [POSTURE-04] Slouch count tracking
-- [POSTURE-05] Trend charts
-- [POSTURE-06] Exercise deep links
-- [POSTURE-07] Settings navigation
+- [x] [POSTURE-01] Live posture status display
+- [x] [POSTURE-02] Real-time score and angle
+- [x] [POSTURE-03] Posture history storage
+- [x] [POSTURE-04] Slouch count tracking
+- [x] [POSTURE-05] Trend charts
+- [x] [POSTURE-06] Exercise deep links
+- [x] [POSTURE-07] Settings navigation
 
 **Plans:** 5 plans
-- [ ] 17-01-PLAN.md — Wire live posture data
-- [ ] 17-02-PLAN.md — Posture history storage
-- [ ] 17-03-PLAN.md — Load history for charts
-- [ ] 17-04-PLAN.md — Exercise deep links
-- [ ] 17-05-PLAN.md — Settings navigation
+- [x] 17-01-PLAN.md — Wire live posture data
+- [x] 17-02-PLAN.md — Posture history storage
+- [x] 17-03-PLAN.md — Load history for charts
+- [x] 17-04-PLAN.md — Exercise deep links
+- [x] 17-05-PLAN.md — Settings navigation
 
 ## Phase 18: Homepage Redesign
 - [ ] V3.0 palette integration
