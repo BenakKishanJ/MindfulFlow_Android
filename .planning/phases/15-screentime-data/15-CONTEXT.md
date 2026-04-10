@@ -1,63 +1,121 @@
 # Phase 15: ScreenTime Data Integration - Context
 
-## Decisions
+**Gathered:** 2026-04-10
+**Status:** Ready for planning
+
+<domain>
+## Phase Boundary
+
+Wire `ScreenTimeScreen` to real usage data from `ScreenTimeViewModel`, replacing all hardcoded placeholders with reactive data from Android's `UsageStatsManager`.
+
+This phase delivers:
+- Real screen time totals (not 263 min)
+- Real category percentages (not 38%/45%)
+- Real top distraction app (not "Instagram")
+- Time span selector (Today/Week/Month)
+- Loading and empty states
+
+</domain>
+
+<decisions>
+## Implementation Decisions
 
 ### Locked Requirements
-1. **Wire ScreenTimeScreen to real data from ScreenTimeViewModel** — ScreenTimeViewModel already provides `usageData: StateFlow<List<AppUsageData>>` and `selectedTimeSpan: StateFlow<TimeSpan>`. Must use these, not build alternative data sources.
+- **D-01:** Wire ScreenTimeScreen to ScreenTimeViewModel.usageData — Must use existing StateFlows
+- **D-02:** Remove hardcoded placeholders — Real totals, percentages, top apps
+- **D-03:** Time span selection UI — Today/Week/Month selector
+- **D-04:** App categorization UI — Organized by category with AI + manual edit
+- **D-05:** Threshold display & modify — Show and allow editing daily limit
+- **D-06:** AI insights card — Gemini-powered suggestions with refresh
+- **D-07:** Charts & analytics — Vico-powered trends
 
-2. **Remove hardcoded placeholders** — All hardcoded values in ScreenTimeScreen must be replaced:
-   - `263 min` → Real total from usageData aggregation
-   - `38%` → Real percentage computed from usageData
-   - `45%` → Real percentage computed from usageData
-   - `"Instagram"` → Real top distraction app from usageData
-   - Hardcoded 7-day chart → Real aggregated data
+### Agent's Discretion (Decided Details)
+- **Chart:** **DECIDED: Both** — 7-day trend + category breakdown
+- **Percentages:** **DECIDED: Android category strings** — Simple string matching
+- **Empty state:** **DECIDED: Show zero** — "0m" when no usage
+- **Icons:** **DECIDED: Yes** — Use AppUsageData.icon
 
-3. **Time span selection UI** — Implement Today/Week/Month selector that calls `screenTimeViewModel.setTimeSpan()`. Must use existing `TimeSpan` enum from ScreenTimeViewModel.
+</decisions>
 
-4. **AppCategoryRepository integration** — Use repository for category mapping display. The ViewModel uses Android categories ("Social", "Games"), Repository uses custom categories ("DISTRACTION", "PRODUCTIVITY", "UTILITY"). Need to decide whether to:
-   - Display Android categories as-is (simpler, matches ViewModel data)
-   - Map to Repository categories for consistency (more complex)
+<canonical_refs>
+## Canonical References
 
-### Discretion (Agent Can Decide)
+**Downstream agents MUST read these before planning:**
 
-1. **Chart visualization approach** — The existing `ScreenTimeBarChartCard()` uses hardcoded data. Decide:
-   - Keep as is but populate with real 7-day data
-   - Replace with horizontal bar chart for individual apps
-   - Add both (7-day trend + top apps breakdown)
+### Codebase
+- `app/src/main/java/com/example/mindfulflow/ui/screens/ScreenTimeViewModel.kt` — ViewModel providing StateFlows
+- `app/src/main/java/com/example/mindfulflow/ui/screens/ScreenTimeScreen.kt` — UI to wire
+- `.planning/codebase/CONVENTIONS.md` — Code style and patterns
 
-2. **Percentage calculation** — How to handle categories:
-   - Option A: Filter by Android category strings ("Social", "Games")
-   - Option B: Cross-reference with AppCategoryRepository
-   - Option C: Combine both (Android category + user overrides from Repository)
+### Project
+- `.planning/PROJECT.md` — Core value and constraints
+- `.planning/codebase/STACK.md` — Technology stack
 
-3. **Empty state handling** — What to show when usageData is empty (first launch, no permissions):
-   - Current empty state from `hasData` check is based on tracking enabled
-   - Should add loading state while `isLoading` is true
-   - Should handle zero-usage gracefully
+</canonical_refs>
 
-4. **Icon display** — AppUsageData includes `icon: Drawable?`. Decide:
-   - Display app icons in top apps list
-   - Keep current icon-based approach (keep placeholder icons for now)
+<code_context>
+## Existing Code Insights
 
-### Deferred Ideas (Out of Scope)
+### Reusable Assets
+- `ScreenTimeViewModel` — Already provides `usageData`, `selectedTimeSpan`, `isLoading` StateFlows
+- `TimeSpan` enum — Already defined (TODAY, WEEK, MONTH)
+- `AppUsageData` — Already includes `icon: Drawable?`
 
-1. **Historical data comparison** — "+12% vs 7-day avg" is currently hardcoded. This requires computing historical averages which is more complex. Defer to future phase.
+### Established Patterns
+- StateFlow + collectAsState() — Standard Compose pattern
+- ViewModel with viewModel() factory — Used elsewhere in codebase
 
-2. **Daily limit UI** — Settings section shows "4 hours" placeholder. Defer setting implementation to future phase.
+### Integration Points
+- ScreenTimeScreen parameter: Add `screenTimeViewModel: ScreenTimeViewModel = viewModel()`
+- Call `screenTimeViewModel.setTimeSpan(TimeSpan.TODAY)` on chip click
 
-3. **Quiet hours UI** — Settings section shows "10 PM - 7 AM" placeholder. Defer setting implementation to future phase.
+</code_context>
 
-4. **Exercise recommendations** — Currently shows static list. Could eventually be personalized based on usage patterns. Defer to future phase.
+<specifics>
+## Specific Ideas
 
-## Phase Requirements
+1. **App Categorization UI**
+   - Show all apps organized by category (Distraction, Productivity, Utility)
+   - "Categorize with AI" button — re-runs AI categorization
+   - Manual edit — tap app to change category from dropdown
+   - Search/filter to find apps easily
 
-| ID | Description |
-|----|-------------|
-| ST-01 | Wire ScreenTimeScreen to ScreenTimeViewModel.usageData |
-| ST-02 | Replace hardcoded totalMinutes (263) with computed value |
-| ST-03 | Replace hardcoded percentages (38%, 45%) with computed values |
-| ST-04 | Replace hardcoded top app ("Instagram") with real data |
-| ST-05 | Add time span selector (Today/Week/Month) UI |
-| ST-06 | Wire time span selector to ViewModel.setTimeSpan() |
-| ST-07 | Add loading state while isLoading is true |
-| ST-08 | Wire bar chart to real aggregated data |
+2. **Screen Time Display**
+   - Hero card: Total daily screen time in "Xh Ym" format
+   - Distraction/Productivity breakdown with percentages
+   - Top distraction app with time
+   - Top productive app with time
+   - Time span selector (Today/Week/Month) for all stats
+
+3. **Threshold Display & Modify**
+   - Show current daily limit (e.g., "4 hours")
+   - "Modify" button opens picker (1-8 hours)
+   - Threshold stored in DataStore via AppCategoryRepository
+
+4. **Charts & Analytics**
+   - 7-day bar chart for daily totals
+   - Category pie/donut chart (optional)
+   - Vico library available but not wired
+
+5. **AI Insights Card**
+   - Display AI-generated insights/suggestions
+   - Include markdown rendering (Multiplatform Markdown Renderer M3 available)
+   - "Refresh" button to get new insights with current data
+   - Call Gemini API with usage summary
+
+</specifics>
+
+<deferred>
+## Deferred Ideas
+
+1. **Historical comparison** — +12% vs 7-day avg (future analytics phase)
+2. **Personalized exercises** — Based on usage patterns (future phase)
+3. **Quiet hours UI** — Separate settings phase
+4. **Forward head posture** — V2.0 posture phase (out of scope)
+
+</deferred>
+
+---
+
+*Phase: 15-screentime-data*
+*Context gathered: 2026-04-10*
