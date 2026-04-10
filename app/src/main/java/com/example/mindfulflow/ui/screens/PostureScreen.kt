@@ -1,6 +1,7 @@
 package com.example.mindfulflow.ui.screens
 
 import android.content.Intent
+import android.util.Log
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -27,7 +28,10 @@ import com.example.mindfulflow.InterventionManager
 import com.example.mindfulflow.PostureStatus
 import com.example.mindfulflow.R
 import com.example.mindfulflow.repository.AppCategoryRepository
+import com.example.mindfulflow.repository.PostureHistoryRepository
 import com.example.mindfulflow.services.ContextEngineService
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
 import com.example.mindfulflow.ui.components.BentoCard
 import com.example.mindfulflow.ui.components.BentoLineChart
 import com.example.mindfulflow.ui.components.EmptyStateCard
@@ -75,6 +79,25 @@ fun PostureScreen(
 
     // Placeholder for posture trend - will be loaded from repository in plan 17-03
     var postureTrend by remember { mutableStateOf(listOf<Float>()) }
+    var isHistoryLoading by remember { mutableStateOf(false) }
+
+    // Load posture history from Firestore if authenticated
+    LaunchedEffect(Unit) {
+        val currentUser = FirebaseAuth.getInstance().currentUser
+        if (currentUser != null) {
+            isHistoryLoading = true
+            try {
+                val postureHistoryRepo = PostureHistoryRepository(context, FirebaseFirestore.getInstance())
+                postureHistoryRepo.getDailyAveragedScores(currentUser.uid, 7).collect { scores ->
+                    postureTrend = scores
+                    isHistoryLoading = false
+                }
+            } catch (e: Exception) {
+                Log.e("PostureScreen", "Error loading posture history", e)
+                isHistoryLoading = false
+            }
+        }
+    }
 
     if (!isPostureEnabled) {
         EmptyStateCard(
@@ -264,19 +287,31 @@ fun PostureScreen(
 
         // --- POSTURE TREND CHART ---
         item {
-            Text(
-                text = "7-Day Trend",
-                fontSize = 18.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onBackground
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "7-Day Trend",
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onBackground
+                )
+                if (isHistoryLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(16.dp),
+                        strokeWidth = 2.dp
+                    )
+                }
+            }
         }
 
         item {
             BentoLineChart(
-                values = postureTrend,
+                values = if (postureTrend.isNotEmpty() && postureTrend.any { it > 0 }) postureTrend else listOf(0f, 0f, 0f, 0f, 0f, 0f, 0f),
                 label = "Posture Score",
-                isActive = true
+                isActive = !isHistoryLoading && postureTrend.isNotEmpty() && postureTrend.any { it > 0 }
             )
         }
 
