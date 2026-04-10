@@ -48,6 +48,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.mindfulflow.R
 import com.example.mindfulflow.OcularHealthStatus
 import com.example.mindfulflow.services.ContextEngineService
+import com.example.mindfulflow.ui.components.BentoCard
 import com.example.mindfulflow.ui.components.EmptyStateCard
 import com.example.mindfulflow.ui.theme.BricolageGrotesque
 import com.example.mindfulflow.ui.theme.Cerulean
@@ -62,9 +63,7 @@ fun EyeHealthScreen(
     profileViewModel: ProfileViewModel = viewModel()
 ) {
     val context = LocalContext.current
-
     val eyeHealthViewModel: EyeHealthViewModel = viewModel()
-
     val ocularState by eyeHealthViewModel.ocularState.collectAsState()
     val isTrackingEnabled by profileViewModel.isTrackingEnabled.collectAsState(initial = false)
 
@@ -94,41 +93,16 @@ fun EyeHealthScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .padding(horizontal = 16.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(
-                    text = "Eye Health",
-                    fontFamily = BricolageGrotesque,
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 28.sp,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(120.dp)
-                        .clip(RoundedCornerShape(24.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(
-                            imageVector = Icons.Filled.Visibility,
-                            contentDescription = null,
-                            modifier = Modifier.size(48.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = "Illustration placeholder",
-                            fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-                        )
-                    }
-                }
-            }
+            Text(
+                text = "Eye Health",
+                fontFamily = BricolageGrotesque,
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = 28.sp,
+                color = MaterialTheme.colorScheme.onBackground
+            )
         }
 
         item {
@@ -139,32 +113,26 @@ fun EyeHealthScreen(
         }
 
         item {
-            NextSessionCard(nextSession = eyeHealthViewModel.nextSessionTime)
-        }
-
-        item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                EyeHealthStatCard(
+                EyeStatCard(
                     label = "Total Blinks",
                     value = eyeHealthViewModel.totalBlinksFormatted,
-                    icon = Icons.Filled.BrightnessLow,
                     modifier = Modifier.weight(1f)
                 )
-                EyeHealthStatCard(
+                EyeStatCard(
                     label = "Status",
                     value = eyeHealthViewModel.statusText,
-                    icon = Icons.Filled.CheckCircle,
-                    iconTint = statusColor,
+                    valueColor = statusColor,
                     modifier = Modifier.weight(1f)
                 )
             }
         }
 
         item {
-            BlinkRateChartCard()
+            NextSessionCard(nextSession = eyeHealthViewModel.nextSessionTime)
         }
 
         item {
@@ -195,15 +163,9 @@ private fun BlinkRateCard(bpm: Int, confidence: String) {
         else -> DistractionRed
     }
 
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = FrozenWater
-        ),
-        shape = RoundedCornerShape(24.dp)
-    ) {
+    BentoCard(isActive = true) {
         Column(
-            modifier = Modifier.padding(20.dp),
+            modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -221,13 +183,18 @@ private fun BlinkRateCard(bpm: Int, confidence: String) {
                     color = FrozenWater
                 )
             }
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "$bpm BPM",
+                text = "$bpm",
                 fontFamily = JetBrainsMono,
                 fontWeight = FontWeight.ExtraBold,
-                fontSize = 48.sp,
+                fontSize = 56.sp,
                 color = FrozenWater
+            )
+            Text(
+                text = "BPM",
+                fontSize = 14.sp,
+                color = FrozenWater.copy(alpha = 0.7f)
             )
             Spacer(modifier = Modifier.height(8.dp))
             Box(
@@ -248,35 +215,23 @@ private fun BlinkRateCard(bpm: Int, confidence: String) {
 }
 
 @Composable
-private fun EyeHealthStatCard(
+private fun EyeStatCard(
     label: String,
     value: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    iconTint: androidx.compose.ui.graphics.Color = FrozenWater,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    valueColor: androidx.compose.ui.graphics.Color = FrozenWater
 ) {
-    Card(
-        modifier = modifier,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        shape = RoundedCornerShape(24.dp)
-    ) {
+    BentoCard(modifier = modifier) {
         Column(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                modifier = Modifier.size(24.dp),
-                tint = iconTint
-            )
-            Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = value,
                 fontFamily = JetBrainsMono,
                 fontWeight = FontWeight.ExtraBold,
-                fontSize = 20.sp,
-                color = MaterialTheme.colorScheme.onSurface
+                fontSize = 24.sp,
+                color = valueColor
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
@@ -289,90 +244,30 @@ private fun EyeHealthStatCard(
 }
 
 @Composable
-private fun BlinkRateChartCard() {
-    val days = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
-    val bpmValues = listOf(12, 15, 11, 18, 14, 16, 14)
-    val maxBpm = bpmValues.maxOrNull() ?: 1
-
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        shape = RoundedCornerShape(24.dp)
-    ) {
-        Column(modifier = Modifier.padding(20.dp)) {
-            Text(
-                text = "7-Day Blink Rate",
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth().height(120.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.Bottom
-            ) {
-                days.forEachIndexed { index, day ->
-                    val barHeight = (bpmValues[index].toFloat() / maxBpm.toFloat()) * 100.dp.value
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .width(24.dp)
-                                .height(barHeight.dp)
-                                .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
-                                .background(
-                                    if (index == 6) FrozenWater else FrozenWater.copy(alpha = 0.4f)
-                                )
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = day,
-                            fontSize = 10.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
 private fun NextSessionCard(nextSession: String) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = Cerulean.copy(alpha = 0.15f)
-        ),
-        shape = RoundedCornerShape(24.dp)
-    ) {
+    BentoCard(isActive = false) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
                 imageVector = Icons.Filled.Visibility,
                 contentDescription = null,
-                modifier = Modifier.size(32.dp),
+                modifier = Modifier.size(24.dp),
                 tint = Cerulean
             )
-            Spacer(modifier = Modifier.width(16.dp))
+            Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = "Next Session",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp,
-                    color = Cerulean
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
                     text = nextSession,
-                    fontSize = 13.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = Cerulean
                 )
             }
         }
@@ -382,22 +277,16 @@ private fun NextSessionCard(nextSession: String) {
 @Composable
 private fun EyeExerciseCard(exercise: EyeExerciseItem) {
     val context = LocalContext.current
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null
-            ) {
-                Toast.makeText(context, "Starting: ${exercise.title}", Toast.LENGTH_SHORT).show()
-            },
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        shape = RoundedCornerShape(24.dp)
-    ) {
+    BentoCard(isActive = false) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null
+                ) {
+                    Toast.makeText(context, "Starting: ${exercise.title}", Toast.LENGTH_SHORT).show()
+                },
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
@@ -420,20 +309,12 @@ private fun EyeExerciseCard(exercise: EyeExerciseItem) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            Spacer(modifier = Modifier.width(8.dp))
             Column(horizontalAlignment = Alignment.End) {
                 Text(
                     text = exercise.duration,
                     fontFamily = JetBrainsMono,
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Icon(
-                    imageVector = Icons.Filled.PlayArrow,
-                    contentDescription = "Start exercise",
-                    modifier = Modifier.size(24.dp),
-                    tint = WillowGreen
                 )
             }
         }
