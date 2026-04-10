@@ -39,6 +39,9 @@
 - [ ] Ocular health status
 - [ ] Eye break reminders
 
+**Plans:** 1 plan
+- [ ] 16-01-PLAN.md — EyeHealthViewModel + real-time data wiring
+
 ## Phase 17: Posture (Extended)
 - [ ] Live posture data wiring
 - [ ] Firestore history storage
