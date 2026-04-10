@@ -19,3 +19,40 @@
 ## Phase 5: Homepage
 - [ ] Aggregate all service data into `HomeScreen` dashboard.
 - [ ] Final UI polish and navigation flow verification.
+
+## Phase 15: ScreenTime Data (Extended)
+- [ ] App categorization UI with AI + manual edit
+- [ ] Threshold display and modify
+- [ ] AI insights card with refresh
+- [ ] Charts and analytics
+
+**Plans:** 6 plans
+- [ ] 15-01-PLAN.md — ScreenTime Data Integration (existing)
+- [ ] 15-02-PLAN.md — Wire real data to ScreenTimeScreen
+- [ ] 15-03-PLAN.md — App categorization UI
+- [ ] 15-04-PLAN.md — Threshold display & modify
+- [ ] 15-05-PLAN.md — AI insights card
+- [ ] 15-06-PLAN.md — Charts & analytics
+
+## Phase 16: Eye Health (Extended)
+- [ ] Real-time blink rate display
+- [ ] Ocular health status
+- [ ] Eye break reminders
+
+## Phase 17: Posture (Extended)
+- [ ] Live posture data wiring
+- [ ] Firestore history storage
+- [ ] Charts
+
+## Phase 18: Homepage Redesign
+- [ ] V3.0 palette integration
+- [ ] Bento layout with key metrics
+
+## Phase 19: Bubble Integration
+- [ ] Show screen time in bubble overlay
+- [ ] Display threshold proximity
+- [ ] Show distraction time
+- [ ] Real-time updates during tracking
+
+**Plans:** 1 plan
+- [ ] 19-01-PLAN.md — Bubble Integration (data fields + UI restructure + rescan)
