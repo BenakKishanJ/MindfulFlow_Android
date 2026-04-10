@@ -228,6 +228,13 @@ class ContextEngineService : LifecycleService() {
                         analyzeBlinksAndPosture()
                     }
 
+                    // 9. Check for rescan request from bubble
+                    if (InterventionManager.rescanRequested.value) {
+                        Log.d("ContextEngine", "Rescan requested from bubble")
+                        analyzeBlinksAndPosture()
+                        InterventionManager.clearRescanRequest()
+                    }
+
                 } catch (e: Exception) {
                     Log.e("ContextEngine", "Error in tracking loop", e)
                 }
@@ -572,6 +579,10 @@ class ContextEngineService : LifecycleService() {
                         val nextSampleTime = System.currentTimeMillis() + interval
                         Log.d("ContextEngine", "Next sample scheduled in ${interval/1000}s (at $nextSampleTime)")
 
+                        // Publish scan timestamps to InterventionManager
+                        val now = System.currentTimeMillis()
+                        InterventionManager.updateScanTimestamps(now, now, nextSampleTime)
+
                     } catch (e: Exception) {
                         Log.e("ContextEngine", "Camera binding failed", e)
                         InterventionManager.updateOcularStatus(OcularHealthStatus.UNKNOWN, 0)
@@ -623,5 +634,17 @@ class ContextEngineService : LifecycleService() {
     override fun onBind(intent: Intent): IBinder? {
         super.onBind(intent)
         return null
+    }
+
+    /**
+     * Manual rescan trigger — called from bubble's rescan button.
+     * Resets interval timers to trigger immediate camera analysis.
+     */
+    fun runRescan() {
+        Log.d("ContextEngine", "Manual rescan triggered from bubble")
+        // Reset interval to trigger immediate analysis
+        lastBlinkCheckTime = 0L
+        // Run analysis immediately
+        analyzeBlinksAndPosture()
     }
 }

@@ -39,6 +39,9 @@ import com.example.mindfulflow.PostureStatus
 import com.example.mindfulflow.R
 import com.example.mindfulflow.ui.theme.*
 import kotlinx.coroutines.delay
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 @Composable
 fun MindfulBubble(
@@ -47,6 +50,7 @@ fun MindfulBubble(
     onSnooze: () -> Unit = {},
     onOpenExercises: () -> Unit = {},
     onExpandCollapse: () -> Unit = {},
+    onRescan: () -> Unit = {},
     isSnoozed: Boolean = false,
     isAlerting: Boolean = false,
     modifier: Modifier = Modifier
@@ -153,28 +157,35 @@ fun MindfulBubble(
                     headerIcon = Icons.Default.AccessTime,
                     contentColor = Black
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(
-                            text = "${state.distractionTimeMinutes}m",
-                            fontFamily = JetBrainsMono,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 16.sp,
-                            color = Black
-                        )
-                        Text(
-                            text = state.currentCategory.name,
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 13.sp,
-                            color = when (state.currentCategory) {
-                                AppCategory.DISTRACTION -> DistractionRed
-                                AppCategory.PRODUCTIVITY -> Cerulean
-                                else -> WillowGreen
-                            }
-                        )
-                    }
+                    // Primary: Total screen time
+                    Text(
+                        text = "${state.totalScreenTimeMinutes}m total",
+                        fontFamily = JetBrainsMono,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 16.sp,
+                        color = Black
+                    )
+                    // Secondary: Distraction time
+                    Text(
+                        text = "${state.distractionTimeMinutes}m distraction",
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 13.sp,
+                        color = if (state.currentCategory == AppCategory.DISTRACTION) DistractionRed else Color.Gray
+                    )
+                    // Threshold proximity
+                    val remainingMinutes = calculateRemainingMinutes(state.thresholdMinutes, state.distractionTimeMinutes)
+                    Text(
+                        text = if (state.distractionTimeMinutes >= state.thresholdMinutes) "Over limit!" else "$remainingMinutes min left",
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 14.sp,
+                        color = if (state.distractionTimeMinutes >= state.thresholdMinutes) DistractionRed else WillowGreen
+                    )
+                    // Last update timestamp
+                    Text(
+                        text = "Updated: ${formatTime(System.currentTimeMillis())}",
+                        fontSize = 11.sp,
+                        color = Color.Gray
+                    )
                 }
 
                 // Section 2: Eye Health (FrozenWater header)
@@ -184,24 +195,33 @@ fun MindfulBubble(
                     headerIcon = Icons.Default.Visibility,
                     contentColor = Black
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(
-                            text = "${state.bpm} BPM",
-                            fontFamily = JetBrainsMono,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 16.sp,
-                            color = Black
-                        )
-                        Text(
-                            text = statusText,
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 13.sp,
-                            color = statusColor
-                        )
-                    }
+                    // Primary: BPM value
+                    Text(
+                        text = "${state.bpm} BPM",
+                        fontFamily = JetBrainsMono,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 16.sp,
+                        color = Black
+                    )
+                    // Secondary: Status
+                    Text(
+                        text = statusText,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 13.sp,
+                        color = statusColor
+                    )
+                    // Last scan timestamp
+                    Text(
+                        text = "Last: ${formatTime(state.lastEyeScan)}",
+                        fontSize = 11.sp,
+                        color = Color.Gray
+                    )
+                    // Next scan timestamp
+                    Text(
+                        text = "Next: ${formatTime(state.nextScheduledScan)}",
+                        fontSize = 11.sp,
+                        color = Color.Gray
+                    )
                 }
 
                 // Section 3: Posture (WillowGreen header)
@@ -212,6 +232,19 @@ fun MindfulBubble(
                     contentColor = Black
                 ) {
                     PostureStatusIndicator(status = state.postureStatus)
+
+                    // Last scan timestamp
+                    Text(
+                        text = "Last: ${formatTime(state.lastPostureScan)}",
+                        fontSize = 11.sp,
+                        color = Color.Gray
+                    )
+                    // Next scan timestamp
+                    Text(
+                        text = "Next: ${formatTime(state.nextScheduledScan)}",
+                        fontSize = 11.sp,
+                        color = Color.Gray
+                    )
 
                     if (state.postureStatus == PostureStatus.POOR) {
                         Spacer(modifier = Modifier.height(8.dp))
@@ -230,6 +263,26 @@ fun MindfulBubble(
                         }
                     }
                 }
+
+                // Rescan button
+                OutlinedButton(
+                    onClick = onRescan,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Cerulean)
+                ) {
+                    Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("Rescan Now", fontWeight = FontWeight.SemiBold)
+                }
+
+                // Next auto-scan indicator
+                Text(
+                    text = "Next auto-scan: ${formatTime(state.nextScheduledScan)}",
+                    fontSize = 11.sp,
+                    color = Color.Gray,
+                    modifier = Modifier.fillMaxWidth()
+                )
 
                 // Action Buttons
                 Spacer(modifier = Modifier.height(4.dp))
@@ -363,4 +416,21 @@ private fun SectionCard(
         }
         Column(content = content)
     }
+}
+
+/**
+ * Formats a timestamp as "HH:MM AM/PM"
+ */
+private fun formatTime(timestamp: Long): String {
+    if (timestamp == 0L) return "--:-- --"
+    val sdf = SimpleDateFormat("h:mm a", Locale.getDefault())
+    return sdf.format(Date(timestamp))
+}
+
+/**
+ * Calculates remaining minutes until threshold is exceeded.
+ */
+private fun calculateRemainingMinutes(thresholdMinutes: Int, distractionMinutes: Int): Int {
+    val remaining = thresholdMinutes - distractionMinutes
+    return if (remaining < 0) 0 else remaining
 }

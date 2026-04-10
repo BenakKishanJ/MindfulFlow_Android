@@ -139,6 +139,7 @@ class OverlayService : Service(), ViewModelStoreOwner, SavedStateRegistryOwner {
                         startActivity(intent)
                     },
                     onExpandCollapse = { triggerExpandCollapseHaptic() },
+                    onRescan = { InterventionManager.requestRescan() },
                     isSnoozed = isSnoozed,
                     isAlerting = isAlerting
                 )

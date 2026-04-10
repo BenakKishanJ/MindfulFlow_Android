@@ -12,16 +12,25 @@ enum class PostureStatus { GOOD, FAIR, POOR, UNKNOWN }
 data class InterventionState(
     val currentCategory: AppCategory = AppCategory.IGNORE,
     val distractionTimeMinutes: Int = 0,
+    val totalScreenTimeMinutes: Int = 0,
+    val thresholdMinutes: Int = 30,
     val ocularStatus: OcularHealthStatus = OcularHealthStatus.UNKNOWN,
     val bpm: Int = 0,
     val alertType: AlertType = AlertType.NONE,
     val postureStatus: PostureStatus = PostureStatus.UNKNOWN,
-    val eulerAngleX: Float = 0f
+    val eulerAngleX: Float = 0f,
+    val lastEyeScan: Long = 0L,
+    val lastPostureScan: Long = 0L,
+    val nextScheduledScan: Long = 0L
 )
 
 object InterventionManager {
     private val _state = MutableStateFlow(InterventionState())
     val state: StateFlow<InterventionState> = _state.asStateFlow()
+
+    // Rescan request flag - set by bubble, cleared by ContextEngineService
+    private val _rescanRequested = MutableStateFlow(false)
+    val rescanRequested: StateFlow<Boolean> = _rescanRequested.asStateFlow()
 
     fun updateAppState(category: AppCategory) {
         _state.value = _state.value.copy(currentCategory = category)
@@ -52,5 +61,34 @@ object InterventionManager {
     // Posture status updates for slouch detection
     fun updatePostureStatus(status: PostureStatus, eulerX: Float) {
         _state.value = _state.value.copy(postureStatus = status, eulerAngleX = eulerX)
+    }
+
+    // Update distraction threshold
+    fun updateThreshold(minutes: Int) {
+        _state.value = _state.value.copy(thresholdMinutes = minutes)
+    }
+
+    // Update total screen time
+    fun updateTotalScreenTime(minutes: Int) {
+        _state.value = _state.value.copy(totalScreenTimeMinutes = minutes)
+    }
+
+    // Update scan timestamps
+    fun updateScanTimestamps(lastEye: Long, lastPosture: Long, nextScan: Long) {
+        _state.value = _state.value.copy(
+            lastEyeScan = lastEye,
+            lastPostureScan = lastPosture,
+            nextScheduledScan = nextScan
+        )
+    }
+
+    // Request rescan from bubble
+    fun requestRescan() {
+        _rescanRequested.value = true
+    }
+
+    // Clear rescan request after processing
+    fun clearRescanRequest() {
+        _rescanRequested.value = false
     }
 }
