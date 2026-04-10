@@ -22,6 +22,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavHostController
+import com.example.mindfulflow.InterventionManager
 import com.example.mindfulflow.PostureStatus
 import com.example.mindfulflow.R
 import com.example.mindfulflow.repository.AppCategoryRepository
@@ -47,10 +49,32 @@ import com.example.mindfulflow.ui.theme.MindfulFlowTheme
  */
 @Composable
 fun PostureScreen(
-    profileViewModel: ProfileViewModel = viewModel()
+    profileViewModel: ProfileViewModel = viewModel(),
+    navController: NavHostController? = null
 ) {
     val context = LocalContext.current
     val isPostureEnabled by profileViewModel.isPostureEnabled.collectAsState(initial = false)
+
+    // Observe live data from InterventionManager
+    val interventionState by InterventionManager.state.collectAsState()
+    val postureStatus = interventionState.postureStatus
+    val currentAngle = interventionState.eulerAngleX
+
+    // Calculate posture score based on status
+    val postureScore = when (postureStatus) {
+        PostureStatus.GOOD -> 100
+        PostureStatus.FAIR -> 60
+        PostureStatus.POOR -> 30
+        PostureStatus.UNKNOWN -> 0
+    }
+
+    // Get slouch count and calibration status from repository
+    val appCategoryRepo = remember { AppCategoryRepository(context, com.google.firebase.firestore.FirebaseFirestore.getInstance()) }
+    val slouchCount by appCategoryRepo.slouchCountToday().collectAsState(initial = 0)
+    val isCalibrated by appCategoryRepo.isCalibrationComplete().collectAsState(initial = false)
+
+    // Placeholder for posture trend - will be loaded from repository in plan 17-03
+    var postureTrend by remember { mutableStateOf(listOf<Float>()) }
 
     if (!isPostureEnabled) {
         EmptyStateCard(
@@ -67,11 +91,6 @@ fun PostureScreen(
     }
 
     // Placeholder data — will be wired to real ViewModel in future phase
-    val postureStatus = PostureStatus.GOOD
-    val postureScore = 78
-    val slouchCount = 12
-    val isCalibrated = true
-    val postureTrend = listOf(65f, 70f, 68f, 72f, 75f, 74f, 78f)
     val recommendedExercises = listOf(
         "Chin Tucks" to "Strengthen neck muscles and reduce forward head posture",
         "Shoulder Blade Squeezes" to "Improve upper back alignment",
@@ -168,6 +187,14 @@ fun PostureScreen(
                             fontSize = 12.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                        if (currentAngle != 0f) {
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = "Angle: ${"%.1f".format(currentAngle)}°",
+                                fontSize = 11.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                            )
+                        }
                     }
                 }
             }

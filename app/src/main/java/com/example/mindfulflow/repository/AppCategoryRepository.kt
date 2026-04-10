@@ -79,8 +79,17 @@ class AppCategoryRepository(private val context: Context, private val firestore:
         // Posture exercise suggestion tracking (to avoid spamming)
         private val POSTURE_EXERCISE_SUGGESTED_KEY = longPreferencesKey("posture_exercise_last_suggested_time")
 
+        // Slouch count for today
+        private val SLOUCH_COUNT_TODAY_KEY = intPreferencesKey("slouch_count_today")
+        private val SLOUCH_COUNT_DATE_KEY = stringPreferencesKey("slouch_count_date")
+
         // Weekly posture report
         private val WEEKLY_POSTURE_REPORT_ENABLED_KEY = booleanPreferencesKey("weekly_posture_report_enabled")
+
+        // Scan Settings
+        private val SCAN_DURATION_KEY = intPreferencesKey("scan_duration_seconds")
+        private val SCAN_INTERVAL_DISTRACTION_KEY = intPreferencesKey("scan_interval_distraction_seconds")
+        private val SCAN_INTERVAL_NORMAL_KEY = intPreferencesKey("scan_interval_normal_seconds")
 
         // Default values
         const val PRESET_MODERATE = "moderate"
@@ -614,6 +623,83 @@ class AppCategoryRepository(private val context: Context, private val firestore:
     suspend fun setWeeklyPostureReportEnabled(enabled: Boolean) {
         context.dataStore.edit { preferences ->
             preferences[WEEKLY_POSTURE_REPORT_ENABLED_KEY] = enabled
+        }
+    }
+
+    // --- Scan Settings ---
+
+    // Get scan duration in seconds, defaults to 15 seconds
+    fun getScanDuration(): Flow<Int> {
+        return context.dataStore.data.map { preferences ->
+            preferences[SCAN_DURATION_KEY] ?: 15
+        }
+    }
+
+    // Save scan duration (15-60 seconds)
+    suspend fun saveScanDuration(seconds: Int) {
+        context.dataStore.edit { preferences ->
+            preferences[SCAN_DURATION_KEY] = seconds.coerceIn(15, 60)
+        }
+    }
+
+    // Get scan interval when in distraction mode (30s - 2min), defaults to 120 seconds (2 min)
+    fun getScanIntervalDistraction(): Flow<Int> {
+        return context.dataStore.data.map { preferences ->
+            preferences[SCAN_INTERVAL_DISTRACTION_KEY] ?: 120
+        }
+    }
+
+    // Save distraction scan interval
+    suspend fun saveScanIntervalDistraction(seconds: Int) {
+        context.dataStore.edit { preferences ->
+            preferences[SCAN_INTERVAL_DISTRACTION_KEY] = seconds.coerceIn(30, 120)
+        }
+    }
+
+    // Get scan interval when in normal mode (1-5 min), defaults to 300 seconds (5 min)
+    fun getScanIntervalNormal(): Flow<Int> {
+        return context.dataStore.data.map { preferences ->
+            preferences[SCAN_INTERVAL_NORMAL_KEY] ?: 300
+        }
+    }
+
+    // Save normal scan interval
+    suspend fun saveScanIntervalNormal(seconds: Int) {
+        context.dataStore.edit { preferences ->
+            preferences[SCAN_INTERVAL_NORMAL_KEY] = seconds.coerceIn(60, 300)
+        }
+    }
+
+    // --- Slouch Count ---
+
+    // Get today's slouch count, resetting if it's a new day
+    fun slouchCountToday(): Flow<Int> {
+        return context.dataStore.data.map { preferences ->
+            val today = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
+            val storedDate = preferences[SLOUCH_COUNT_DATE_KEY]
+            if (storedDate == today) {
+                preferences[SLOUCH_COUNT_TODAY_KEY] ?: 0
+            } else {
+                // Reset count for new day
+                0
+            }
+        }
+    }
+
+    // Increment slouch count (called when posture is detected as poor for extended period)
+    suspend fun incrementSlouchCount() {
+        context.dataStore.edit { preferences ->
+            val today = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
+            val currentCount = preferences[SLOUCH_COUNT_TODAY_KEY] ?: 0
+            preferences[SLOUCH_COUNT_TODAY_KEY] = currentCount + 1
+            preferences[SLOUCH_COUNT_DATE_KEY] = today
+        }
+    }
+
+    // Reset slouch count for today
+    suspend fun resetSlouchCount() {
+        context.dataStore.edit { preferences ->
+            preferences[SLOUCH_COUNT_TODAY_KEY] = 0
         }
     }
 }
