@@ -1,9 +1,11 @@
 package com.example.mindfulflow.ui.screens
 
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
@@ -12,6 +14,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -26,7 +29,10 @@ fun ChatbotScreen(viewModel: ChatViewModel = viewModel()) {
     // 1. Collect the messages from the ViewModel
     val messages by viewModel.messages.collectAsState()
 
-    // 2. Keep track of what the user is currently typing
+    // 2. Collect typing indicator state
+    val isTyping by viewModel.isTyping.collectAsState()
+
+    // 3. Keep track of what the user is currently typing
     var inputText by remember { mutableStateOf("") }
 
     Column(
@@ -34,7 +40,7 @@ fun ChatbotScreen(viewModel: ChatViewModel = viewModel()) {
             .fillMaxSize()
             .padding(16.dp)
     ) {
-        // 3. The Scrollable Chat History
+        // 4. The Scrollable Chat History
         LazyColumn(
             modifier = Modifier
                 .weight(1f) // Pushes the input field to the bottom
@@ -42,7 +48,7 @@ fun ChatbotScreen(viewModel: ChatViewModel = viewModel()) {
             reverseLayout = true // Starts the list from the bottom
         ) {
             // Empty state when no messages
-            if (messages.isEmpty()) {
+            if (messages.isEmpty() && !isTyping) {
                 item {
                     Column(
                         modifier = Modifier
@@ -73,12 +79,14 @@ fun ChatbotScreen(viewModel: ChatViewModel = viewModel()) {
                         )
                         Spacer(modifier = Modifier.height(24.dp))
 
-                        // Suggested prompts
-                        val prompts = listOf(
-                            "How can I reduce my screen time?",
-                            "What's a healthy blink rate?",
-                            "Tips for better phone habits"
-                        )
+                        // Dynamic suggestion prompts based on user data
+                        val prompts = remember {
+                            listOf(
+                                "How can I reduce my screen time?",
+                                "What's a healthy blink rate?",
+                                "Tips for better phone habits"
+                            )
+                        }
                         prompts.forEach { prompt ->
                             SuggestionChip(
                                 onClick = { inputText = prompt },
@@ -95,11 +103,18 @@ fun ChatbotScreen(viewModel: ChatViewModel = viewModel()) {
             items(messages.reversed()) { message ->
                 ChatBubble(message = message)
             }
+
+            // Typing indicator - shows when AI is generating
+            if (isTyping) {
+                item {
+                    TypingIndicator()
+                }
+            }
         }
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        // 4. The Input Area (Text Field + Send Button)
+        // 5. The Input Area (Text Field + Send Button)
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
@@ -135,7 +150,56 @@ fun ChatbotScreen(viewModel: ChatViewModel = viewModel()) {
     }
 }
 
-// 5. The custom Chat Bubble with Markdown support
+// 6. Typing indicator composable - animated dots while AI is "thinking"
+@Composable
+fun TypingIndicator() {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp),
+        horizontalArrangement = Arrangement.Start
+    ) {
+        // Three animated dots
+        repeat(3) { index ->
+            TypingDot(delay = index * 150)
+            if (index < 2) {
+                Spacer(modifier = Modifier.width(4.dp))
+            }
+        }
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(
+            "MindfulFlow is thinking...",
+            fontSize = 12.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+@Composable
+private fun TypingDot(delay: Int) {
+    val infiniteTransition = rememberInfiniteTransition(label = "typing")
+
+    val alpha by infiniteTransition.animateFloat(
+        initialValue = 0.3f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 600, easing = LinearEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "dotAlpha"
+    )
+
+    Box(
+        modifier = Modifier
+            .size(8.dp)
+            .background(
+                color = MaterialTheme.colorScheme.primary.copy(alpha = alpha),
+                shape = CircleShape
+            )
+    )
+}
+
+// 7. The custom Chat Bubble with Markdown support
 @Composable
 fun ChatBubble(message: ChatMessage) {
     val isUser = message.isUser

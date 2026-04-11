@@ -18,6 +18,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.Lightbulb
+import androidx.compose.material.icons.filled.Psychology
+import androidx.compose.material.icons.filled.SmartToy
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -62,12 +65,14 @@ import com.example.mindfulflow.ui.screens.ExercisesScreen
 import com.example.mindfulflow.ui.screens.HomeScreen
 import com.example.mindfulflow.ui.screens.OnboardingScreen
 import com.example.mindfulflow.ui.screens.PostureScreen
+import com.example.mindfulflow.ui.screens.CalibrationScreen
 import com.example.mindfulflow.ui.screens.PostureSettingsScreen
 import com.example.mindfulflow.ui.screens.ProfileScreen
 import com.example.mindfulflow.ui.screens.ScreenTimeScreen
 import com.example.mindfulflow.ui.screens.ChatViewModel
 import com.example.mindfulflow.ui.screens.ChatMessage
 import com.example.mindfulflow.ui.theme.MindfulFlowTheme
+import com.example.mindfulflow.repository.ChatRepository
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -136,7 +141,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun MindfulFlowApp(highlightedExerciseId: String? = null) {
     // 1. Check onboarding completion status
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = androidx.compose.ui.platform.LocalContext.current.applicationContext
     var isOnboardingComplete by remember { mutableStateOf(false) }
     var onboardingChecked by remember { mutableStateOf(false) }
     
@@ -172,7 +177,19 @@ fun MindfulFlowApp(highlightedExerciseId: String? = null) {
         // If authenticated, we show the full app with the bottom navigation bar
         val navController = rememberNavController()
         var chatSheetVisible by remember { mutableStateOf(false) }
+        
+        // Create ChatViewModel with repository for persistence
         val chatViewModel: ChatViewModel = viewModel()
+        
+        // Wire up ChatRepository on first composition
+        LaunchedEffect(Unit) {
+            try {
+                val repository = ChatRepository(context)
+                chatViewModel.setRepository(repository)
+            } catch (e: Exception) {
+                // Repository setup failed - chat will work without persistence
+            }
+        }
 
         val bottomBarScreens = listOf(
             Screen.Home,
@@ -210,7 +227,13 @@ fun MindfulFlowApp(highlightedExerciseId: String? = null) {
                 composable("posture_settings") {
                     PostureSettingsScreen(
                         onNavigateBack = { navController.popBackStack() },
-                        onStartCalibration = { /* TODO: Trigger calibration flow */ }
+                        onStartCalibration = { navController.navigate("calibration") }
+                    )
+                }
+                composable("calibration") {
+                    CalibrationScreen(
+                        onComplete = { navController.popBackStack() },
+                        onCancel = { navController.popBackStack() }
                     )
                 }
             }
@@ -288,7 +311,7 @@ fun ChatFab(onClick: () -> Unit) {
         contentColor = androidx.compose.ui.graphics.Color(0xFFD0F4EA)
     ) {
         Icon(
-            imageVector = Icons.AutoMirrored.Filled.Send,
+            imageVector = Icons.Default.Psychology,
             contentDescription = "Open AI Coach"
         )
     }

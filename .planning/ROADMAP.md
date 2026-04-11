@@ -70,3 +70,13 @@
 
 **Plans:** 1 plan
 - [ ] 19-01-PLAN.md — Bubble Integration (data fields + UI restructure + rescan)
+
+## Phase 20: Chatbot Enhancement
+- [ ] Data provider functions for wellness context
+- [ ] System prompt with personalization
+- [ ] Typing indicator during API calls
+- [ ] Conversation history persistence
+- [ ] Dynamic suggestions based on user data
+
+**Plans:** 1 plan
+- [ ] 20-01-PLAN.md — Context-aware chatbot with persistence
