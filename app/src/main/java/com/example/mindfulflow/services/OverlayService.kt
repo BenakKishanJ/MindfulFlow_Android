@@ -225,6 +225,14 @@ class OverlayService : Service(), ViewModelStoreOwner, SavedStateRegistryOwner {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val vibrator = getSystemService(VIBRATOR_SERVICE) as Vibrator
         when (alertType) {
+            AlertType.MATRIX_INTERVENTION -> {
+                // Three sharp pulses for Matrix intervention: [wait 0, buzz 100, pause 50, buzz 100, pause 50, buzz 100]
+                vibrator.vibrate(VibrationEffect.createWaveform(
+                    longArrayOf(0, 100, 50, 100, 50, 100),
+                    intArrayOf(0, 255, 0, 255, 0, 255),
+                    -1
+                ))
+            }
             AlertType.THRESHOLD_EXCEEDED -> {
                 // Two sharp buzzes: [wait 0, buzz 200, pause 100, buzz 200]
                 vibrator.vibrate(VibrationEffect.createWaveform(

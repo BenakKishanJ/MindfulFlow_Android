@@ -118,14 +118,17 @@ class ContextEngineService : LifecycleService() {
             }
         }
 
-        // Load threshold configuration
+        // Load threshold configuration and sync to InterventionManager
         lifecycleScope.launch {
             thresholdMinutes = appCategoryRepo.getThresholdMinutes().first()
+            // Sync to InterventionManager for bubble consistency
+            InterventionManager.updateThreshold(thresholdMinutes.distractionMinutes)
+            InterventionManager.updateTotalScreenTime(thresholdMinutes.totalMinutes)
             val (start, end) = appCategoryRepo.getQuietHours().first()
             quietHoursStart = start
             quietHoursEnd = end
             nudgeCap = appCategoryRepo.getNudgeCap().first()
-            Log.d("ContextEngine", "Thresholds loaded: $thresholdMinutes, Quiet: $quietHoursStart-$quietHoursEnd, Cap: $nudgeCap")
+            Log.d("ContextEngine", "Thresholds loaded and synced: $thresholdMinutes")
         }
 
         // Load posture alert configuration
@@ -292,15 +295,11 @@ class ContextEngineService : LifecycleService() {
         val now = System.currentTimeMillis()
         if (now - lastThresholdAlertTime < 5 * 60 * 1000L) return
         
-        // Check distraction threshold
+        // Check distraction threshold - trigger Matrix Intervention overlay
         if (totalDistractionTimeMinutes >= thresholdMinutes.distractionMinutes) {
-            // Trigger haptic alert for overlay
-            InterventionManager.triggerAlert(AlertType.THRESHOLD_EXCEEDED)
+            // Trigger matrix intervention overlay (red/blue pill choice)
+            InterventionManager.triggerAlert(AlertType.MATRIX_INTERVENTION)
             
-            sendThresholdNotification(
-                title = "Time for a mindful break",
-                text = "You've spent ${totalDistractionTimeMinutes}m on distraction apps today."
-            )
             dailyNudgeCount++
             lastThresholdAlertTime = now
         }

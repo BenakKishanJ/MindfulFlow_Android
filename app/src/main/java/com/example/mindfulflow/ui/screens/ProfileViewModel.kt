@@ -6,6 +6,7 @@ import android.content.Intent
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.mindfulflow.InterventionManager
 import com.example.mindfulflow.repository.AppCategoryRepository
 import com.example.mindfulflow.repository.ThresholdMinutes
 import com.example.mindfulflow.services.ContextEngineService
@@ -172,10 +173,13 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
     val thresholdMinutes: StateFlow<ThresholdMinutes> = repo.getThresholdMinutes()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ThresholdMinutes(30, 180))
     
-    // Save custom threshold
+    // Save custom threshold and sync to InterventionManager
     fun saveCustomThreshold(distractionMinutes: Int, totalMinutes: Int) {
         viewModelScope.launch {
             repo.saveCustomThreshold(distractionMinutes, totalMinutes)
+            // Sync to InterventionManager for bubble
+            InterventionManager.updateThreshold(distractionMinutes)
+            Log.d("ProfileVM", "Synced threshold to InterventionManager: $distractionMinutes min")
         }
     }
     
