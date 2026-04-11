@@ -2,7 +2,6 @@ package com.example.mindfulflow.ui.components
 
 import android.content.Intent
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -12,11 +11,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
 import com.example.mindfulflow.MainActivity
 import com.example.mindfulflow.R
 
@@ -42,30 +41,46 @@ fun MatrixInterventionOverlay(
     var showDisappointment by remember { mutableStateOf(false) }
 
     if (showDisappointment) {
-        AlertDialog(
-            onDismissRequest = { showDisappointment = false },
-            title = { Text("A moment of wisdom...", fontWeight = FontWeight.Bold) },
-            text = {
-                Text("Very well. But remember: every moment of distraction is a choice. The app will open, but the time spent here is time you'll never get back. Use it wisely.")
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    showDisappointment = false
-                    onContinue()
-                }) {
-                    Text("I understand")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDisappointment = false }) {
-                    Text("Go back")
+        Card(
+            modifier = modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            shape = RoundedCornerShape(24.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surface
+            )
+        ) {
+            Column(
+                modifier = Modifier.padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = "A moment of wisdom...",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 18.sp
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                    text = "Very well. But remember: every moment of distraction is a choice. The app will open, but the time spent here is time you'll never get back. Use it wisely.",
+                    fontSize = 14.sp
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    TextButton(onClick = { showDisappointment = false }) {
+                        Text("Go back")
+                    }
+                    Button(onClick = {
+                        showDisappointment = false
+                        onContinue()
+                    }) {
+                        Text("I understand")
+                    }
                 }
             }
-        )
-        return
-    }
-
-    Dialog(onDismissRequest = { }) {
+        }
+    } else {
         Card(
             modifier = modifier
                 .fillMaxWidth()
@@ -97,7 +112,6 @@ fun MatrixInterventionOverlay(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // intervention_choice.png image
                 Image(
                     painter = painterResource(id = R.drawable.intervention_choice),
                     contentDescription = "Blue pill or red pill choice",
@@ -109,7 +123,7 @@ fun MatrixInterventionOverlay(
                 Spacer(modifier = Modifier.height(12.dp))
 
                 Text(
-                    text = "🔵 Blue Pill: Continue - Stay in the illusion",
+                    text = "Blue Pill: Continue - Stay in the illusion",
                     fontSize = 12.sp,
                     color = PillBlue,
                     textAlign = TextAlign.Center
@@ -118,7 +132,7 @@ fun MatrixInterventionOverlay(
                 Spacer(modifier = Modifier.height(4.dp))
 
                 Text(
-                    text = "🔴 Red Pill: Seek Wisdom - Examine your habit",
+                    text = "Red Pill: Seek Wisdom - Examine your habit",
                     fontSize = 12.sp,
                     color = PillRed,
                     textAlign = TextAlign.Center
@@ -129,7 +143,7 @@ fun MatrixInterventionOverlay(
                 Text(
                     text = "\"$selectedQuote\"",
                     fontSize = 12.sp,
-                    fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
+                    fontStyle = FontStyle.Italic,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
                 )
@@ -140,7 +154,6 @@ fun MatrixInterventionOverlay(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    // Blue pill - Continue
                     Button(
                         onClick = { showDisappointment = true },
                         colors = ButtonDefaults.buttonColors(
@@ -153,15 +166,17 @@ fun MatrixInterventionOverlay(
                         Text("Blue Pill", fontWeight = FontWeight.Bold)
                     }
 
-                    // Red pill - Seek Wisdom
                     Button(
                         onClick = {
-                            // Open chatbot
-                            val intent = Intent(context, MainActivity::class.java).apply {
-                                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-                                putExtra("open_screen", "chat")
+                            try {
+                                val intent = Intent(context, MainActivity::class.java).apply {
+                                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                                    putExtra("open_screen", "chat")
+                                }
+                                context.startActivity(intent)
+                            } catch (e: Exception) {
+                                // Ignore if activity can't be started
                             }
-                            context.startActivity(intent)
                             onSeekWisdom()
                         },
                         colors = ButtonDefaults.buttonColors(
