@@ -319,6 +319,7 @@ class OverlayService : Service(), ViewModelStoreOwner, SavedStateRegistryOwner {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setViewTreeLifecycleOwner(this@OverlayService)
             setViewTreeViewModelStoreOwner(this@OverlayService)
+            setViewTreeSavedStateRegistryOwner(this@OverlayService)
             
             setContent {
                 MatrixInterventionOverlay(
