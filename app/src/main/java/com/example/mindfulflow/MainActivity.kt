@@ -4,11 +4,14 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -16,6 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
@@ -309,11 +313,12 @@ fun MindfulBottomBar(navController: NavHostController, screens: List<Screen>) {
         containerColor = androidx.compose.ui.graphics.Color(0xFF040403)
     ) {
         screens.forEach { screen ->
+            val isSelected = currentRoute == screen.route
             NavigationBarItem(
                 label = {
                     Text(
                         text = screen.title,
-                        color = if (currentRoute == screen.route) {
+                        color = if (isSelected) {
                             androidx.compose.ui.graphics.Color(0xFFB1CC74)
                         } else {
                             androidx.compose.ui.graphics.Color.White.copy(alpha = 0.35f)
@@ -321,17 +326,32 @@ fun MindfulBottomBar(navController: NavHostController, screens: List<Screen>) {
                     )
                 },
                 icon = {
-                    Icon(
-                        imageVector = screen.icon,
-                        contentDescription = screen.title,
-                        tint = if (currentRoute == screen.route) {
-                            androidx.compose.ui.graphics.Color(0xFFB1CC74)
-                        } else {
-                            androidx.compose.ui.graphics.Color.White.copy(alpha = 0.35f)
-                        }
-                    )
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(40.dp)
+                            .background(
+                                color = if (isSelected) {
+                                    androidx.compose.ui.graphics.Color(0xFF2196F3).copy(alpha = 0.2f)
+                                } else {
+                                    androidx.compose.ui.graphics.Color.Transparent
+                                },
+                                shape = androidx.compose.foundation.shape.CircleShape
+                            )
+                    ) {
+                        Icon(
+                            imageVector = screen.icon,
+                            contentDescription = screen.title,
+                            tint = if (isSelected) {
+                                androidx.compose.ui.graphics.Color.Black
+                            } else {
+                                androidx.compose.ui.graphics.Color.White.copy(alpha = 0.35f)
+                            },
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
                 },
-                selected = currentRoute == screen.route,
+                selected = isSelected,
                 onClick = {
                     navController.navigate(screen.route) {
                         popUpTo(navController.graph.startDestinationId) { saveState = true }
