@@ -6,10 +6,13 @@ import android.content.Intent
 import android.os.Build
 import android.os.Process
 import android.provider.Settings
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -18,8 +21,12 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -29,10 +36,7 @@ import androidx.navigation.NavController
 import com.example.mindfulflow.R
 import com.example.mindfulflow.navigation.Screen
 import com.example.mindfulflow.services.ContextEngineService
-import com.example.mindfulflow.ui.components.MetricCard
 import com.example.mindfulflow.ui.components.QuickLinkCard
-import com.example.mindfulflow.ui.components.StatCard
-import com.example.mindfulflow.ui.components.TrendDirection
 import com.example.mindfulflow.InterventionManager
 import com.example.mindfulflow.ui.theme.Cerulean
 import com.example.mindfulflow.ui.theme.EyeHealthLabel
@@ -45,16 +49,29 @@ import com.example.mindfulflow.ui.theme.WillowGreen
 import java.text.SimpleDateFormat
 import java.util.*
 
+// ── Font families ─────────────────────────────────────────────────────────────
+
+private val BricolageGrotesque = FontFamily(
+    Font(R.font.bricolage_grotesque_extrabold, FontWeight.ExtraBold)
+)
+
+private val DMSans = FontFamily(
+    Font(R.font.dm_sans_regular, FontWeight.Normal),
+    Font(R.font.dm_sans_regular, FontWeight.Medium),
+    Font(R.font.dm_sans_bold, FontWeight.SemiBold)
+)
+
 /**
- * Home screen redesigned as a bento grid with greeting, quick links, and key stats overview.
+ * Home screen redesigned as a bento grid with greeting, illustration, quick links, and key stats.
  *
  * Layout structure:
- * 1. Header: Personalized greeting + date
- * 2. Placeholder illustration box
- * 3. Stats row: Screen time + Blink rate
- * 4. Stats row: Posture + Streak
- * 5. Quick links row: Screen Time, Eye Health, Posture, Exercises
- * 6. Tracking status card (if paused)
+ * 1. Header: Personalized greeting + date + streak badge
+ * 2. Hero illustration (80% width, rounded)
+ * 3. Hero metric card: Distraction / Limit
+ * 4. Bento stats row: Blink Rate + Posture
+ * 5. Quick Actions: Start/Stop Tracking + Chat
+ * 6. Section label + Quick Links grid
+ * 7. Tracking status / Permission banners (conditional)
  */
 @Composable
 fun HomeScreen(
@@ -65,19 +82,13 @@ fun HomeScreen(
 ) {
     val context = LocalContext.current
 
-    // Collect real-time state from InterventionManager
     val interventionState by InterventionManager.state.collectAsState()
-
-    // Collect data from ViewModels
-    val usageData by viewModel.usageData.collectAsState()
     val userProfile by profileViewModel.userProfile.collectAsState()
     val isTrackingEnabled by profileViewModel.isTrackingEnabled.collectAsState()
     val streakData by homeViewModel.streakData.collectAsState()
 
-    // Check for the system permission
     var hasPermission by remember { mutableStateOf(checkPermission(context)) }
 
-    // Compute greeting based on time of day
     val greeting = remember {
         val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
         when {
@@ -92,97 +103,231 @@ fun HomeScreen(
         SimpleDateFormat("EEEE, MMMM d", Locale.getDefault()).format(Date())
     }
 
-    // Compute screen time total - use InterventionManager real-time data
-    val realTimeScreenMinutes = interventionState.totalScreenTimeMinutes
     val distractionTimeMinutes = interventionState.distractionTimeMinutes
     val thresholdMinutes = interventionState.thresholdMinutes
-    val screenTimeFormatted = remember(distractionTimeMinutes, thresholdMinutes) {
-        "$distractionTimeMinutes / $thresholdMinutes min"
-    }
+    val screenTimeFormatted = "$distractionTimeMinutes / $thresholdMinutes min"
 
-    // Real-time values from InterventionManager
     val blinkRate = if (interventionState.bpm > 0) "${interventionState.bpm}/min" else "--/min"
-    val postureStatus = interventionState.postureStatus.name.lowercase().replaceFirstChar { it.uppercase() }
+    val postureStatus = interventionState.postureStatus.name
+        .lowercase()
+        .replaceFirstChar { it.uppercase() }
     val streakCount = streakData?.currentStreak ?: 0
+
+    val trackingButtonColor by animateColorAsState(
+        targetValue = if (isTrackingEnabled == true) Cerulean else WillowGreen,
+        animationSpec = tween(300),
+        label = "trackingColor"
+    )
 
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // --- GREETING HEADER ---
+
+        // ── HEADER ──────────────────────────────────────────────────────────
         item {
-            Column {
-                Text(
-                    text = "$greeting, $userName",
-                    fontSize = 28.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
-                Text(
-                    text = currentDate,
-                    fontSize = 14.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 4.dp)
-                )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column {
+                    Text(
+                        text = "$greeting, $userName",
+                        fontFamily = BricolageGrotesque,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 26.sp,
+                        lineHeight = 32.sp,
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+                    Spacer(modifier = Modifier.height(3.dp))
+                    Text(
+                        text = currentDate,
+                        fontFamily = DMSans,
+                        fontWeight = FontWeight.Normal,
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
+                    )
+                }
+
+                // Streak badge
+                Box(
+                    modifier = Modifier
+                        .size(52.dp)
+                        .clip(CircleShape)
+                        .background(TeaGreen),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(
+                            imageVector = Icons.Default.LocalFireDepartment,
+                            contentDescription = "Streak",
+                            tint = MaterialTheme.colorScheme.onBackground,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text(
+                            text = "$streakCount",
+                            fontFamily = JetBrainsMono,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onBackground
+                        )
+                    }
+                }
             }
         }
 
-        // --- ILLUSTRATION BOX ---
+        // ── HERO ILLUSTRATION ────────────────────────────────────────────────
         item {
             Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(120.dp)
-                    .clip(RoundedCornerShape(24.dp)),
+                modifier = Modifier.fillMaxWidth(),
                 contentAlignment = Alignment.Center
             ) {
                 Image(
                     painter = painterResource(id = R.drawable.home_screen),
                     contentDescription = "Home screen illustration",
-                    modifier = Modifier.fillMaxWidth(0.8f)
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxWidth(0.8f)
+                        .height(200.dp)
+                        .clip(RoundedCornerShape(28.dp))
                 )
             }
         }
 
-        // --- DAILY SUMMARY SECTION ---
-        // Hero Card: Screen Time - shows distraction time / threshold
+        // ── HERO METRIC CARD ─────────────────────────────────────────────────
         item {
-            MetricCard(
-                value = screenTimeFormatted,
-                label = "Distraction / Limit",
-                containerColor = TeaGreen,
-                labelColor = ScreenTimeLabel,
-                modifier = Modifier.fillMaxWidth()
-            )
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(28.dp),
+                colors = CardDefaults.cardColors(containerColor = TeaGreen),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 24.dp, vertical = 20.dp)
+                ) {
+                    Text(
+                        text = "Today's Focus",
+                        fontFamily = DMSans,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 12.sp,
+                        letterSpacing = 0.6.sp,
+                        color = ScreenTimeLabel
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = screenTimeFormatted,
+                        fontFamily = JetBrainsMono,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 34.sp,
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "distraction vs. your daily limit",
+                        fontFamily = DMSans,
+                        fontWeight = FontWeight.Normal,
+                        fontSize = 13.sp,
+                        color = ScreenTimeLabel
+                    )
+                }
+            }
         }
 
-        // Secondary metrics row: Blink Rate + Posture
+        // ── BLINK RATE + POSTURE ROW ─────────────────────────────────────────
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                MetricCard(
-                    value = blinkRate,
-                    label = "Blink Rate",
-                    containerColor = FrozenWater,
-                    labelColor = EyeHealthLabel,
-                    modifier = Modifier.weight(1f)
-                )
-                MetricCard(
-                    value = postureStatus,
-                    label = "Posture",
-                    containerColor = WillowGreen,
-                    labelColor = PostureGoodLabel,
-                    modifier = Modifier.weight(1f)
-                )
+                // Blink Rate
+                Card(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(104.dp),
+                    shape = RoundedCornerShape(24.dp),
+                    colors = CardDefaults.cardColors(containerColor = FrozenWater),
+                    elevation = CardDefaults.cardElevation(0.dp)
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Visibility,
+                            contentDescription = null,
+                            tint = EyeHealthLabel,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Column {
+                            Text(
+                                text = blinkRate,
+                                fontFamily = JetBrainsMono,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 22.sp,
+                                color = MaterialTheme.colorScheme.onBackground
+                            )
+                            Text(
+                                text = "Blink Rate",
+                                fontFamily = DMSans,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 12.sp,
+                                color = EyeHealthLabel
+                            )
+                        }
+                    }
+                }
+
+                // Posture
+                Card(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(104.dp),
+                    shape = RoundedCornerShape(24.dp),
+                    colors = CardDefaults.cardColors(containerColor = WillowGreen),
+                    elevation = CardDefaults.cardElevation(0.dp)
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Accessibility,
+                            contentDescription = null,
+                            tint = PostureGoodLabel,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Column {
+                            Text(
+                                text = postureStatus,
+                                fontFamily = BricolageGrotesque,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 22.sp,
+                                color = MaterialTheme.colorScheme.onBackground
+                            )
+                            Text(
+                                text = "Posture",
+                                fontFamily = DMSans,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 12.sp,
+                                color = PostureGoodLabel
+                            )
+                        }
+                    }
+                }
             }
         }
 
-        // --- QUICK ACTIONS ---
+        // ── QUICK ACTIONS ─────────────────────────────────────────────────────
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -200,171 +345,226 @@ fun HomeScreen(
                     },
                     modifier = Modifier
                         .weight(1f)
-                        .height(48.dp),
+                        .height(52.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = Cerulean,
-                        contentColor = FrozenWater
+                        containerColor = trackingButtonColor,
+                        contentColor = Color.White
                     ),
-                    shape = RoundedCornerShape(16.dp)
+                    shape = RoundedCornerShape(18.dp),
+                    elevation = ButtonDefaults.buttonElevation(0.dp)
                 ) {
                     Icon(
                         imageVector = if (isTrackingEnabled == true) Icons.Default.Pause else Icons.Default.PlayArrow,
-                        contentDescription = null
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(if (isTrackingEnabled == true) "Stop Tracking" else "Start Tracking")
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = if (isTrackingEnabled == true) "Pause" else "Start",
+                        fontFamily = DMSans,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 14.sp
+                    )
                 }
 
-                Button(
+                OutlinedButton(
                     onClick = { navController.navigate(Screen.Chat.route) },
                     modifier = Modifier
                         .weight(1f)
-                        .height(48.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Cerulean,
-                        contentColor = FrozenWater
-                    ),
-                    shape = RoundedCornerShape(16.dp)
+                        .height(52.dp),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Cerulean),
+                    border = androidx.compose.foundation.BorderStroke(1.5.dp, Cerulean.copy(alpha = 0.6f)),
+                    shape = RoundedCornerShape(18.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Chat,
-                        contentDescription = null
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Chat with AI")
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = "Ask AI",
+                        fontFamily = DMSans,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 14.sp
+                    )
                 }
             }
         }
 
-        // --- QUICK LINKS ---
+        // ── QUICK LINKS ───────────────────────────────────────────────────────
         item {
             Text(
                 text = "Quick Links",
+                fontFamily = BricolageGrotesque,
+                fontWeight = FontWeight.ExtraBold,
                 fontSize = 18.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onBackground
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.padding(top = 4.dp)
             )
         }
 
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                QuickLinkCard(
-                    icon = Icons.Default.AccessTime,
-                    label = "Screen Time",
-                    modifier = Modifier.weight(1f),
-                    onClick = { navController.navigate(Screen.ScreenTime.route) }
-                )
-                QuickLinkCard(
-                    icon = Icons.Default.Visibility,
-                    label = "Eye Health",
-                    modifier = Modifier.weight(1f),
-                    onClick = { navController.navigate(Screen.EyeHealth.route) }
-                )
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    QuickLinkCard(
+                        icon = Icons.Default.AccessTime,
+                        label = "Screen Time",
+                        modifier = Modifier.weight(1f),
+                        onClick = { navController.navigate(Screen.ScreenTime.route) }
+                    )
+                    QuickLinkCard(
+                        icon = Icons.Default.Visibility,
+                        label = "Eye Health",
+                        modifier = Modifier.weight(1f),
+                        onClick = { navController.navigate(Screen.EyeHealth.route) }
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    QuickLinkCard(
+                        icon = Icons.Default.Accessibility,
+                        label = "Posture",
+                        modifier = Modifier.weight(1f),
+                        onClick = { navController.navigate(Screen.Posture.route) }
+                    )
+                    QuickLinkCard(
+                        icon = Icons.Default.FitnessCenter,
+                        label = "Exercises",
+                        modifier = Modifier.weight(1f),
+                        onClick = { navController.navigate("exercises") }
+                    )
+                }
             }
         }
 
-        item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                QuickLinkCard(
-                    icon = Icons.Default.Accessibility,
-                    label = "Posture",
-                    modifier = Modifier.weight(1f),
-                    onClick = { navController.navigate(Screen.Posture.route) }
-                )
-                QuickLinkCard(
-                    icon = Icons.Default.FitnessCenter,
-                    label = "Exercises",
-                    modifier = Modifier.weight(1f),
-                    onClick = { navController.navigate("exercises") }
-                )
-            }
-        }
-
-        // --- TRACKING STATUS ---
+        // ── TRACKING STATUS BANNER ────────────────────────────────────────────
         if (isTrackingEnabled == false) {
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(20.dp),
                     colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.errorContainer
+                        containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.6f)
                     ),
-                    shape = RoundedCornerShape(24.dp)
+                    elevation = CardDefaults.cardElevation(0.dp)
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(16.dp),
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text(
-                            text = "Tracking is paused",
-                            color = MaterialTheme.colorScheme.onErrorContainer,
-                            fontWeight = FontWeight.Medium
-                        )
-                        Button(
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.PauseCircleOutline,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onErrorContainer,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Text(
+                                text = "Tracking is paused",
+                                fontFamily = DMSans,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 14.sp,
+                                color = MaterialTheme.colorScheme.onErrorContainer
+                            )
+                        }
+                        TextButton(
                             onClick = {
-                                context.startService(
-                                    Intent(context, ContextEngineService::class.java)
-                                )
+                                context.startService(Intent(context, ContextEngineService::class.java))
                                 profileViewModel.toggleTracking(context, true)
                             },
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.error
+                            colors = ButtonDefaults.textButtonColors(
+                                contentColor = MaterialTheme.colorScheme.error
                             )
                         ) {
-                            Text("Start")
+                            Text(
+                                text = "Resume",
+                                fontFamily = DMSans,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 13.sp
+                            )
                         }
                     }
                 }
             }
         }
 
-        // --- PERMISSION WARNING ---
-        if (hasPermission == false) {
+        // ── PERMISSION BANNER ─────────────────────────────────────────────────
+        if (!hasPermission) {
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.errorContainer
-                    ),
-                    shape = RoundedCornerShape(24.dp)
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = FrozenWater),
+                    elevation = CardDefaults.cardElevation(0.dp)
                 ) {
                     Column(
-                        modifier = Modifier.padding(16.dp),
+                        modifier = Modifier.padding(20.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Icon(
-                            Icons.Default.Info,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onErrorContainer
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Info,
+                                contentDescription = null,
+                                tint = Cerulean,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Text(
+                                text = "Permission Required",
+                                fontFamily = BricolageGrotesque,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 16.sp,
+                                color = MaterialTheme.colorScheme.onBackground
+                            )
+                        }
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "Usage Access permission is required to track screen time.",
-                            color = MaterialTheme.colorScheme.onErrorContainer,
+                            text = "Usage Access is needed to monitor your screen time accurately.",
+                            fontFamily = DMSans,
+                            fontWeight = FontWeight.Normal,
+                            fontSize = 13.sp,
+                            lineHeight = 19.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center
                         )
-                        Spacer(modifier = Modifier.height(12.dp))
+                        Spacer(modifier = Modifier.height(16.dp))
                         Button(
                             onClick = {
-                                context.startActivity(
-                                    Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
-                                )
-                            }
+                                context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = Cerulean),
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                            elevation = ButtonDefaults.buttonElevation(0.dp)
                         ) {
-                            Text("Open Settings")
+                            Text(
+                                text = "Open Settings",
+                                fontFamily = DMSans,
+                                fontWeight = FontWeight.SemiBold
+                            )
                         }
-                        TextButton(
-                            onClick = { hasPermission = checkPermission(context) }
-                        ) {
-                            Text("I've granted permission")
+                        TextButton(onClick = { hasPermission = checkPermission(context) }) {
+                            Text(
+                                text = "I've granted permission",
+                                fontFamily = DMSans,
+                                fontWeight = FontWeight.Normal,
+                                fontSize = 13.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
                     }
                 }
