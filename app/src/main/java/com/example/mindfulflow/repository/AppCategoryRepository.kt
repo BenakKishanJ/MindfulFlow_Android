@@ -17,6 +17,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.tasks.await
 
 val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "app_categories")
@@ -24,6 +25,7 @@ val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "ap
 class AppCategoryRepository(private val context: Context, private val firestore: FirebaseFirestore? = null) {
 
     companion object {
+        const val TAG = "AppCategoryRepo"
         const val COLLECTION_PATH = "app_categories"
         
         // Categories
@@ -166,6 +168,32 @@ class AppCategoryRepository(private val context: Context, private val firestore:
         return context.dataStore.data.map { preferences ->
             preferences[key] ?: CATEGORY_UTILITY
         }.first()
+    }
+
+    // Non-suspend blocking version for use in background services/loops
+    // Priority: 1. KNOWN_APP_CATEGORIES (fallback map), 2. DataStore cache, 3. Default to UTILITY
+    fun getCategoryBlocking(packageName: String): String {
+        // First check KNOWN_APP_CATEGORIES as fallback (before checking DataStore)
+        val knownMatch = KNOWN_APP_CATEGORIES.entries
+            .sortedByDescending { it.key.length }
+            .find { packageName.startsWith(it.key) }
+        if (knownMatch != null) {
+            return knownMatch.value
+        }
+        
+        // Then check DataStore cache (blocking)
+        val key = stringPreferencesKey(packageName)
+        var result = CATEGORY_UTILITY
+        try {
+            runBlocking {
+                result = context.dataStore.data.map { preferences ->
+                    preferences[key] ?: CATEGORY_UTILITY
+                }.first()
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Error getting category from DataStore", e)
+        }
+        return result
     }
 
     // Synchronize local cache with Firestore on startup

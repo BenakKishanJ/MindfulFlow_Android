@@ -265,6 +265,7 @@ fun ScreenTimeScreen(
 
     // Threshold data
     val thresholdMinutes by profileViewModel.thresholdMinutes.collectAsState()
+    val quietHours by profileViewModel.quietHours.collectAsState()
     var showThresholdDialog by remember { mutableStateOf(false) }
 
     // Category edit dialog state
@@ -805,7 +806,9 @@ fun ScreenTimeScreen(
                 isTrackingEnabled = isTrackingEnabled,
                 onTrackingChange = { enabled -> profileViewModel.toggleTracking(context, enabled) },
                 thresholdMinutes = thresholdMinutes,
-                onThresholdChange = { showThresholdDialog = true }
+                onThresholdChange = { showThresholdDialog = true },
+                quietHours = quietHours,
+                onQuietHoursChange = { start, end -> profileViewModel.saveQuietHours(start, end) }
             )
         }
     }
@@ -1044,7 +1047,9 @@ private fun ScreenTimeSettingsSection(
     isTrackingEnabled: Boolean,
     onTrackingChange: (Boolean) -> Unit,
     thresholdMinutes: ThresholdMinutes,
-    onThresholdChange: () -> Unit
+    onThresholdChange: () -> Unit,
+    quietHours: Pair<Int, Int>,
+    onQuietHoursChange: (Int, Int) -> Unit
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -1125,6 +1130,40 @@ private fun ScreenTimeSettingsSection(
                         }
                         TextButton(onClick = onThresholdChange) {
                             Text("Change", color = Cerulean)
+                        }
+                    }
+                    
+                    Spacer(modifier = Modifier.height(16.dp))
+                    
+                    // Quiet hours setting
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column {
+                            Text(
+                                text = "Quiet Hours",
+                                fontWeight = FontWeight.Medium
+                            )
+                            Text(
+                                text = "${quietHours.first}:00 - ${quietHours.second}:00 (no alerts)",
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        TextButton(onClick = { 
+                            // Simple toggle for testing - disable quiet hours
+                            if (quietHours.first == 22 && quietHours.second == 7) {
+                                onQuietHoursChange(0, 0) // Disable
+                            } else {
+                                onQuietHoursChange(22, 7) // Re-enable default
+                            }
+                        }) {
+                            Text(
+                                text = if (quietHours.first == 0) "Enable" else "Disable",
+                                color = Cerulean
+                            )
                         }
                     }
                 }

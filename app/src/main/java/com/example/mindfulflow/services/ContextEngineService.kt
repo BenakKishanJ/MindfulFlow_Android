@@ -184,7 +184,7 @@ class ContextEngineService : LifecycleService() {
                     }
 
                     // 2. Check Category (Default to Utility if not found)
-                    val categoryStr = appCategoryRepo.getCategory(currentPackageName)
+                    val categoryStr = appCategoryRepo.getCategoryBlocking(currentPackageName)
                     val category = AppCategory.valueOf(categoryStr)
 
                     // Get app display name
@@ -278,6 +278,9 @@ class ContextEngineService : LifecycleService() {
     // --- Threshold Alert Logic ---
     
     private fun checkThresholdAlerts() {
+        // Skip if threshold hasn't been loaded yet
+        if (thresholdMinutes.distractionMinutes == 0) return
+        
         // Reset daily counter at midnight
         val today = Calendar.getInstance().get(Calendar.DAY_OF_YEAR).toString()
         if (lastNudgeDate != today) {
@@ -297,6 +300,7 @@ class ContextEngineService : LifecycleService() {
         
         // Check distraction threshold - trigger Matrix Intervention overlay
         if (totalDistractionTimeMinutes >= thresholdMinutes.distractionMinutes) {
+            Log.d("ContextEngine", "THRESHOLD TRIGGERED: $totalDistractionTimeMinutes >= ${thresholdMinutes.distractionMinutes}")
             // Trigger matrix intervention overlay (red/blue pill choice)
             InterventionManager.triggerAlert(AlertType.MATRIX_INTERVENTION)
             
@@ -306,6 +310,9 @@ class ContextEngineService : LifecycleService() {
     }
     
     private fun isInQuietHours(): Boolean {
+        // If quiet hours are disabled (0,0), return false to allow alerts
+        if (quietHoursStart == 0 && quietHoursEnd == 0) return false
+        
         val currentHour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
         return if (quietHoursStart > quietHoursEnd) {
             // Spans midnight (e.g., 22:00 - 07:00)

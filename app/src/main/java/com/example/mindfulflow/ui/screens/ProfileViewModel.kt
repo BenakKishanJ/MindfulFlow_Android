@@ -173,6 +173,10 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
     val thresholdMinutes: StateFlow<ThresholdMinutes> = repo.getThresholdMinutes()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ThresholdMinutes(30, 180))
     
+    // Quiet hours data
+    val quietHours: StateFlow<Pair<Int, Int>> = repo.getQuietHours()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), Pair(22, 7))
+    
     // Save custom threshold and sync to InterventionManager
     fun saveCustomThreshold(distractionMinutes: Int, totalMinutes: Int) {
         viewModelScope.launch {
@@ -180,6 +184,14 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
             // Sync to InterventionManager for bubble
             InterventionManager.updateThreshold(distractionMinutes)
             Log.d("ProfileVM", "Synced threshold to InterventionManager: $distractionMinutes min")
+        }
+    }
+    
+    // Save quiet hours
+    fun saveQuietHours(startHour: Int, endHour: Int) {
+        viewModelScope.launch {
+            repo.saveQuietHours(startHour, endHour)
+            Log.d("ProfileVM", "Saved quiet hours: $startHour - $endHour")
         }
     }
     
