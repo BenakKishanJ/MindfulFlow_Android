@@ -13,6 +13,7 @@ import android.os.Build
 import android.os.IBinder
 import android.os.VibrationEffect
 import android.os.Vibrator
+import android.util.Log
 import android.view.*
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
@@ -28,6 +29,7 @@ import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.example.mindfulflow.AlertType
+import com.example.mindfulflow.ui.components.MatrixInterventionOverlay
 import com.example.mindfulflow.InterventionManager
 import com.example.mindfulflow.MainActivity
 import com.example.mindfulflow.repository.AppCategoryRepository
@@ -290,11 +292,53 @@ class OverlayService : Service(), ViewModelStoreOwner, SavedStateRegistryOwner {
                 if (state.alertType != AlertType.NONE && !isAlerting) {
                     isAlerting = true
                     triggerHapticPattern(state.alertType)
-                    delay(2000)
+                    
+                    // Show Matrix intervention overlay
+                    if (state.alertType == AlertType.MATRIX_INTERVENTION) {
+                        showMatrixInterventionOverlay()
+                    }
+                    
+                    delay(3000)
                     isAlerting = false
                     InterventionManager.clearAlert()
                 }
             }
+        }
+    }
+    
+    private fun showMatrixInterventionOverlay() {
+        if (!::windowManager.isInitialized) return
+        
+        val matrixView = ComposeView(this).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setViewTreeLifecycleOwner(this@OverlayService)
+            setViewTreeViewModelStoreOwner(this@OverlayService)
+            setViewTreeSavedStateRegistryOwner(this@OverlayService)
+            
+            setContent {
+                MatrixInterventionOverlay(
+                    onContinue = {
+                        // Will be handled by the overlay dismiss
+                    },
+                    onSeekWisdom = {
+                        // Will open chatbot
+                    }
+                )
+            }
+        }
+        
+        val params = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            PixelFormat.TRANSLUCENT
+        )
+        
+        try {
+            windowManager.addView(matrixView, params)
+        } catch (e: Exception) {
+            Log.e("OverlayService", "Error showing matrix overlay: ${e.message}")
         }
     }
 
