@@ -36,8 +36,8 @@ class ExerciseViewModel : ViewModel() {
             Exercise("s3", "Mindful Phone Habits", "Screen Time", 4, "kDlHcnnBJlA"),
 
             // BREATHING & FOCUS
-            Exercise("b1", "Box Breathing Technique", "Breathing", 2, "O_7rTqUkZhE"),
-            Exercise("f1", "Quick Mindful Reset", "Focus", 3, "xxaqZ6C4Bkw")
+            Exercise("b1", "Box Breathing Technique", "Breathing", 2, "E9Pz3vpzp6c"),
+            Exercise("f1", "Quick Mindful Reset", "Focus", 3, "grp1vZT8QkA")
         )
     )
     val exercises: StateFlow<List<Exercise>> = _exercises.asStateFlow()
