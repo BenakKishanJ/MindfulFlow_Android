@@ -30,6 +30,7 @@ import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.example.mindfulflow.AlertType
 import com.example.mindfulflow.ui.components.MatrixInterventionOverlay
+import com.example.mindfulflow.ui.components.MindfulBubble
 import com.example.mindfulflow.InterventionManager
 import com.example.mindfulflow.MainActivity
 import com.example.mindfulflow.repository.AppCategoryRepository
@@ -47,6 +48,7 @@ import kotlin.math.abs
 class OverlayService : Service(), ViewModelStoreOwner, SavedStateRegistryOwner {
     private lateinit var windowManager: WindowManager
     private lateinit var bubbleView: ComposeView
+    private lateinit var matrixView: ComposeView
     private lateinit var params: WindowManager.LayoutParams
     
     private val lifecycleRegistry = LifecycleRegistry(this)
@@ -307,13 +309,76 @@ class OverlayService : Service(), ViewModelStoreOwner, SavedStateRegistryOwner {
     }
     
     private fun showMatrixInterventionOverlay() {
-        // Start a new Activity to show the Matrix overlay (since Service can't add windows)
-        val intent = Intent(this, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            putExtra("show_matrix_intervention", true)
+        // Hide the bubble first
+        if (::bubbleView.isInitialized) {
+            bubbleView.visibility = View.GONE
         }
-        startActivity(intent)
-        Log.d("OverlayService", "Starting Matrix intervention Activity")
+        
+        // Create Matrix overlay view (same pattern as bubble)
+        val matrixView = ComposeView(this).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setViewTreeLifecycleOwner(this@OverlayService)
+            setViewTreeViewModelStoreOwner(this@OverlayService)
+            
+            setContent {
+                MatrixInterventionOverlay(
+                    onContinue = {
+                        // User chose to continue - dismiss Matrix and show bubble again
+                        dismissMatrixAndShowBubble()
+                    },
+                    onSeekWisdom = {
+                        // User chose to seek wisdom - open chatbot then show bubble
+                        dismissMatrixAndShowBubble()
+                        // Open chatbot
+                        val intent = Intent(this@OverlayService, MainActivity::class.java).apply {
+                            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                            putExtra("open_screen", "chat")
+                        }
+                        startActivity(intent)
+                    }
+                )
+            }
+        }
+        
+        val screenWidth = windowManager.defaultDisplay.width
+        val screenHeight = windowManager.defaultDisplay.height
+        
+        val matrixParams = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+            PixelFormat.TRANSLUCENT
+        ).apply {
+            gravity = android.view.Gravity.CENTER
+            x = 0
+            y = screenHeight / 3
+        }
+        
+        try {
+            windowManager.addView(matrixView, matrixParams)
+            Log.d("OverlayService", "Matrix overlay added successfully")
+        } catch (e: Exception) {
+            Log.e("OverlayService", "Error showing Matrix overlay: ${e.message}")
+            // Fallback: show bubble again on error
+            if (::bubbleView.isInitialized) {
+                bubbleView.visibility = View.VISIBLE
+            }
+        }
+    }
+    
+    private fun dismissMatrixAndShowBubble() {
+        // Dismiss Matrix overlay and show bubble again
+        if (::matrixView.isInitialized) {
+            try {
+                windowManager.removeView(matrixView)
+            } catch (e: Exception) {
+                Log.e("OverlayService", "Error removing Matrix: ${e.message}")
+            }
+        }
+        if (::bubbleView.isInitialized) {
+            bubbleView.visibility = View.VISIBLE
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {

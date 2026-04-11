@@ -21,7 +21,7 @@ import kotlinx.coroutines.tasks.await
 
 val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "app_categories")
 
-class AppCategoryRepository(private val context: Context, private val firestore: FirebaseFirestore) {
+class AppCategoryRepository(private val context: Context, private val firestore: FirebaseFirestore? = null) {
 
     companion object {
         const val COLLECTION_PATH = "app_categories"
@@ -151,15 +151,26 @@ class AppCategoryRepository(private val context: Context, private val firestore:
     }
 
     // Synchronous fetch for background service (Blocking)
+    // Priority: 1. KNOWN_APP_CATEGORIES (fallback map), 2. DataStore cache, 3. Default to UTILITY
     suspend fun getCategory(packageName: String): String {
+        // First check KNOWN_APP_CATEGORIES as fallback (before checking DataStore)
+        val knownMatch = KNOWN_APP_CATEGORIES.entries
+            .sortedByDescending { it.key.length }
+            .find { packageName.startsWith(it.key) }
+        if (knownMatch != null) {
+            return knownMatch.value
+        }
+        
+        // Then check DataStore cache
         val key = stringPreferencesKey(packageName)
         return context.dataStore.data.map { preferences ->
             preferences[key] ?: CATEGORY_UTILITY
-        }.first() // Collect the first value immediately
+        }.first()
     }
 
     // Synchronize local cache with Firestore on startup
     suspend fun syncFromFirestore(userId: String) {
+        if (firestore == null) return
         try {
             val snapshot = firestore.collection("users").document(userId).collection(COLLECTION_PATH).get().await()
             context.dataStore.edit { preferences ->
@@ -193,6 +204,7 @@ class AppCategoryRepository(private val context: Context, private val firestore:
         }
 
         // Update Firestore
+        if (firestore == null) return
         val docRef = firestore.collection("users").document(userId).collection(COLLECTION_PATH).document(packageName)
         if (category == CATEGORY_UTILITY) {
             docRef.delete() // Remove from Firestore if utility (defaults to it)

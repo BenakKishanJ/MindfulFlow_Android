@@ -8,6 +8,7 @@ import android.content.pm.PackageManager
 import android.graphics.drawable.Drawable
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.mindfulflow.repository.AppCategoryRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -32,6 +33,12 @@ data class AppUsageData(
 // We use AndroidViewModel so we can access system services without memory leaks
 class ScreenTimeViewModel(application: Application) : AndroidViewModel(application) {
 
+    // AppCategoryRepository for classification - use applicationContext from the ViewModel
+    private val appCategoryRepo = AppCategoryRepository(
+        application.applicationContext,
+        null
+    )
+    
     private val _usageData = MutableStateFlow<List<AppUsageData>>(emptyList())
     val usageData: StateFlow<List<AppUsageData>> = _usageData.asStateFlow()
 
@@ -100,14 +107,14 @@ class ScreenTimeViewModel(application: Application) : AndroidViewModel(applicati
                             val appName = packageManager.getApplicationLabel(appInfo).toString()
                             val icon = packageManager.getApplicationIcon(appInfo)
 
-                            // Map Android categories to our 3 categories: Distraction, Productivity, Utility
-                            val categoryString = when (appInfo.category) {
-                                ApplicationInfo.CATEGORY_SOCIAL -> "Distraction"
-                                ApplicationInfo.CATEGORY_GAME -> "Distraction"
-                                ApplicationInfo.CATEGORY_VIDEO -> "Distraction"
-                                ApplicationInfo.CATEGORY_AUDIO -> "Distraction"
-                                ApplicationInfo.CATEGORY_PRODUCTIVITY -> "Productivity"
-                                else -> "Utility" // Default to Utility (includes unclassified)
+                            // Use AppCategoryRepository for proper categorization (includes KNOWN_APP_CATEGORIES)
+                            val categoryString = appCategoryRepo.getCategory(packageName)
+                            
+                            // Normalize to display format
+                            val normalizedCategory = when (categoryString) {
+                                "DISTRACTION" -> "Distraction"
+                                "PRODUCTIVITY" -> "Productivity"
+                                else -> "Utility"
                             }
 
                             usageList.add(
@@ -115,7 +122,7 @@ class ScreenTimeViewModel(application: Application) : AndroidViewModel(applicati
                                     packageName = packageName,
                                     appName = appName,
                                     timeInForegroundMs = usageStats.totalTimeInForeground,
-                                    category = categoryString,
+                                    category = normalizedCategory,
                                     icon = icon
                                 )
                             )
