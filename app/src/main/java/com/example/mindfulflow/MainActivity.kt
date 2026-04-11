@@ -60,6 +60,7 @@ import com.example.mindfulflow.services.WeeklyPostureReportWorker
 import com.example.mindfulflow.ui.screens.AuthScreen
 import com.example.mindfulflow.ui.screens.AuthState
 import com.example.mindfulflow.ui.screens.AuthViewModel
+import com.example.mindfulflow.ui.screens.ChatbotScreen
 import com.example.mindfulflow.ui.screens.EyeHealthScreen
 import com.example.mindfulflow.ui.screens.ExercisesScreen
 import com.example.mindfulflow.ui.screens.HomeScreen
@@ -204,7 +205,7 @@ fun MindfulFlowApp(highlightedExerciseId: String? = null) {
                 MindfulBottomBar(navController = navController, screens = bottomBarScreens)
             },
             floatingActionButton = {
-                ChatFab(onClick = { chatSheetVisible = true })
+                ChatFab(onClick = { navController.navigate(Screen.Chat.route) })
             }
         ) { innerPadding ->
             NavHost(
@@ -218,6 +219,9 @@ fun MindfulFlowApp(highlightedExerciseId: String? = null) {
                 composable(Screen.Posture.route) { PostureScreen(navController = navController) }
                 composable(Screen.Profile.route) {
                     ProfileScreen(authViewModel = authViewModel)
+                }
+                composable(Screen.Chat.route) {
+                    ChatbotScreen(viewModel = chatViewModel)
                 }
                 // Exercises as sub-route — accessible via quick links and deep links
                 composable("exercises") { backStackEntry ->

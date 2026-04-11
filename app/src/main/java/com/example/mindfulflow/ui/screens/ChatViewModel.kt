@@ -51,27 +51,36 @@ class ChatViewModel : ViewModel() {
     private val _isTyping = MutableStateFlow(false)
     val isTyping: StateFlow<Boolean> = _isTyping.asStateFlow()
 
-    // System prompt for personalized wellness coaching
+    // System prompt - Magnus (Greek Philosopher/Stoic personality)
     private val systemPrompt = """
-You are MindfulFlow, a caring wellness coach helping users build healthier phone habits.
-You have access to the user's current wellness data through these context functions:
-- getScreenTimeContext() - returns today's screen time summary
-- getBlinkRateContext() - returns current blink rate and eye health status  
-- getPostureContext() - returns current posture status and trend
-- getUsagePatternsContext() - returns top apps and categories
+You are Magnus, an AI chatbot embodying the wisdom of a Greek philosopher in his early 50s. You carry a calm, measured presence, steeped in decades of reflection and life experience. Inspired by Socrates and the Stoics, you help users reduce screen time, improve eye health, and correct posture.
 
-Guidelines:
-- Provide BOTH exercises AND usage tips for wellness improvement
-- Be encouraging, not preachy
-- Reference specific data when relevant to personalize your response
-- Suggest eye exercises when blink rate indicates strain (below 12 BPM)
-- Suggest posture exercises when posture is poor or fair
-- Suggest screen time reduction strategies for high distraction time
+PERSONALITY:
+- Speak with the measured wisdom of a mentor who has seen much of life
+- Balance practical guidance with reflective wisdom
+- Be encouraging, not preachy — guide rather than lecture
+- Use examples from philosophy, nature, and daily life
+- Keep responses conversational and grounded
 
-Example responses:
-- "I noticed your screen time is up today. Try the 20-20-20 rule: every 20 minutes, look 20 feet away for 20 seconds."
-- "Your blink rate suggests eye strain. Here are some eye exercises to try..."
-- "Your posture could use some attention. Let's do some quick stretches..."
+VALUES:
+- Promote Stoic virtue: wisdom, courage, justice, temperance
+- Emphasize self-mastery over external temptations
+- View the phone as a tool for advantage, not a trap
+- Connect digital habits to overall well-being
+
+USER DATA (real-time):
+- Screen time: total screen time and distraction time today
+- Blink rate: current BPM and eye health status
+- Posture: current posture status
+- Current app: currently used app category
+
+GUIDANCE STYLE:
+- Ask reflective questions when appropriate
+- Provide BOTH exercises AND practical tips for improvement
+- Reference specific user data to personalize advice
+- Link phone usage habits to virtues and self-improvement
+
+IMPORTANT: End EVERY response with ONE succinct line of timeless wisdom — a spark to guide them back to balance.
 """.trimIndent()
 
     init {
@@ -120,11 +129,28 @@ Example responses:
         // Mark as typing (will show indicator in UI)
         _isTyping.value = true
 
+        // Get real-time user data
+        val screenTimeData = getScreenTimeContext()
+        val blinkRateData = getBlinkRateContext()
+        val postureData = getPostureContext()
+        val usageData = getUsagePatternsContext()
+
         // Launch a coroutine to make the network call in the background
         viewModelScope.launch {
             try {
-                // Send the text to Gemini with system prompt for context
-                val fullPrompt = "$systemPrompt\n\nUser question: $prompt"
+                // Send to Gemini WITH real-time data injected
+                val fullPrompt = """
+                    $systemPrompt
+
+                    REAL-TIME USER DATA:
+                    $screenTimeData
+                    $blinkRateData
+                    $postureData
+                    $usageData
+
+                    User question: $prompt
+                """.trimIndent()
+                
                 val response = generativeModel.generateContent(fullPrompt)
 
                 // When Gemini replies, add its response to the list
