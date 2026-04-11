@@ -200,12 +200,18 @@ fun MindfulFlowApp(highlightedExerciseId: String? = null) {
             Screen.Profile,
         )
 
+        val navBackStackEntry by navController.currentBackStackEntryAsState()
+        val currentRoute = navBackStackEntry?.destination?.route
+
         Scaffold(
             bottomBar = {
                 MindfulBottomBar(navController = navController, screens = bottomBarScreens)
             },
             floatingActionButton = {
-                ChatFab(onClick = { navController.navigate(Screen.Chat.route) })
+                // Hide FAB on Chat and Profile screens
+                if (currentRoute != Screen.Chat.route && currentRoute != Screen.Profile.route) {
+                    ChatFab(onClick = { navController.navigate(Screen.Chat.route) })
+                }
             }
         ) { innerPadding ->
             NavHost(
