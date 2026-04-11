@@ -317,7 +317,7 @@ class OverlayService : Service(), ViewModelStoreOwner, SavedStateRegistryOwner {
         }
         
         // Create Matrix overlay view (same pattern as bubble)
-        val matrixView = ComposeView(this).apply {
+        matrixView = ComposeView(this).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setViewTreeLifecycleOwner(this@OverlayService)
             setViewTreeViewModelStoreOwner(this@OverlayService)
