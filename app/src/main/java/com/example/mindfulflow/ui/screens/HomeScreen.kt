@@ -94,10 +94,10 @@ fun HomeScreen(
 
     // Compute screen time total - use InterventionManager real-time data
     val realTimeScreenMinutes = interventionState.totalScreenTimeMinutes
-    val screenTimeFormatted = remember(realTimeScreenMinutes) {
-        val hours = realTimeScreenMinutes / 60
-        val mins = realTimeScreenMinutes % 60
-        if (hours > 0) "${hours}h ${mins}m" else "${mins}m"
+    val distractionTimeMinutes = interventionState.distractionTimeMinutes
+    val thresholdMinutes = interventionState.thresholdMinutes
+    val screenTimeFormatted = remember(distractionTimeMinutes, thresholdMinutes) {
+        "$distractionTimeMinutes / $thresholdMinutes min"
     }
 
     // Real-time values from InterventionManager
@@ -148,11 +148,11 @@ fun HomeScreen(
         }
 
         // --- DAILY SUMMARY SECTION ---
-        // Hero Card: Screen Time
+        // Hero Card: Screen Time - shows distraction time / threshold
         item {
             MetricCard(
                 value = screenTimeFormatted,
-                label = "Today's Screen Time",
+                label = "Distraction / Limit",
                 containerColor = TeaGreen,
                 labelColor = ScreenTimeLabel,
                 modifier = Modifier.fillMaxWidth()
