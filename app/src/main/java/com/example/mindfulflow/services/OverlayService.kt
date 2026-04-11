@@ -291,12 +291,14 @@ class OverlayService : Service(), ViewModelStoreOwner, SavedStateRegistryOwner {
         serviceScope.launch {
             // Monitor InterventionManager for alert type changes
             InterventionManager.state.collect { state ->
+                Log.d("OverlayService", "Alert listener received state: alertType=${state.alertType}, isAlerting=$isAlerting")
                 if (state.alertType != AlertType.NONE && !isAlerting) {
                     isAlerting = true
                     triggerHapticPattern(state.alertType)
                     
                     // Show Matrix intervention overlay
                     if (state.alertType == AlertType.MATRIX_INTERVENTION) {
+                        Log.d("OverlayService", "Showing Matrix intervention overlay")
                         showMatrixInterventionOverlay()
                     }
                     

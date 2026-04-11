@@ -279,27 +279,43 @@ class ContextEngineService : LifecycleService() {
     
     private fun checkThresholdAlerts(currentCategory: AppCategory) {
         // Skip if threshold hasn't been loaded yet
-        if (thresholdMinutes.distractionMinutes == 0) return
+        if (thresholdMinutes.distractionMinutes == 0) {
+            Log.d("ContextEngine", "Threshold check: skipped - threshold not loaded yet")
+            return
+        }
         
         // Only trigger when currently in a distraction app
-        if (currentCategory != AppCategory.DISTRACTION) return
+        if (currentCategory != AppCategory.DISTRACTION) {
+            Log.d("ContextEngine", "Threshold check: skipped - not in distraction app (category: $currentCategory)")
+            return
+        }
         
         // Reset daily counter at midnight
         val today = Calendar.getInstance().get(Calendar.DAY_OF_YEAR).toString()
         if (lastNudgeDate != today) {
             dailyNudgeCount = 0
             lastNudgeDate = today
+            Log.d("ContextEngine", "Threshold check: reset daily nudge count to 0")
         }
         
         // Respect nudge cap
-        if (dailyNudgeCount >= nudgeCap) return
+        if (dailyNudgeCount >= nudgeCap) {
+            Log.d("ContextEngine", "Threshold check: skipped - nudge cap reached ($dailyNudgeCount/$nudgeCap)")
+            return
+        }
         
         // Respect quiet hours
-        if (isInQuietHours()) return
+        if (isInQuietHours()) {
+            Log.d("ContextEngine", "Threshold check: skipped - in quiet hours")
+            return
+        }
         
         // Check if enough time has passed since last alert (min 5 minutes between alerts)
         val now = System.currentTimeMillis()
-        if (now - lastThresholdAlertTime < 5 * 60 * 1000L) return
+        if (now - lastThresholdAlertTime < 5 * 60 * 1000L) {
+            Log.d("ContextEngine", "Threshold check: skipped - cooldown active (${(now - lastThresholdAlertTime)/1000}s since last)")
+            return
+        }
         
         // Check distraction threshold - trigger Matrix Intervention overlay
         if (totalDistractionTimeMinutes >= thresholdMinutes.distractionMinutes) {
@@ -309,6 +325,9 @@ class ContextEngineService : LifecycleService() {
             
             dailyNudgeCount++
             lastThresholdAlertTime = now
+            Log.d("ContextEngine", "Threshold check: alert triggered, daily count now: $dailyNudgeCount")
+        } else {
+            Log.d("ContextEngine", "Threshold check: threshold not met ($totalDistractionTimeMinutes < ${thresholdMinutes.distractionMinutes})")
         }
     }
     
