@@ -6,9 +6,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,7 +20,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccessTime
@@ -28,29 +32,35 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.Games
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.NotificationsOff
+import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Psychology
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Smartphone
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material.icons.filled.Work
-import androidx.compose.material.icons.filled.Psychology
-import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.outlined.EmojiEvents
+import androidx.compose.material.icons.outlined.PhoneAndroid
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Divider
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -62,8 +72,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -78,9 +95,28 @@ import com.example.mindfulflow.ui.theme.Cerulean
 import com.example.mindfulflow.ui.theme.DistractionRed
 import com.example.mindfulflow.ui.theme.JetBrainsMono
 import com.example.mindfulflow.ui.theme.MindfulFlowTheme
+import com.example.mindfulflow.ui.theme.TeaGreen
+import com.example.mindfulflow.ui.theme.FrozenWater
 import com.example.mindfulflow.ui.theme.WillowGreen
 
-// Time span selector component
+// ── Font families ──────────────────────────────────────────────────────────────
+private val BricolageGrotesqueEB = FontFamily(
+    Font(R.font.bricolage_grotesque_extrabold, FontWeight.ExtraBold)
+)
+private val DMSansBold = FontFamily(
+    Font(R.font.dm_sans_bold, FontWeight.Bold)
+)
+private val DMSansRegular = FontFamily(
+    Font(R.font.dm_sans_regular, FontWeight.Normal)
+)
+private val JBMonoMedium = FontFamily(
+    Font(R.font.jetbrains_mono_medium, FontWeight.Medium)
+)
+private val JBMonoRegular = FontFamily(
+    Font(R.font.jetbrains_mono_regular, FontWeight.Normal)
+)
+
+// ── Time span selector ─────────────────────────────────────────────────────────
 @Composable
 private fun TimeSpanSelector(
     selected: TimeSpan,
@@ -88,28 +124,41 @@ private fun TimeSpanSelector(
     modifier: Modifier = Modifier
 ) {
     Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+            .padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         TimeSpan.entries.forEach { span ->
-            FilterChip(
-                selected = span == selected,
-                onClick = { onSelect(span) },
-                label = {
-                    Text(
-                        text = span.name.lowercase()
-                            .replaceFirstChar { it.uppercase() }
+            val isSelected = span == selected
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(
+                        if (isSelected) MaterialTheme.colorScheme.surface
+                        else Color.Transparent
                     )
-                },
-                leadingIcon = if (span == selected) {
-                    { Icon(Icons.Filled.Check, contentDescription = null, Modifier.size(18.dp)) }
-                } else null
-            )
+                    .clickable { onSelect(span) }
+                    .padding(vertical = 10.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = span.name.lowercase().replaceFirstChar { it.uppercase() },
+                    fontFamily = if (isSelected) DMSansBold else DMSansRegular,
+                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                    fontSize = 13.sp,
+                    color = if (isSelected) Cerulean
+                    else MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
     }
 }
 
-// Threshold picker dialog
+// ── Threshold picker dialog ───────────────────────────────────────────────────
 @Composable
 private fun ThresholdPickerDialog(
     currentThreshold: ThresholdMinutes,
@@ -122,81 +171,132 @@ private fun ThresholdPickerDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Set Daily Limit") },
+        shape = RoundedCornerShape(28.dp),
+        title = {
+            Text(
+                text = "Set Daily Limit",
+                fontFamily = BricolageGrotesqueEB,
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = 20.sp
+            )
+        },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Text(
-                    text = "Choose a preset or set custom limits",
-                    fontSize = 14.sp,
+                    text = "Choose a preset or adjust custom limits.",
+                    fontFamily = DMSansRegular,
+                    fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
-                // Preset selection
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
+                // Preset chips
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(
                         "Strict" to Pair(15, 120),
                         "Moderate" to Pair(30, 180),
                         "Relaxed" to Pair(60, 300)
                     ).forEach { (name, mins) ->
+                        val isActive = selectedPreset == name.lowercase() &&
+                                distractionMins == mins.first && totalMins == mins.second
                         FilterChip(
-                            selected = selectedPreset == name.lowercase() &&
-                                    distractionMins == mins.first && totalMins == mins.second,
+                            selected = isActive,
                             onClick = {
                                 selectedPreset = name.lowercase()
                                 distractionMins = mins.first
                                 totalMins = mins.second
                             },
-                            label = { Text(name) }
+                            label = {
+                                Text(
+                                    text = name,
+                                    fontFamily = DMSansBold,
+                                    fontSize = 12.sp
+                                )
+                            },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = Cerulean.copy(alpha = 0.15f),
+                                selectedLabelColor = Cerulean
+                            )
                         )
                     }
                 }
 
-                // Custom sliders
-                Text(
-                    text = "Distraction: $distractionMins min",
-                    fontSize = 14.sp
-                )
-                Slider(
-                    value = distractionMins.toFloat(),
-                    onValueChange = {
-                        distractionMins = it.toInt()
-                        selectedPreset = "custom"
-                    },
-                    valueRange = 5f..120f,
-                    steps = 22
-                )
+                // Distraction slider
+                Column {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = "Distraction limit",
+                            fontFamily = DMSansBold,
+                            fontSize = 13.sp,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = "$distractionMins min",
+                            fontFamily = JBMonoMedium,
+                            fontSize = 13.sp,
+                            color = Cerulean
+                        )
+                    }
+                    Slider(
+                        value = distractionMins.toFloat(),
+                        onValueChange = { distractionMins = it.toInt(); selectedPreset = "custom" },
+                        valueRange = 5f..120f,
+                        steps = 22
+                    )
+                }
 
-                Text(
-                    text = "Total: $totalMins min",
-                    fontSize = 14.sp
-                )
-                Slider(
-                    value = totalMins.toFloat(),
-                    onValueChange = {
-                        totalMins = it.toInt()
-                        selectedPreset = "custom"
-                    },
-                    valueRange = 30f..480f,
-                    steps = 44
-                )
+                // Total slider
+                Column {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = "Total screen time",
+                            fontFamily = DMSansBold,
+                            fontSize = 13.sp,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = "$totalMins min",
+                            fontFamily = JBMonoMedium,
+                            fontSize = 13.sp,
+                            color = Cerulean
+                        )
+                    }
+                    Slider(
+                        value = totalMins.toFloat(),
+                        onValueChange = { totalMins = it.toInt(); selectedPreset = "custom" },
+                        valueRange = 30f..480f,
+                        steps = 44
+                    )
+                }
             }
         },
         confirmButton = {
             TextButton(onClick = { onSave(distractionMins, totalMins) }) {
-                Text("Save", color = Cerulean)
+                Text(
+                    text = "Save",
+                    fontFamily = DMSansBold,
+                    color = Cerulean
+                )
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel")
+                Text(
+                    text = "Cancel",
+                    fontFamily = DMSansRegular,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
     )
 }
 
-// Category edit dialog for long-press
+// ── Category edit dialog ───────────────────────────────────────────────────────
 @Composable
 private fun CategoryEditDialog(
     appName: String,
@@ -208,15 +308,23 @@ private fun CategoryEditDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Edit Category") },
+        shape = RoundedCornerShape(28.dp),
+        title = {
+            Text(
+                text = "Edit Category",
+                fontFamily = BricolageGrotesqueEB,
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = 20.sp
+            )
+        },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    text = "Select category for $appName",
-                    fontSize = 14.sp,
+                    text = "Assign a category for $appName",
+                    fontFamily = DMSansRegular,
+                    fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-
                 listOf("Distraction", "Productivity", "Utility").forEach { cat ->
                     val catColor = when (cat) {
                         "Distraction" -> DistractionRed
@@ -226,10 +334,20 @@ private fun CategoryEditDialog(
                     FilterChip(
                         selected = selectedCategory == cat,
                         onClick = { selectedCategory = cat },
-                        label = { Text(cat) },
+                        label = {
+                            Text(
+                                text = cat,
+                                fontFamily = DMSansBold,
+                                fontSize = 13.sp
+                            )
+                        },
+                        leadingIcon = if (selectedCategory == cat) {
+                            { Icon(Icons.Filled.Check, contentDescription = null, Modifier.size(16.dp)) }
+                        } else null,
                         colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = catColor.copy(alpha = 0.2f),
-                            selectedLabelColor = catColor
+                            selectedContainerColor = catColor.copy(alpha = 0.15f),
+                            selectedLabelColor = catColor,
+                            selectedLeadingIconColor = catColor
                         )
                     )
                 }
@@ -237,17 +355,18 @@ private fun CategoryEditDialog(
         },
         confirmButton = {
             TextButton(onClick = { onSave(selectedCategory) }) {
-                Text("Save")
+                Text("Save", fontFamily = DMSansBold, color = Cerulean)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel")
+                Text("Cancel", fontFamily = DMSansRegular, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     )
 }
 
+// ── Main screen ────────────────────────────────────────────────────────────────
 @Composable
 fun ScreenTimeScreen(
     screenTimeViewModel: ScreenTimeViewModel = viewModel(),
@@ -258,25 +377,21 @@ fun ScreenTimeScreen(
     val isTrackingEnabled by profileViewModel.isTrackingEnabled.collectAsState(initial = true)
     val hasData = isTrackingEnabled
 
-    // Collect ViewModel state
     val usageData by screenTimeViewModel.usageData.collectAsState()
     val selectedTimeSpan by screenTimeViewModel.selectedTimeSpan.collectAsState()
     val isLoading by screenTimeViewModel.isLoading.collectAsState()
 
-    // Threshold data
     val thresholdMinutes by profileViewModel.thresholdMinutes.collectAsState()
     val quietHours by profileViewModel.quietHours.collectAsState()
     var showThresholdDialog by remember { mutableStateOf(false) }
 
-    // Category edit dialog state
     var showCategoryDialog by remember { mutableStateOf(false) }
     var selectedAppForEdit by remember { mutableStateOf<AppUsageData?>(null) }
     var selectedAppCategory by remember { mutableStateOf("Distraction") }
 
-    // Category filter state (moved to top level for access by filter chips and app list)
     var selectedCategory by remember { mutableStateOf<String?>(null) }
 
-    // Handle loading and empty states
+    // Loading / empty guards
     when {
         isLoading -> {
             EmptyStateCard(
@@ -316,48 +431,43 @@ fun ScreenTimeScreen(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .padding(horizontal = 16.dp, vertical = 16.dp),
+            .background(MaterialTheme.colorScheme.background),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // Header with placeholder illustration
+
+        // ── PAGE TITLE ───────────────────────────────────────────────────────
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column {
                 Text(
                     text = "Screen Time",
-                    fontFamily = BricolageGrotesque,
+                    fontFamily = BricolageGrotesqueEB,
                     fontWeight = FontWeight.ExtraBold,
-                    fontSize = 28.sp,
+                    fontSize = 30.sp,
                     color = MaterialTheme.colorScheme.onBackground
                 )
-                // Placeholder illustration box
+                
+                // Illustration image
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(120.dp)
-                        .clip(RoundedCornerShape(24.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant),
+                        .padding(top = 16.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(
-                            imageVector = Icons.Filled.Smartphone,
-                            contentDescription = null,
-                            modifier = Modifier.size(48.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = "Illustration placeholder",
-                            fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-                        )
-                    }
+                    Image(
+                        painter = painterResource(id = R.drawable.screentime_screen),
+                        contentDescription = "Screen time illustration",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(180.dp)
+                            .clip(RoundedCornerShape(28.dp))
+                    )
                 }
             }
         }
 
-        // Time span selector
+        // ── TIME SPAN SELECTOR ───────────────────────────────────────────────
         item {
             TimeSpanSelector(
                 selected = selectedTimeSpan,
@@ -365,50 +475,117 @@ fun ScreenTimeScreen(
             )
         }
 
-        // Total screen time for selected period
+        // ── HERO TOTAL TIME CARD ─────────────────────────────────────────────
         item {
             val totalMinutes = usageData.sumOf { it.timeInForegroundMs } / 60_000
             val hours = totalMinutes / 60
             val mins = totalMinutes % 60
             val totalTimeStr = if (hours > 0) "${hours}h ${mins}m" else "${mins}m"
 
+            val limitMinutes = thresholdMinutes.totalMinutes.toLong()
+            val progress = if (limitMinutes > 0) (totalMinutes.toFloat() / limitMinutes).coerceIn(0f, 1f) else 0f
+            val progressColor = when {
+                progress >= 1f -> DistractionRed
+                progress >= 0.75f -> DistractionRed.copy(alpha = 0.6f)
+                else -> Cerulean
+            }
+
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = Cerulean.copy(alpha = 0.1f)),
-                shape = RoundedCornerShape(24.dp)
+                shape = RoundedCornerShape(28.dp),
+                colors = CardDefaults.cardColors(containerColor = FrozenWater),
+                elevation = CardDefaults.cardElevation(0.dp)
             ) {
-                Column(
-                    modifier = Modifier.padding(20.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.AccessTime,
-                        contentDescription = null,
-                        tint = Cerulean,
-                        modifier = Modifier.size(32.dp)
+                Column(modifier = Modifier.padding(24.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.Top
+                    ) {
+                        Column {
+                            Text(
+                                text = when (selectedTimeSpan) {
+                                    TimeSpan.TODAY -> "Today's total"
+                                    TimeSpan.WEEK -> "This week"
+                                    TimeSpan.MONTH -> "This month"
+                                },
+                                fontFamily = DMSansRegular,
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                                letterSpacing = 0.4.sp
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = totalTimeStr,
+                                fontFamily = JBMonoMedium,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 40.sp,
+                                color = Cerulean
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .size(44.dp)
+                                .clip(CircleShape)
+                                .background(Cerulean.copy(alpha = 0.12f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.AccessTime,
+                                contentDescription = null,
+                                tint = Cerulean,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(20.dp))
+
+                    // Progress bar vs daily limit
+                    val limitHours = thresholdMinutes.totalMinutes / 60
+                    val limitMins = thresholdMinutes.totalMinutes % 60
+                    val limitStr = if (limitHours > 0) "${limitHours}h ${limitMins}m" else "${limitMins}m"
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = "Daily limit",
+                            fontFamily = DMSansRegular,
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            text = limitStr,
+                            fontFamily = JBMonoRegular,
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(6.dp))
+                    LinearProgressIndicator(
+                        progress = { progress },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(8.dp)
+                            .clip(RoundedCornerShape(8.dp)),
+                        color = progressColor,
+                        trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                        strokeCap = StrokeCap.Round
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = totalTimeStr,
-                        fontFamily = JetBrainsMono,
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 36.sp,
-                        color = Cerulean
-                    )
-                    Text(
-                        text = when (selectedTimeSpan) {
-                            TimeSpan.TODAY -> "Today"
-                            TimeSpan.WEEK -> "This Week"
-                            TimeSpan.MONTH -> "This Month"
-                        },
-                        fontSize = 14.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        text = "${(progress * 100).toInt()}% of limit used",
+                        fontFamily = DMSansRegular,
+                        fontSize = 11.sp,
+                        color = progressColor
                     )
                 }
             }
         }
 
-        // Distraction + Productivity breakdown
+        // ── DISTRACTION + PRODUCTIVITY BENTO ────────────────────────────────
         item {
             val totalMs = usageData.sumOf { it.timeInForegroundMs }
             val distractionMs = usageData
@@ -425,142 +602,104 @@ fun ScreenTimeScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                // Distraction stat card
+                // Distraction
                 Card(
-                    modifier = Modifier.weight(1f),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    shape = RoundedCornerShape(16.dp)
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(110.dp),
+                    shape = RoundedCornerShape(24.dp),
+                    colors = CardDefaults.cardColors(containerColor = DistractionRed.copy(alpha = 0.08f)),
+                    elevation = CardDefaults.cardElevation(0.dp)
                 ) {
                     Column(
-                        modifier = Modifier.padding(16.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.SpaceBetween
                     ) {
                         Icon(
                             imageVector = Icons.Filled.Games,
                             contentDescription = null,
                             tint = DistractionRed,
-                            modifier = Modifier.size(24.dp)
+                            modifier = Modifier.size(18.dp)
                         )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = "$distractionPercent%",
-                            fontFamily = JetBrainsMono,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 20.sp,
-                            color = DistractionRed
-                        )
-                        Text(
-                            text = "Distraction",
-                            fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        Column {
+                            Text(
+                                text = "$distractionPercent%",
+                                fontFamily = JBMonoMedium,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 26.sp,
+                                color = DistractionRed
+                            )
+                            Text(
+                                text = "Distraction",
+                                fontFamily = DMSansRegular,
+                                fontSize = 12.sp,
+                                color = DistractionRed.copy(alpha = 0.8f)
+                            )
+                        }
                     }
                 }
-                // Productivity stat card
+
+                // Productivity
                 Card(
-                    modifier = Modifier.weight(1f),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    shape = RoundedCornerShape(16.dp)
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(110.dp),
+                    shape = RoundedCornerShape(24.dp),
+                    colors = CardDefaults.cardColors(containerColor = TeaGreen),
+                    elevation = CardDefaults.cardElevation(0.dp)
                 ) {
                     Column(
-                        modifier = Modifier.padding(16.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.SpaceBetween
                     ) {
                         Icon(
                             imageVector = Icons.Filled.Work,
                             contentDescription = null,
-                            tint = Cerulean,
-                            modifier = Modifier.size(24.dp)
+                            tint = WillowGreen,
+                            modifier = Modifier.size(18.dp)
                         )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = "$productivityPercent%",
-                            fontFamily = JetBrainsMono,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 20.sp,
-                            color = Cerulean
-                        )
-                        Text(
-                            text = "Productive",
-                            fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        Column {
+                            Text(
+                                text = "$productivityPercent%",
+                                fontFamily = JBMonoMedium,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 26.sp,
+                                color = MaterialTheme.colorScheme.onBackground
+                            )
+                            Text(
+                                text = "Productive",
+                                fontFamily = DMSansRegular,
+                                fontSize = 12.sp,
+                                color = WillowGreen
+                            )
+                        }
                     }
                 }
             }
         }
 
-        // 7-day bar chart (simplified summary)
-        item {
-            val totalMinutes = usageData.sumOf { it.timeInForegroundMs } / 60000
-            val hours = totalMinutes / 60
-            val mins = totalMinutes % 60
-
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                shape = RoundedCornerShape(24.dp)
-            ) {
-                Column(modifier = Modifier.padding(20.dp)) {
-                    Text(
-                        text = when (selectedTimeSpan) {
-                            TimeSpan.TODAY -> "Today's Summary"
-                            TimeSpan.WEEK -> "This Week"
-                            TimeSpan.MONTH -> "This Month"
-                        },
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "Total Time",
-                            fontSize = 14.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            text = "${hours}h ${mins}m",
-                            fontFamily = JetBrainsMono,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 18.sp,
-                            color = Cerulean
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = "7-day trend tracking in next phase",
-                        fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
-                    )
-                }
-            }
-        }
-
-        // Top distraction app
+        // ── TOP DISTRACTION HIGHLIGHT ────────────────────────────────────────
         item {
             val distractionApps = usageData
                 .filter { it.category in listOf("Social", "Games", "Entertainment") }
                 .sortedByDescending { it.timeInForegroundMs }
-
             val topDistraction = distractionApps.firstOrNull()
 
             if (topDistraction != null) {
                 val timeMs = topDistraction.timeInForegroundMs
-                val hours = timeMs / 3600000
-                val mins = (timeMs % 3600000) / 60000
-                val timeStr = if (hours > 0) "${hours}h ${mins}m" else "${mins}m"
+                val h = timeMs / 3600000
+                val m = (timeMs % 3600000) / 60000
+                val timeStr = if (h > 0) "${h}h ${m}m" else "${m}m"
 
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = DistractionRed.copy(alpha = 0.1f)),
-                    shape = RoundedCornerShape(16.dp)
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = DistractionRed.copy(alpha = 0.07f)),
+                    elevation = CardDefaults.cardElevation(0.dp)
                 ) {
                     Row(
                         modifier = Modifier
@@ -568,28 +707,39 @@ fun ScreenTimeScreen(
                             .padding(16.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(
-                            imageVector = Icons.Filled.TrendingUp,
-                            contentDescription = null,
-                            tint = DistractionRed,
-                            modifier = Modifier.size(24.dp)
-                        )
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(CircleShape)
+                                .background(DistractionRed.copy(alpha = 0.12f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.TrendingUp,
+                                contentDescription = null,
+                                tint = DistractionRed,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
                         Spacer(modifier = Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Top Distraction",
-                                fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                text = "Top distraction",
+                                fontFamily = DMSansRegular,
+                                fontSize = 11.sp,
+                                color = DistractionRed.copy(alpha = 0.8f)
                             )
                             Text(
                                 text = topDistraction.appName,
-                                fontWeight = FontWeight.Medium,
-                                fontSize = 14.sp
+                                fontFamily = DMSansBold,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 14.sp,
+                                color = MaterialTheme.colorScheme.onBackground
                             )
                         }
                         Text(
                             text = timeStr,
-                            fontFamily = JetBrainsMono,
+                            fontFamily = JBMonoMedium,
                             fontSize = 14.sp,
                             color = DistractionRed
                         )
@@ -598,8 +748,9 @@ fun ScreenTimeScreen(
             } else {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = WillowGreen.copy(alpha = 0.1f)),
-                    shape = RoundedCornerShape(16.dp)
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = TeaGreen),
+                    elevation = CardDefaults.cardElevation(0.dp)
                 ) {
                     Row(
                         modifier = Modifier
@@ -607,23 +758,34 @@ fun ScreenTimeScreen(
                             .padding(16.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(
-                            imageVector = Icons.Filled.Check,
-                            contentDescription = null,
-                            tint = WillowGreen,
-                            modifier = Modifier.size(24.dp)
-                        )
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(CircleShape)
+                                .background(WillowGreen.copy(alpha = 0.3f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.EmojiEvents,
+                                contentDescription = null,
+                                tint = WillowGreen,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
                         Spacer(modifier = Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
+                        Column {
                             Text(
                                 text = "No distractions",
-                                fontWeight = FontWeight.Medium,
-                                fontSize = 14.sp
+                                fontFamily = DMSansBold,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 14.sp,
+                                color = MaterialTheme.colorScheme.onBackground
                             )
                             Text(
                                 text = "Great job staying focused!",
+                                fontFamily = DMSansRegular,
                                 fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = WillowGreen
                             )
                         }
                     }
@@ -631,75 +793,105 @@ fun ScreenTimeScreen(
             }
         }
 
-        // AI Insights Card
+        // ── AI INSIGHTS ──────────────────────────────────────────────────────
         item {
             val insightsText by profileViewModel.insightsText.collectAsState()
             val isGenerating by profileViewModel.isGeneratingInsights.collectAsState()
-
             AIInsightsCard(
                 insightsText = insightsText,
                 isLoading = isGenerating,
-                onRefresh = {
-                    profileViewModel.generateInsights(usageData)
-                }
+                onRefresh = { profileViewModel.generateInsights(usageData) }
             )
         }
 
-        // Your Apps - Categorization
-        item {
-            Text(
-                text = "Your Apps",
-                fontFamily = BricolageGrotesque,
-                fontWeight = FontWeight.ExtraBold,
-                fontSize = 20.sp,
-                color = MaterialTheme.colorScheme.onBackground
-            )
-        }
-
-        item {
-            Text(
-                text = "Tap an app to change its category",
-                fontSize = 12.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-            )
-        }
-
-        // Category filter chips
+        // ── YOUR APPS HEADER ─────────────────────────────────────────────────
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                listOf("All", "Distraction", "Productivity", "Utility").forEach { category ->
+                Column {
+                    Text(
+                        text = "Your Apps",
+                        fontFamily = BricolageGrotesqueEB,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 22.sp,
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+                    Text(
+                        text = "Long-press to edit category",
+                        fontFamily = DMSansRegular,
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                    )
+                }
+                // AI categorize button
+                TextButton(
+                    onClick = {
+                        Toast.makeText(context, "AI categorization coming soon", Toast.LENGTH_SHORT).show()
+                    },
+                    colors = ButtonDefaults.textButtonColors(contentColor = Cerulean)
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.AutoAwesome,
+                        contentDescription = null,
+                        modifier = Modifier.size(15.dp)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = "AI Sort",
+                        fontFamily = DMSansBold,
+                        fontSize = 13.sp
+                    )
+                }
+            }
+        }
+
+        // ── CATEGORY FILTER CHIPS ─────────────────────────────────────────────
+        item {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(listOf("All", "Distraction", "Productivity", "Utility")) { cat ->
+                    val catColor = when (cat) {
+                        "Distraction" -> DistractionRed
+                        "Productivity" -> Cerulean
+                        "Utility" -> WillowGreen
+                        else -> Cerulean
+                    }
+                    val isSelected = selectedCategory == cat || (cat == "All" && selectedCategory == null)
                     FilterChip(
-                        selected = selectedCategory == category || (category == "All" && selectedCategory == null),
-                        onClick = {
-                            selectedCategory = if (category == "All") null else category
+                        selected = isSelected,
+                        onClick = { selectedCategory = if (cat == "All") null else cat },
+                        label = {
+                            Text(
+                                text = cat,
+                                fontFamily = if (isSelected) DMSansBold else DMSansRegular,
+                                fontSize = 13.sp
+                            )
                         },
-                        label = { Text(category) },
+                        leadingIcon = if (isSelected && cat != "All") {
+                            { Icon(Icons.Filled.Check, null, Modifier.size(14.dp)) }
+                        } else null,
                         colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = when (category) {
-                                "Distraction" -> DistractionRed.copy(alpha = 0.15f)
-                                "Productivity" -> Cerulean.copy(alpha = 0.15f)
-                                "Utility" -> WillowGreen.copy(alpha = 0.15f)
-                                else -> Cerulean.copy(alpha = 0.15f)
-                            }
+                            selectedContainerColor = catColor.copy(alpha = 0.12f),
+                            selectedLabelColor = catColor,
+                            selectedLeadingIconColor = catColor
                         )
                     )
                 }
             }
         }
 
-        // App list
+        // ── APP LIST ─────────────────────────────────────────────────────────
         items(
             usageData.filter { app ->
                 selectedCategory?.let { app.category == it } ?: true
             }.take(20)
         ) { app ->
             val timeMs = app.timeInForegroundMs
-            val hours = timeMs / 3600000
-            val mins = (timeMs % 3600000) / 60000
-            val timeStr = if (hours > 0) "${hours}h ${mins}m" else "${mins}m"
+            val h = timeMs / 3600000
+            val m = (timeMs % 3600000) / 60000
+            val timeStr = if (h > 0) "${h}h ${m}m" else "${m}m"
 
             AppListItem(
                 appName = app.appName,
@@ -713,45 +905,19 @@ fun ScreenTimeScreen(
             )
         }
 
-        // AI Categorize button
+        // ── EXERCISES HEADER ─────────────────────────────────────────────────
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.Center
-            ) {
-                Button(
-                    onClick = {
-                        Toast.makeText(context, "AI categorization coming soon", Toast.LENGTH_SHORT).show()
-                    },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Cerulean.copy(alpha = 0.1f),
-                        contentColor = Cerulean
-                    ),
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.AutoAwesome,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Categorize with AI")
-                }
-            }
-        }
-
-        // Recommended exercises
-        item {
+            Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = "Recommended Exercises",
-                fontFamily = BricolageGrotesque,
+                fontFamily = BricolageGrotesqueEB,
                 fontWeight = FontWeight.ExtraBold,
-                fontSize = 20.sp,
+                fontSize = 22.sp,
                 color = MaterialTheme.colorScheme.onBackground
             )
         }
 
-        // Exercise cards - simple inline implementation
+        // ── EXERCISE CARDS ────────────────────────────────────────────────────
         listOf(
             ExerciseItem("Screen Time Break", "Take a break from your phone", "2 min", "https://youtu.be/OwlXbUYDf0w"),
             ExerciseItem("Digital Detox Tips", "Reduce screen time with simple habits", "3 min", "https://youtube.com/shorts/grp1vZT8QkA"),
@@ -763,20 +929,20 @@ fun ScreenTimeScreen(
                         .fillMaxWidth()
                         .clickable {
                             try {
-                                val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(exercise.youtubeUrl))
+                                val intent = Intent(Intent.ACTION_VIEW, android.net.Uri.parse(exercise.youtubeUrl))
                                 intent.setPackage("com.google.android.youtube")
                                 context.startActivity(intent)
                             } catch (e: Exception) {
                                 try {
-                                    val browserIntent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(exercise.youtubeUrl))
-                                    context.startActivity(browserIntent)
+                                    context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(exercise.youtubeUrl)))
                                 } catch (e2: Exception) {
                                     Toast.makeText(context, "Cannot open video", Toast.LENGTH_SHORT).show()
                                 }
                             }
                         },
+                    shape = RoundedCornerShape(20.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    shape = RoundedCornerShape(16.dp)
+                    elevation = CardDefaults.cardElevation(0.dp)
                 ) {
                     Row(
                         modifier = Modifier
@@ -784,36 +950,61 @@ fun ScreenTimeScreen(
                             .padding(16.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(
-                            imageVector = Icons.Filled.FitnessCenter,
-                            contentDescription = null,
-                            tint = Cerulean,
-                            modifier = Modifier.size(40.dp)
-                        )
-                        Spacer(modifier = Modifier.width(12.dp))
+                        Box(
+                            modifier = Modifier
+                                .size(48.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(Cerulean.copy(alpha = 0.1f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.PlayArrow,
+                                contentDescription = null,
+                                tint = Cerulean,
+                                modifier = Modifier.size(26.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(14.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = exercise.title,
-                                fontWeight = FontWeight.Medium,
-                                fontSize = 14.sp
+                                fontFamily = DMSansBold,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 14.sp,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
+                            Spacer(modifier = Modifier.height(2.dp))
                             Text(
                                 text = exercise.description,
+                                fontFamily = DMSansRegular,
                                 fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
-                        Text(
-                            text = exercise.duration,
-                            fontSize = 12.sp,
-                            color = Cerulean
-                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(Cerulean.copy(alpha = 0.08f))
+                                .padding(horizontal = 8.dp, vertical = 4.dp)
+                        ) {
+                            Text(
+                                text = exercise.duration,
+                                fontFamily = JBMonoRegular,
+                                fontSize = 11.sp,
+                                color = Cerulean
+                            )
+                        }
                     }
                 }
             }
         }
 
-        // Expandable settings section
+        // ── SETTINGS ─────────────────────────────────────────────────────────
         item {
             ScreenTimeSettingsSection(
                 expanded = settingsExpanded,
@@ -826,9 +1017,14 @@ fun ScreenTimeScreen(
                 onQuietHoursChange = { start, end -> profileViewModel.saveQuietHours(start, end) }
             )
         }
+
+        // FAB clearance padding
+        item {
+            Spacer(modifier = Modifier.height(96.dp))
+        }
     }
 
-    // Threshold dialog
+    // Dialogs
     if (showThresholdDialog) {
         ThresholdPickerDialog(
             currentThreshold = thresholdMinutes,
@@ -840,7 +1036,6 @@ fun ScreenTimeScreen(
         )
     }
 
-    // Category edit dialog
     if (showCategoryDialog) {
         selectedAppForEdit?.let { app ->
             CategoryEditDialog(
@@ -854,10 +1049,9 @@ fun ScreenTimeScreen(
             )
         }
     }
-
 }
 
-// AI Insights Card
+// ── AI Insights Card ──────────────────────────────────────────────────────────
 @Composable
 private fun AIInsightsCard(
     insightsText: String?,
@@ -866,35 +1060,42 @@ private fun AIInsightsCard(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = Cerulean.copy(alpha = 0.08f)
-        ),
-        shape = RoundedCornerShape(24.dp)
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = Cerulean.copy(alpha = 0.07f)),
+        elevation = CardDefaults.cardElevation(0.dp)
     ) {
-        Column(
-            modifier = Modifier.padding(20.dp)
-        ) {
+        Column(modifier = Modifier.padding(20.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Filled.Psychology,
-                        contentDescription = null,
-                        tint = Cerulean,
-                        modifier = Modifier.size(24.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .background(Cerulean.copy(alpha = 0.12f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Psychology,
+                            contentDescription = null,
+                            tint = Cerulean,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                     Text(
                         text = "AI Insights",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 16.sp,
+                        fontFamily = BricolageGrotesqueEB,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 18.sp,
                         color = Cerulean
                     )
                 }
-
                 IconButton(
                     onClick = onRefresh,
                     enabled = !isLoading
@@ -909,71 +1110,67 @@ private fun AIInsightsCard(
                         Icon(
                             imageVector = Icons.Filled.Refresh,
                             contentDescription = "Refresh insights",
-                            tint = Cerulean
+                            tint = Cerulean.copy(alpha = 0.7f)
                         )
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(14.dp))
 
             if (insightsText != null) {
-                // Simple markdown-like rendering
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     insightsText.split("\n").forEach { line ->
                         when {
-                            line.startsWith("## ") -> {
+                            line.startsWith("## ") -> Text(
+                                text = line.removePrefix("## "),
+                                fontFamily = DMSansBold,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 14.sp,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            line.startsWith("### ") -> Text(
+                                text = line.removePrefix("### "),
+                                fontFamily = DMSansBold,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 13.sp,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            line.startsWith("- ") -> Row {
                                 Text(
-                                    text = line.removePrefix("## "),
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 14.sp,
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    text = "•  ",
+                                    fontFamily = DMSansRegular,
+                                    color = Cerulean,
+                                    fontSize = 12.sp
                                 )
-                            }
-                            line.startsWith("### ") -> {
                                 Text(
-                                    text = line.removePrefix("### "),
-                                    fontWeight = FontWeight.Medium,
-                                    fontSize = 13.sp,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                            }
-                            line.startsWith("- ") -> {
-                                Row {
-                                    Text(
-                                        text = "• ",
-                                        color = Cerulean
-                                    )
-                                    Text(
-                                        text = line.removePrefix("- "),
-                                        fontSize = 12.sp,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
-                            line.startsWith("**") && line.endsWith("**") -> {
-                                Text(
-                                    text = line.removeSurrounding("**"),
-                                    fontWeight = FontWeight.Medium,
-                                    fontSize = 12.sp,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                            }
-                            line.isNotBlank() -> {
-                                Text(
-                                    text = line,
+                                    text = line.removePrefix("- "),
+                                    fontFamily = DMSansRegular,
                                     fontSize = 12.sp,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
+                            line.startsWith("**") && line.endsWith("**") -> Text(
+                                text = line.removeSurrounding("**"),
+                                fontFamily = DMSansBold,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            line.isNotBlank() -> Text(
+                                text = line,
+                                fontFamily = DMSansRegular,
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
                     }
                 }
             } else {
-                // Show placeholder or generate on first view
                 Text(
-                    text = "Tap refresh to get personalized insights",
-                    fontSize = 12.sp,
+                    text = "Tap refresh to get personalized insights about your usage patterns.",
+                    fontFamily = DMSansRegular,
+                    fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
@@ -981,6 +1178,7 @@ private fun AIInsightsCard(
     }
 }
 
+// ── App list item ─────────────────────────────────────────────────────────────
 @Composable
 private fun AppListItem(
     appName: String,
@@ -992,6 +1190,11 @@ private fun AppListItem(
         "Distraction" -> DistractionRed
         "Productivity" -> Cerulean
         else -> WillowGreen
+    }
+    val categoryIcon = when (category) {
+        "Distraction" -> Icons.Filled.Games
+        "Productivity" -> Icons.Filled.Work
+        else -> Icons.Outlined.PhoneAndroid
     }
 
     val interactionSource = remember { MutableInteractionSource() }
@@ -1006,56 +1209,63 @@ private fun AppListItem(
 
     Card(
         modifier = cardModifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        shape = RoundedCornerShape(16.dp)
+        elevation = CardDefaults.cardElevation(0.dp)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(12.dp),
+                .padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // App icon placeholder
-            Icon(
-                imageVector = Icons.Filled.Smartphone,
-                contentDescription = null,
-                modifier = Modifier.size(40.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            // Category-coloured icon container
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(categoryColor.copy(alpha = 0.1f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = categoryIcon,
+                    contentDescription = null,
+                    tint = categoryColor,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
 
             Spacer(modifier = Modifier.width(12.dp))
 
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = appName,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 14.sp
+                    fontFamily = DMSansBold,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = category,
-                    fontSize = 12.sp,
+                    fontFamily = DMSansRegular,
+                    fontSize = 11.sp,
                     color = categoryColor
                 )
             }
 
             Text(
                 text = time,
-                fontFamily = JetBrainsMono,
-                fontSize = 12.sp,
+                fontFamily = JBMonoMedium,
+                fontSize = 13.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
 }
 
-private data class ExerciseItem(
-    val title: String,
-    val description: String,
-    val duration: String,
-    val youtubeUrl: String
-)
-
-// Settings section composable
+// ── Settings section ──────────────────────────────────────────────────────────
 @Composable
 private fun ScreenTimeSettingsSection(
     expanded: Boolean,
@@ -1069,116 +1279,194 @@ private fun ScreenTimeSettingsSection(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        shape = RoundedCornerShape(16.dp)
+        elevation = CardDefaults.cardElevation(0.dp)
     ) {
         Column {
-            // Header
+            // Collapsible header
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable { onToggle() }
-                    .padding(16.dp),
+                    .padding(horizontal = 20.dp, vertical = 18.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "Settings",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 16.sp
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Timer,
+                        contentDescription = null,
+                        tint = Cerulean,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Text(
+                        text = "Settings",
+                        fontFamily = BricolageGrotesqueEB,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 18.sp,
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+                }
                 Icon(
                     imageVector = if (expanded) Icons.Filled.ArrowUpward else Icons.Filled.ArrowDownward,
                     contentDescription = if (expanded) "Collapse" else "Expand",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                    modifier = Modifier.size(18.dp)
                 )
             }
 
-            // Expanded content
             if (expanded) {
-                Divider(color = MaterialTheme.colorScheme.surfaceVariant)
+                Divider(
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    thickness = 1.dp
+                )
 
-                Column(modifier = Modifier.padding(16.dp)) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(20.dp)
+                ) {
                     // Tracking toggle
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column {
-                            Text(
-                                text = "Screen Time Tracking",
-                                fontWeight = FontWeight.Medium
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Smartphone,
+                                contentDescription = null,
+                                tint = Cerulean,
+                                modifier = Modifier.size(18.dp)
                             )
-                            Text(
-                                text = "Monitor app usage in background",
-                                fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                            Column {
+                                Text(
+                                    text = "Screen Time Tracking",
+                                    fontFamily = DMSansBold,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 14.sp,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = "Monitor app usage in background",
+                                    fontFamily = DMSansRegular,
+                                    fontSize = 12.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         }
                         Switch(
                             checked = isTrackingEnabled,
                             onCheckedChange = onTrackingChange,
-                            colors = SwitchDefaults.colors(checkedThumbColor = Cerulean, checkedTrackColor = Cerulean.copy(alpha = 0.5f))
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = Cerulean,
+                                checkedTrackColor = Cerulean.copy(alpha = 0.4f)
+                            )
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    // Daily limit threshold
+                    // Daily limit
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column {
-                            Text(
-                                text = "Daily Limit",
-                                fontWeight = FontWeight.Medium
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.AccessTime,
+                                contentDescription = null,
+                                tint = Cerulean,
+                                modifier = Modifier.size(18.dp)
                             )
-                            val hours = thresholdMinutes.totalMinutes / 60
-                            val mins = thresholdMinutes.totalMinutes % 60
-                            Text(
-                                text = if (hours > 0) "${hours}h ${mins}m" else "${mins}m",
-                                fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                            Column {
+                                Text(
+                                    text = "Daily Limit",
+                                    fontFamily = DMSansBold,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 14.sp,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                val h = thresholdMinutes.totalMinutes / 60
+                                val m = thresholdMinutes.totalMinutes % 60
+                                Text(
+                                    text = if (h > 0) "${h}h ${m}m total" else "${m}m total",
+                                    fontFamily = JBMonoRegular,
+                                    fontSize = 12.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         }
-                        TextButton(onClick = onThresholdChange) {
-                            Text("Change", color = Cerulean)
+                        TextButton(
+                            onClick = onThresholdChange,
+                            colors = ButtonDefaults.textButtonColors(contentColor = Cerulean)
+                        ) {
+                            Text(
+                                text = "Change",
+                                fontFamily = DMSansBold,
+                                fontSize = 13.sp
+                            )
                         }
                     }
-                    
-                    Spacer(modifier = Modifier.height(16.dp))
-                    
-                    // Quiet hours setting
+
+                    // Quiet hours
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column {
-                            Text(
-                                text = "Quiet Hours",
-                                fontWeight = FontWeight.Medium
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(
+                                imageVector = if (quietHours.first == 0) Icons.Filled.NotificationsOff
+                                else Icons.Filled.NotificationsActive,
+                                contentDescription = null,
+                                tint = Cerulean,
+                                modifier = Modifier.size(18.dp)
                             )
-                            Text(
-                                text = "${quietHours.first}:00 - ${quietHours.second}:00 (no alerts)",
-                                fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        TextButton(onClick = { 
-                            // Simple toggle for testing - disable quiet hours
-                            if (quietHours.first == 22 && quietHours.second == 7) {
-                                onQuietHoursChange(0, 0) // Disable
-                            } else {
-                                onQuietHoursChange(22, 7) // Re-enable default
+                            Column {
+                                Text(
+                                    text = "Quiet Hours",
+                                    fontFamily = DMSansBold,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 14.sp,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = if (quietHours.first == 0) "Disabled"
+                                    else "${quietHours.first}:00 - ${quietHours.second}:00",
+                                    fontFamily = DMSansRegular,
+                                    fontSize = 12.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
                             }
-                        }) {
+                        }
+                        TextButton(
+                            onClick = {
+                                if (quietHours.first == 22 && quietHours.second == 7)
+                                    onQuietHoursChange(0, 0)
+                                else
+                                    onQuietHoursChange(22, 7)
+                            },
+                            colors = ButtonDefaults.textButtonColors(contentColor = Cerulean)
+                        ) {
                             Text(
                                 text = if (quietHours.first == 0) "Enable" else "Disable",
-                                color = Cerulean
+                                fontFamily = DMSansBold,
+                                fontSize = 13.sp
                             )
                         }
                     }
@@ -1187,6 +1475,13 @@ private fun ScreenTimeSettingsSection(
         }
     }
 }
+
+private data class ExerciseItem(
+    val title: String,
+    val description: String,
+    val duration: String,
+    val youtubeUrl: String
+)
 
 @Preview(showBackground = true)
 @Composable
