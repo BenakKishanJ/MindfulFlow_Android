@@ -75,7 +75,7 @@ class ContextEngineService : LifecycleService() {
     private var thresholdMinutes = ThresholdMinutes(distractionMinutes = 30, totalMinutes = 180)
     private var quietHoursStart = 22
     private var quietHoursEnd = 7
-    private var nudgeCap = 5
+    private var nudgeCap = 20
     private var dailyNudgeCount = 0
     private var lastNudgeDate = ""
     private var lastThresholdAlertTime = 0L
