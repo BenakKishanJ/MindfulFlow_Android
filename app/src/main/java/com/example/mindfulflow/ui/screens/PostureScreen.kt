@@ -319,7 +319,10 @@ fun PostureScreen(
         item {
             Button(
                 onClick = {
-                    Toast.makeText(context, "Starting calibration...", Toast.LENGTH_SHORT).show()
+                    val intent = Intent(context, com.example.mindfulflow.MainActivity::class.java).apply {
+                        putExtra("open_screen", "calibration")
+                    }
+                    context.startActivity(intent)
                 },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),

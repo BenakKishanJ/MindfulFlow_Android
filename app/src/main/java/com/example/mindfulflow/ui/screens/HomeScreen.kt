@@ -33,6 +33,7 @@ import com.example.mindfulflow.ui.components.MetricCard
 import com.example.mindfulflow.ui.components.QuickLinkCard
 import com.example.mindfulflow.ui.components.StatCard
 import com.example.mindfulflow.ui.components.TrendDirection
+import com.example.mindfulflow.InterventionManager
 import com.example.mindfulflow.ui.theme.Cerulean
 import com.example.mindfulflow.ui.theme.EyeHealthLabel
 import com.example.mindfulflow.ui.theme.FrozenWater
@@ -64,6 +65,9 @@ fun HomeScreen(
 ) {
     val context = LocalContext.current
 
+    // Collect real-time state from InterventionManager
+    val interventionState by InterventionManager.state.collectAsState()
+
     // Collect data from ViewModels
     val usageData by viewModel.usageData.collectAsState()
     val userProfile by profileViewModel.userProfile.collectAsState()
@@ -88,18 +92,17 @@ fun HomeScreen(
         SimpleDateFormat("EEEE, MMMM d", Locale.getDefault()).format(Date())
     }
 
-    // Compute screen time total
-    val totalScreenTimeMs = usageData.sumOf { it.timeInForegroundMs }
-    val screenTimeFormatted = remember(totalScreenTimeMs) {
-        val totalMinutes = (totalScreenTimeMs / (1000 * 60)).toInt()
-        val hours = totalMinutes / 60
-        val mins = totalMinutes % 60
+    // Compute screen time total - use InterventionManager real-time data
+    val realTimeScreenMinutes = interventionState.totalScreenTimeMinutes
+    val screenTimeFormatted = remember(realTimeScreenMinutes) {
+        val hours = realTimeScreenMinutes / 60
+        val mins = realTimeScreenMinutes % 60
         if (hours > 0) "${hours}h ${mins}m" else "${mins}m"
     }
 
-    // Placeholder values for blink rate and posture (real data from services later)
-    val blinkRate = "14/min"
-    val postureStatus = "Good"
+    // Real-time values from InterventionManager
+    val blinkRate = if (interventionState.bpm > 0) "${interventionState.bpm}/min" else "--/min"
+    val postureStatus = interventionState.postureStatus.name.lowercase().replaceFirstChar { it.uppercase() }
     val streakCount = streakData?.currentStreak ?: 0
 
     LazyColumn(
