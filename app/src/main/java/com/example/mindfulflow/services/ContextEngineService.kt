@@ -184,16 +184,31 @@ class ContextEngineService : LifecycleService() {
                     val categoryStr = appCategoryRepo.getCategory(currentPackageName)
                     val category = AppCategory.valueOf(categoryStr)
 
-                    // 3. Update Intervention Manager
+                    // Get app display name
+                    val appName = try {
+                        val appInfo = packageManager.getApplicationInfo(currentPackageName, 0)
+                        packageManager.getApplicationLabel(appInfo).toString()
+                    } catch (e: Exception) {
+                        currentPackageName
+                    }
+
+                    // 3. Update Intervention Manager with current app
                     InterventionManager.updateAppState(category)
+                    InterventionManager.updateCurrentApp(currentPackageName, appName)
 
                     // 4. Handle Distraction Timer
                     if (category == AppCategory.DISTRACTION) {
                         if (distractionStartTime == 0L) {
                             distractionStartTime = System.currentTimeMillis()
+                            InterventionManager.updateCurrentAppTime(0)
                         } else {
                             val now = System.currentTimeMillis()
                             val elapsedMillis = now - distractionStartTime
+                            
+                            // Update current app time every minute
+                            val currentAppMinutes = (elapsedMillis / 60000).toInt()
+                            InterventionManager.updateCurrentAppTime(currentAppMinutes)
+                            
                             if (elapsedMillis >= 60000L) { // 1 minute
                                 val minutes = elapsedMillis / 60000
                                 totalDistractionTimeMinutes += minutes
@@ -215,6 +230,8 @@ class ContextEngineService : LifecycleService() {
                             }
                             distractionStartTime = 0L
                         }
+                        // Reset current app time when not in distraction app
+                        InterventionManager.resetCurrentAppTime()
                     }
 
                     // 5. Check threshold alerts

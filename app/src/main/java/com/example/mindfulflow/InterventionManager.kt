@@ -21,7 +21,11 @@ data class InterventionState(
     val eulerAngleX: Float = 0f,
     val lastEyeScan: Long = 0L,
     val lastPostureScan: Long = 0L,
-    val nextScheduledScan: Long = 0L
+    val nextScheduledScan: Long = 0L,
+    // Current app tracking for chatbot
+    val currentAppPackage: String = "",
+    val currentAppTimeMinutes: Int = 0,
+    val currentAppName: String = ""
 )
 
 object InterventionManager {
@@ -90,5 +94,18 @@ object InterventionManager {
     // Clear rescan request after processing
     fun clearRescanRequest() {
         _rescanRequested.value = false
+    }
+
+    // Current app tracking for chatbot context
+    fun updateCurrentApp(packageName: String, appName: String) {
+        _state.value = _state.value.copy(currentAppPackage = packageName, currentAppName = appName)
+    }
+
+    fun updateCurrentAppTime(minutes: Int) {
+        _state.value = _state.value.copy(currentAppTimeMinutes = minutes)
+    }
+
+    fun resetCurrentAppTime() {
+        _state.value = _state.value.copy(currentAppTimeMinutes = 0, currentAppPackage = "", currentAppName = "")
     }
 }
