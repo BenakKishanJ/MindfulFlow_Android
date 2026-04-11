@@ -183,67 +183,62 @@ fun VideoPlayerDialog(
 ) {
     val context = LocalContext.current
 
-    // YouTube embed URL with autoplay
-    val youtubeUrl = "https://www.youtube.com/embed/${exercise.videoId}?autoplay=1&rel=0&modestbranding=1"
+    // Open YouTube app with the video URL
+    DisposableEffect(exercise.youtubeUrl) {
+        try {
+            val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(exercise.youtubeUrl))
+            intent.setPackage("com.google.android.youtube")
+            context.startActivity(intent)
+        } catch (e: Exception) {
+            // If YouTube app not available, try generic browser
+            try {
+                val browserIntent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(exercise.youtubeUrl))
+                context.startActivity(browserIntent)
+            } catch (e2: Exception) {
+                // Ignore - can't open video
+            }
+        }
+        onDispose { }
+    }
 
-    // Draw the full-screen dialog over the app
+    // Show a simple dialog indicating video is opening
     Dialog(
         onDismissRequest = {
             onClose()
             onExerciseCompleted()
-        },
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        }
     ) {
         Box(
             modifier = Modifier
-                .fillMaxSize()
-                .background(Color.Black)
+                .fillMaxWidth()
+                .padding(32.dp)
+                .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp))
+                .padding(24.dp),
+            contentAlignment = Alignment.Center
         ) {
-            // WebView for YouTube embed
-            AndroidView(
-                factory = { ctx ->
-                    android.webkit.WebView(ctx).apply {
-                        settings.apply {
-                            javaScriptEnabled = true
-                            domStorageEnabled = true
-                            mediaPlaybackRequiresUserGesture = false
-                            loadWithOverviewMode = true
-                            useWideViewPort = true
-                            setSupportZoom(false)
-                        }
-                        webViewClient = android.webkit.WebViewClient()
-                        webChromeClient = android.webkit.WebChromeClient()
-                    }
-                },
-                update = { webView ->
-                    webView.loadUrl(youtubeUrl)
-                },
-                modifier = Modifier.fillMaxSize()
-            )
-
-            // Close Button overlay
-            IconButton(
-                onClick = {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                CircularProgressIndicator()
+                Spacer(modifier = Modifier.height(16.dp))
+                Text(
+                    text = "Opening YouTube...",
+                    style = MaterialTheme.typography.bodyLarge
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = exercise.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+                TextButton(onClick = {
                     onClose()
                     onExerciseCompleted()
-                },
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(16.dp)
-                    .background(Color.Black.copy(alpha = 0.5f), CircleShape)
-            ) {
-                Icon(Icons.Filled.Close, contentDescription = "Close", tint = Color.White)
+                }) {
+                    Text("Close")
+                }
             }
-
-            // Title overlay
-            Text(
-                text = exercise.title,
-                color = Color.White,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(32.dp)
-            )
         }
     }
 }

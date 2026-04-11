@@ -115,10 +115,10 @@ fun PostureScreen(
 
     // Placeholder data — will be wired to real ViewModel in future phase
     val recommendedExercises = listOf(
-        "Chin Tucks" to "Strengthen neck muscles and reduce forward head posture",
-        "Shoulder Blade Squeezes" to "Improve upper back alignment",
-        "Wall Angels" to "Open chest and improve thoracic mobility",
-        "Cat-Cow Stretch" to "Increase spinal flexibility"
+        "Chin Tucks" to Pair("Strengthen neck muscles and reduce forward head posture", "https://youtu.be/in9ubCilsT8"),
+        "Shoulder Blade Squeezes" to Pair("Improve upper back alignment", "https://youtube.com/shorts/u9OQMBPrFgI"),
+        "Wall Angels" to Pair("Open chest and improve thoracic mobility", "https://youtube.com/shorts/af9dNvQYCx0"),
+        "Cat-Cow Stretch" to Pair("Increase spinal flexibility", "https://youtube.com/shorts/af9dNvQYCx0")
     )
 
     LazyColumn(
@@ -344,7 +344,8 @@ fun PostureScreen(
             )
         }
 
-        recommendedExercises.forEach { (title, description) ->
+        recommendedExercises.forEach { (title, descAndUrl) ->
+            val (description, youtubeUrl) = descAndUrl
             val exerciseId = getExerciseIdForTitle(title)
             item {
                 BentoCard(
@@ -352,10 +353,17 @@ fun PostureScreen(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null
                     ) {
-                        if (navController != null) {
-                            navController.navigate("exercises?highlight=$exerciseId")
-                        } else {
-                            Toast.makeText(context, "Starting: $title", Toast.LENGTH_SHORT).show()
+                        try {
+                            val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(youtubeUrl))
+                            intent.setPackage("com.google.android.youtube")
+                            context.startActivity(intent)
+                        } catch (e: Exception) {
+                            try {
+                                val browserIntent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(youtubeUrl))
+                                context.startActivity(browserIntent)
+                            } catch (e2: Exception) {
+                                Toast.makeText(context, "Cannot open video", Toast.LENGTH_SHORT).show()
+                            }
                         }
                     }
                 ) {

@@ -753,13 +753,28 @@ fun ScreenTimeScreen(
 
         // Exercise cards - simple inline implementation
         listOf(
-            Triple("Digital Detox", "Take a 15-min break from all screens", "15 min"),
-            Triple("Mindful Scrolling", "Set intention before opening social apps", "5 min"),
-            Triple("App Audit", "Review and categorize your most-used apps", "10 min")
-        ).forEach { (title, description, duration) ->
+            ExerciseItem("Screen Time Break", "Take a break from your phone", "2 min", "https://youtu.be/OwlXbUYDf0w"),
+            ExerciseItem("Digital Detox Tips", "Reduce screen time with simple habits", "3 min", "https://youtube.com/shorts/grp1vZT8QkA"),
+            ExerciseItem("Mindful Phone Habits", "Use your phone intentionally", "4 min", "https://youtube.com/shorts/kDlHcnnBJlA")
+        ).forEach { exercise ->
             item {
                 Card(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            try {
+                                val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(exercise.youtubeUrl))
+                                intent.setPackage("com.google.android.youtube")
+                                context.startActivity(intent)
+                            } catch (e: Exception) {
+                                try {
+                                    val browserIntent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(exercise.youtubeUrl))
+                                    context.startActivity(browserIntent)
+                                } catch (e2: Exception) {
+                                    Toast.makeText(context, "Cannot open video", Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                        },
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                     shape = RoundedCornerShape(16.dp)
                 ) {
@@ -778,18 +793,18 @@ fun ScreenTimeScreen(
                         Spacer(modifier = Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = title,
+                                text = exercise.title,
                                 fontWeight = FontWeight.Medium,
                                 fontSize = 14.sp
                             )
                             Text(
-                                text = description,
+                                text = exercise.description,
                                 fontSize = 12.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         Text(
-                            text = duration,
+                            text = exercise.duration,
                             fontSize = 12.sp,
                             color = Cerulean
                         )
@@ -1036,7 +1051,8 @@ private fun AppListItem(
 private data class ExerciseItem(
     val title: String,
     val description: String,
-    val duration: String
+    val duration: String,
+    val youtubeUrl: String
 )
 
 // Settings section composable

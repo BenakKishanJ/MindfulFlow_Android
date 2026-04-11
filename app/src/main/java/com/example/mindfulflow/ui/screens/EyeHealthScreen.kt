@@ -146,9 +146,9 @@ fun EyeHealthScreen(
         }
 
         items(listOf(
-            EyeExerciseItem("20-20-20 Rule", "Every 20 min, look 20 feet away for 20 seconds", "Ongoing"),
-            EyeExerciseItem("Palming", "Rub hands warm, cup over closed eyes for 30 seconds", "2 min"),
-            EyeExerciseItem("Eye Rolls", "Slowly roll eyes in circles, 5 each direction", "1 min")
+            EyeExerciseItem("20-20-20 Rule", "Every 20 min, look 20 feet away for 20 seconds", "Ongoing", "https://youtu.be/rPfCtJ1PX9I"),
+            EyeExerciseItem("Palming", "Rub hands warm, cup over closed eyes for 30 seconds", "2 min", "https://youtube.com/shorts/NIxBt_Hhf7c"),
+            EyeExerciseItem("Eye Rolls", "Slowly roll eyes in circles, 5 each direction", "1 min", "https://youtube.com/shorts/3uRlBpoNWz4")
         )) { exercise ->
             EyeExerciseCard(exercise = exercise)
         }
@@ -285,7 +285,18 @@ private fun EyeExerciseCard(exercise: EyeExerciseItem) {
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null
                 ) {
-                    Toast.makeText(context, "Starting: ${exercise.title}", Toast.LENGTH_SHORT).show()
+                    try {
+                        val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(exercise.youtubeUrl))
+                        intent.setPackage("com.google.android.youtube")
+                        context.startActivity(intent)
+                    } catch (e: Exception) {
+                        try {
+                            val browserIntent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(exercise.youtubeUrl))
+                            context.startActivity(browserIntent)
+                        } catch (e2: Exception) {
+                            Toast.makeText(context, "Cannot open video", Toast.LENGTH_SHORT).show()
+                        }
+                    }
                 },
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -324,7 +335,8 @@ private fun EyeExerciseCard(exercise: EyeExerciseItem) {
 private data class EyeExerciseItem(
     val title: String,
     val description: String,
-    val duration: String
+    val duration: String,
+    val youtubeUrl: String
 )
 
 @Preview(showBackground = true)
