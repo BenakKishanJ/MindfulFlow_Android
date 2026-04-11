@@ -32,6 +32,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.mindfulflow.AlertType
 import com.example.mindfulflow.AppCategory
 import com.example.mindfulflow.InterventionManager
 import com.example.mindfulflow.OcularHealthStatus
@@ -308,6 +309,23 @@ fun MindfulBubble(
                     colors = ButtonDefaults.buttonColors(containerColor = WillowGreen)
                 ) {
                     Text("Start 20-20-20 Break", fontWeight = FontWeight.SemiBold, color = Black)
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                // DEBUG: Manual Matrix trigger button
+                OutlinedButton(
+                    onClick = { 
+                        // Manually trigger Matrix overlay for debugging
+                        InterventionManager.triggerAlert(AlertType.MATRIX_INTERVENTION)
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        contentColor = MaterialTheme.colorScheme.error
+                    )
+                ) {
+                    Text("⚠️ Trigger Matrix (Debug)", fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
                 }
 
                 Row(
