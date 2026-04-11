@@ -27,10 +27,6 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.mindfulflow.ui.theme.WillowGreen
-import androidx.media3.common.MediaItem
-import androidx.media3.common.Player
-import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.ui.PlayerView
 
 @Composable
 fun ExercisesScreen(
@@ -187,58 +183,50 @@ fun VideoPlayerDialog(
 ) {
     val context = LocalContext.current
 
-    // 1. Initialize ExoPlayer. 'remember' ensures we don't recreate it on every tiny UI change
-    val exoPlayer = remember {
-        ExoPlayer.Builder(context).build().apply {
-            setMediaItem(MediaItem.fromUri(exercise.videoUrl))
-            prepare()
-            playWhenReady = true // Autoplay!
-        }
-    }
+    // YouTube embed URL with autoplay
+    val youtubeUrl = "https://www.youtube.com/embed/${exercise.videoId}?autoplay=1&rel=0&modestbranding=1"
 
-    // 2. The crucial lifecycle block. This cleans up memory when the dialog closes.
-    DisposableEffect(exoPlayer) {
-        // Here is the "Skip-Friendly" completion logic!
-        val listener = object : Player.Listener {
-            override fun onPlaybackStateChanged(playbackState: Int) {
-                if (playbackState == Player.STATE_ENDED) {
-                    onExerciseCompleted()
-                }
-            }
-        }
-
-        exoPlayer.addListener(listener)
-
-        // onDispose runs exactly when the user clicks 'Close'
-        onDispose {
-            exoPlayer.removeListener(listener)
-            exoPlayer.release() // CRITICAL: Frees up the phone's hardware decoder!
-        }
-    }
-
-    // 3. Draw the full-screen dialog over the app
+    // Draw the full-screen dialog over the app
     Dialog(
-        onDismissRequest = onClose,
-        properties = DialogProperties(usePlatformDefaultWidth = false) // Makes it truly full screen
+        onDismissRequest = {
+            onClose()
+            onExerciseCompleted()
+        },
+        properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(Color.Black)
         ) {
-            // AndroidView bridges the old Android XML Views (PlayerView) into Jetpack Compose
+            // WebView for YouTube embed
             AndroidView(
                 factory = { ctx ->
-                    PlayerView(ctx).apply {
-                        player = exoPlayer
+                    android.webkit.WebView(ctx).apply {
+                        settings.apply {
+                            javaScriptEnabled = true
+                            domStorageEnabled = true
+                            mediaPlaybackRequiresUserGesture = false
+                            loadWithOverviewMode = true
+                            useWideViewPort = true
+                            setSupportZoom(false)
+                        }
+                        webViewClient = android.webkit.WebViewClient()
+                        webChromeClient = android.webkit.WebChromeClient()
                     }
+                },
+                update = { webView ->
+                    webView.loadUrl(youtubeUrl)
                 },
                 modifier = Modifier.fillMaxSize()
             )
 
             // Close Button overlay
             IconButton(
-                onClick = onClose,
+                onClick = {
+                    onClose()
+                    onExerciseCompleted()
+                },
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .padding(16.dp)
