@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -52,6 +53,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.mindfulflow.navigation.Screen
+import com.example.mindfulflow.ui.components.MatrixInterventionOverlay
 import com.example.mindfulflow.repository.AppCategoryRepository
 import com.example.mindfulflow.services.ContextEngineService
 import com.example.mindfulflow.services.DailyAggregationWorker
@@ -132,7 +134,10 @@ class MainActivity : ComponentActivity() {
         
         setContent {
             MindfulFlowTheme {
-                MindfulFlowApp(highlightedExerciseId = openExerciseId)
+                MindfulFlowApp(
+                    highlightedExerciseId = openExerciseId,
+                    incomingIntent = intent
+                )
             }
         }
     }
@@ -140,9 +145,19 @@ class MainActivity : ComponentActivity() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MindfulFlowApp(highlightedExerciseId: String? = null) {
+fun MindfulFlowApp(
+    highlightedExerciseId: String? = null,
+    initialShowMatrix: Boolean = false,
+    incomingIntent: Intent? = null
+) {
+    // Get matrix state from intent
+    var showMatrixIntervention by remember { mutableStateOf(initialShowMatrix) }
+    if (incomingIntent != null) {
+        showMatrixIntervention = incomingIntent.getBooleanExtra("show_matrix_intervention", false)
+    }
+    
     // 1. Check onboarding completion status
-    val context = androidx.compose.ui.platform.LocalContext.current.applicationContext
+    val context = LocalContext.current
     var isOnboardingComplete by remember { mutableStateOf(false) }
     var onboardingChecked by remember { mutableStateOf(false) }
     
@@ -256,6 +271,19 @@ fun MindfulFlowApp(highlightedExerciseId: String? = null) {
             ) {
                 ChatSheetContent(viewModel = chatViewModel)
             }
+        }
+        
+        // Matrix Intervention overlay when triggered from OverlayService
+        if (showMatrixIntervention) {
+            MatrixInterventionOverlay(
+                onContinue = {
+                    // Just dismiss - the user chose to continue
+                },
+                onSeekWisdom = {
+                    // Navigate to chat
+                    navController.navigate(Screen.Chat.route)
+                }
+            )
         }
     } else {
         // --- LOGGED OUT ROUTE ---

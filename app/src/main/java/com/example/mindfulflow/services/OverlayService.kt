@@ -307,39 +307,13 @@ class OverlayService : Service(), ViewModelStoreOwner, SavedStateRegistryOwner {
     }
     
     private fun showMatrixInterventionOverlay() {
-        if (!::windowManager.isInitialized) return
-        
-        val matrixView = ComposeView(this).apply {
-            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-            setViewTreeLifecycleOwner(this@OverlayService)
-            setViewTreeViewModelStoreOwner(this@OverlayService)
-            setViewTreeSavedStateRegistryOwner(this@OverlayService)
-            
-            setContent {
-                MatrixInterventionOverlay(
-                    onContinue = {
-                        // Will be handled by the overlay dismiss
-                    },
-                    onSeekWisdom = {
-                        // Will open chatbot
-                    }
-                )
-            }
+        // Start a new Activity to show the Matrix overlay (since Service can't add windows)
+        val intent = Intent(this, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            putExtra("show_matrix_intervention", true)
         }
-        
-        val params = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.MATCH_PARENT,
-            WindowManager.LayoutParams.MATCH_PARENT,
-            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
-            PixelFormat.TRANSLUCENT
-        )
-        
-        try {
-            windowManager.addView(matrixView, params)
-        } catch (e: Exception) {
-            Log.e("OverlayService", "Error showing matrix overlay: ${e.message}")
-        }
+        startActivity(intent)
+        Log.d("OverlayService", "Starting Matrix intervention Activity")
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
