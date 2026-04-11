@@ -6,6 +6,7 @@ import android.content.Intent
 import android.os.Build
 import android.os.Process
 import android.provider.Settings
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -18,18 +19,28 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import com.example.mindfulflow.R
 import com.example.mindfulflow.navigation.Screen
 import com.example.mindfulflow.services.ContextEngineService
+import com.example.mindfulflow.ui.components.MetricCard
 import com.example.mindfulflow.ui.components.QuickLinkCard
 import com.example.mindfulflow.ui.components.StatCard
 import com.example.mindfulflow.ui.components.TrendDirection
+import com.example.mindfulflow.ui.theme.Cerulean
+import com.example.mindfulflow.ui.theme.EyeHealthLabel
+import com.example.mindfulflow.ui.theme.FrozenWater
 import com.example.mindfulflow.ui.theme.JetBrainsMono
+import com.example.mindfulflow.ui.theme.PostureGoodLabel
+import com.example.mindfulflow.ui.theme.ScreenTimeLabel
+import com.example.mindfulflow.ui.theme.TeaGreen
+import com.example.mindfulflow.ui.theme.WillowGreen
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -116,71 +127,109 @@ fun HomeScreen(
             }
         }
 
-        // --- PLACEHOLDER ILLUSTRATION BOX ---
+        // --- ILLUSTRATION BOX ---
         item {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(120.dp)
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                    .clip(RoundedCornerShape(24.dp)),
                 contentAlignment = Alignment.Center
             ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(
-                        imageVector = Icons.Default.Spa,
-                        contentDescription = null,
-                        modifier = Modifier.size(40.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = "Your mindful moment",
-                        fontSize = 14.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-                    )
-                }
+                Image(
+                    painter = painterResource(id = R.drawable.home_screen),
+                    contentDescription = "Home screen illustration",
+                    modifier = Modifier.fillMaxWidth(0.8f)
+                )
             }
         }
 
-        // --- STATS ROW 1: Screen Time + Blink Rate ---
+        // --- DAILY SUMMARY SECTION ---
+        // Hero Card: Screen Time
+        item {
+            MetricCard(
+                value = screenTimeFormatted,
+                label = "Today's Screen Time",
+                containerColor = TeaGreen,
+                labelColor = ScreenTimeLabel,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        // Secondary metrics row: Blink Rate + Posture
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                StatCard(
-                    value = screenTimeFormatted,
-                    label = "Screen Time",
-                    modifier = Modifier.weight(1f),
-                    isActive = true
-                )
-                StatCard(
+                MetricCard(
                     value = blinkRate,
                     label = "Blink Rate",
+                    containerColor = FrozenWater,
+                    labelColor = EyeHealthLabel,
+                    modifier = Modifier.weight(1f)
+                )
+                MetricCard(
+                    value = postureStatus,
+                    label = "Posture",
+                    containerColor = WillowGreen,
+                    labelColor = PostureGoodLabel,
                     modifier = Modifier.weight(1f)
                 )
             }
         }
 
-        // --- STATS ROW 2: Posture + Streak ---
+        // --- QUICK ACTIONS ---
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                StatCard(
-                    value = postureStatus,
-                    label = "Posture",
-                    modifier = Modifier.weight(1f)
-                )
-                StatCard(
-                    value = "$streakCount",
-                    label = "Day Streak",
-                    modifier = Modifier.weight(1f),
-                    trend = if (streakCount > 0) "Keep it up!" else null,
-                    trendDirection = if (streakCount > 0) TrendDirection.Neutral else null
-                )
+                Button(
+                    onClick = {
+                        if (isTrackingEnabled == true) {
+                            context.stopService(Intent(context, ContextEngineService::class.java))
+                            profileViewModel.toggleTracking(context, false)
+                        } else {
+                            context.startService(Intent(context, ContextEngineService::class.java))
+                            profileViewModel.toggleTracking(context, true)
+                        }
+                    },
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Cerulean,
+                        contentColor = FrozenWater
+                    ),
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    Icon(
+                        imageVector = if (isTrackingEnabled == true) Icons.Default.Pause else Icons.Default.PlayArrow,
+                        contentDescription = null
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(if (isTrackingEnabled == true) "Stop Tracking" else "Start Tracking")
+                }
+
+                Button(
+                    onClick = { navController.navigate(Screen.Chat.route) },
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Cerulean,
+                        contentColor = FrozenWater
+                    ),
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Chat,
+                        contentDescription = null
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Chat with AI")
+                }
             }
         }
 
