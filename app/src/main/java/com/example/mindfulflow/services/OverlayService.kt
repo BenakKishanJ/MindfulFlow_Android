@@ -341,9 +341,6 @@ class OverlayService : Service(), ViewModelStoreOwner, SavedStateRegistryOwner {
             }
         }
         
-        val screenWidth = windowManager.defaultDisplay.width
-        val screenHeight = windowManager.defaultDisplay.height
-        
         val matrixParams = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.WRAP_CONTENT,
@@ -353,7 +350,7 @@ class OverlayService : Service(), ViewModelStoreOwner, SavedStateRegistryOwner {
         ).apply {
             gravity = android.view.Gravity.CENTER
             x = 0
-            y = screenHeight / 3
+            y = 0
         }
         
         try {
