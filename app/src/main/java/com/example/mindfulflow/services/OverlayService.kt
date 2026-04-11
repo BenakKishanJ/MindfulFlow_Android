@@ -324,18 +324,19 @@ class OverlayService : Service(), ViewModelStoreOwner, SavedStateRegistryOwner {
             setContent {
                 MatrixInterventionOverlay(
                     onContinue = {
-                        // User chose to continue - dismiss Matrix and show bubble again
-                        dismissMatrixAndShowBubble()
+                        // User chose to continue - state update only, dismissal handled by onDismiss
                     },
                     onSeekWisdom = {
-                        // User chose to seek wisdom - open chatbot then show bubble
-                        dismissMatrixAndShowBubble()
-                        // Open chatbot
+                        // Open chatbot - state update only, dismissal handled by onDismiss
                         val intent = Intent(this@OverlayService, MainActivity::class.java).apply {
                             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
                             putExtra("open_screen", "chat")
                         }
                         startActivity(intent)
+                    },
+                    onDismiss = {
+                        // Close the Matrix overlay and show bubble again
+                        dismissMatrixAndShowBubble()
                     }
                 )
             }

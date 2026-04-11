@@ -282,6 +282,9 @@ fun MindfulFlowApp(
                 onSeekWisdom = {
                     // Navigate to chat
                     navController.navigate(Screen.Chat.route)
+                },
+                onDismiss = {
+                    showMatrixIntervention = false
                 }
             )
         }

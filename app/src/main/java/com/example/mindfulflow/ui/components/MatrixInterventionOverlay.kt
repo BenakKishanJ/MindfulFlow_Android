@@ -34,6 +34,7 @@ private val wisdomQuotes = listOf(
 fun MatrixInterventionOverlay(
     onContinue: () -> Unit,
     onSeekWisdom: () -> Unit,
+    onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val selectedQuote = remember { wisdomQuotes.random() }
@@ -74,6 +75,7 @@ fun MatrixInterventionOverlay(
                     Button(onClick = {
                         showDisappointment = false
                         onContinue()
+                        onDismiss()
                     }) {
                         Text("I understand")
                     }
@@ -168,15 +170,7 @@ fun MatrixInterventionOverlay(
 
                     Button(
                         onClick = {
-                            try {
-                                val intent = Intent(context, MainActivity::class.java).apply {
-                                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-                                    putExtra("open_screen", "chat")
-                                }
-                                context.startActivity(intent)
-                            } catch (e: Exception) {
-                                // Ignore if activity can't be started
-                            }
+                            onDismiss()
                             onSeekWisdom()
                         },
                         colors = ButtonDefaults.buttonColors(

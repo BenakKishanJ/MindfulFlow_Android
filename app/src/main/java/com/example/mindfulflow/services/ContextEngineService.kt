@@ -238,7 +238,7 @@ class ContextEngineService : LifecycleService() {
                     }
 
                     // 5. Check threshold alerts
-                    checkThresholdAlerts()
+                    checkThresholdAlerts(category)
 
                     // 6. Check posture alerts
                     checkPostureAlerts()
@@ -277,9 +277,12 @@ class ContextEngineService : LifecycleService() {
 
     // --- Threshold Alert Logic ---
     
-    private fun checkThresholdAlerts() {
+    private fun checkThresholdAlerts(currentCategory: AppCategory) {
         // Skip if threshold hasn't been loaded yet
         if (thresholdMinutes.distractionMinutes == 0) return
+        
+        // Only trigger when currently in a distraction app
+        if (currentCategory != AppCategory.DISTRACTION) return
         
         // Reset daily counter at midnight
         val today = Calendar.getInstance().get(Calendar.DAY_OF_YEAR).toString()
