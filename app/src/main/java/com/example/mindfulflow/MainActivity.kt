@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.SmartToy
@@ -48,7 +49,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
@@ -80,6 +84,8 @@ import com.example.mindfulflow.ui.screens.ChatViewModel
 import com.example.mindfulflow.ui.screens.ChatMessage
 import com.example.mindfulflow.ui.theme.MindfulFlowTheme
 import com.example.mindfulflow.repository.ChatRepository
+import com.example.mindfulflow.ui.theme.MindfulFlowV2Theme
+import com.google.android.gms.common.util.CollectionUtils.listOf
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -223,11 +229,15 @@ fun MindfulFlowApp(
         val currentRoute = navBackStackEntry?.destination?.route
 
         Scaffold(
+            // 1. Keep the Scaffold transparent so the screen's background shows through
+            containerColor = androidx.compose.ui.graphics.Color.Transparent, 
             bottomBar = {
-                MindfulBottomBar(navController = navController, screens = bottomBarScreens)
+                MindfulBottomBar(
+                    navController = navController,
+                    screens = bottomBarScreens
+                )
             },
             floatingActionButton = {
-                // Hide FAB on Chat and Profile screens
                 if (currentRoute != Screen.Chat.route && currentRoute != Screen.Profile.route) {
                     ChatFab(onClick = { navController.navigate(Screen.Chat.route) })
                 }
@@ -236,10 +246,13 @@ fun MindfulFlowApp(
             NavHost(
                 navController = navController,
                 startDestination = Screen.Home.route,
-                modifier = Modifier.padding(innerPadding)
-            ) {
-                composable(Screen.Home.route) { HomeScreen(navController = navController) }
-                composable(Screen.ScreenTime.route) { ScreenTimeScreen() }
+                // 2. THE MAGIC FIX: 
+                // Keep the top padding (for the status bar), but set the bottom padding to 0.dp!
+                // This allows the content to slide perfectly behind your floating pill.
+                modifier = Modifier.padding(0.dp)
+            ) {                
+                composable(Screen.Home.route) { MindfulFlowV2Theme{ HomeScreen(navController = navController) } }
+                composable(Screen.ScreenTime.route) { MindfulFlowV2Theme{ScreenTimeScreen()} }
                 composable(Screen.EyeHealth.route) { EyeHealthScreen() }
                 composable(Screen.Posture.route) { PostureScreen(navController = navController) }
                 composable(Screen.Profile.route) {
@@ -309,57 +322,70 @@ fun MindfulBottomBar(navController: NavHostController, screens: List<Screen>) {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
 
-    NavigationBar(
-        containerColor = androidx.compose.ui.graphics.Color(0xFF040403)
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp)
+            .padding(bottom = 12.dp) 
+            .background(androidx.compose.ui.graphics.Color.Transparent),
+            contentAlignment = Alignment.BottomCenter
     ) {
-        screens.forEach { screen ->
-            val isSelected = currentRoute == screen.route
-            NavigationBarItem(
-                label = {
-                    Text(
-                        text = screen.title,
-                        color = if (isSelected) {
-                            androidx.compose.ui.graphics.Color(0xFFB1CC74)
-                        } else {
-                            androidx.compose.ui.graphics.Color.White.copy(alpha = 0.35f)
-                        }
-                    )
-                },
-                icon = {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .size(40.dp)
-                            .background(
-                                color = if (isSelected) {
-                                    androidx.compose.ui.graphics.Color(0xFF2196F3).copy(alpha = 0.2f)
-                                } else {
-                                    androidx.compose.ui.graphics.Color.Transparent
-                                },
-                                shape = androidx.compose.foundation.shape.CircleShape
+        NavigationBar(
+            modifier = Modifier
+                .fillMaxWidth()
+                // DECREASED height to 64.dp to tightly hug the selection circle
+                .height(64.dp) 
+                .shadow(
+                  elevation = 12.dp,
+                  shape = RoundedCornerShape(50),
+                  clip = false
+                )
+                .clip(RoundedCornerShape(50)), // Pill shape
+            containerColor = androidx.compose.ui.graphics.Color.Black,
+            tonalElevation = 8.dp,
+            // MAGIC FIX: This stops Material 3 from adding invisible bottom padding inside the bar
+            windowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0) 
+        ) {
+            screens.forEach { screen ->
+                val isSelected = currentRoute == screen.route
+                
+                NavigationBarItem(
+                    icon = {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                // INCREASED: Size of the white selection circle to 56.dp
+                                // (This makes it almost touch the top/bottom of the 64.dp bar)
+                                .size(56.dp) 
+                                .background(
+                                    color = if (isSelected) androidx.compose.ui.graphics.Color.White 
+                                            else androidx.compose.ui.graphics.Color.Transparent,
+                                    shape = CircleShape
+                                )
+                        ) {
+                            Icon(
+                                imageVector = screen.icon,
+                                contentDescription = screen.title, 
+                                tint = if (isSelected) androidx.compose.ui.graphics.Color.Black 
+                                       else androidx.compose.ui.graphics.Color.White.copy(alpha = 0.5f),
+                                // INCREASED: Icon size from 24.dp to 32.dp
+                                modifier = Modifier.size(32.dp) 
                             )
-                    ) {
-                        Icon(
-                            imageVector = screen.icon,
-                            contentDescription = screen.title,
-                            tint = if (isSelected) {
-                                androidx.compose.ui.graphics.Color.Black
-                            } else {
-                                androidx.compose.ui.graphics.Color.White.copy(alpha = 0.35f)
-                            },
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-                },
-                selected = isSelected,
-                onClick = {
-                    navController.navigate(screen.route) {
-                        popUpTo(navController.graph.startDestinationId) { saveState = true }
-                        launchSingleTop = true
-                        restoreState = true
-                    }
-                }
-            )
+                        }
+                    },
+                    selected = isSelected,
+                    onClick = {
+                        navController.navigate(screen.route) {
+                            popUpTo(navController.graph.startDestinationId) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    },
+                    colors = androidx.compose.material3.NavigationBarItemDefaults.colors(
+                        indicatorColor = androidx.compose.ui.graphics.Color.Transparent 
+                    )
+                )
+            }
         }
     }
 }
@@ -368,12 +394,14 @@ fun MindfulBottomBar(navController: NavHostController, screens: List<Screen>) {
 fun ChatFab(onClick: () -> Unit) {
     FloatingActionButton(
         onClick = onClick,
-        containerColor = androidx.compose.ui.graphics.Color(0xFF437F97),
-        contentColor = androidx.compose.ui.graphics.Color(0xFFD0F4EA)
+        containerColor = com.example.mindfulflow.ui.theme.LavenderAccent,
+        contentColor = androidx.compose.ui.graphics.Color.White,
+        shape = CircleShape,
+        modifier = Modifier.padding(bottom = 48.dp, end = 16.dp) // Pushes it above the floating nav bar
     ) {
         Icon(
-            imageVector = Icons.Default.Psychology,
-            contentDescription = "Open AI Coach"
+            imageVector = Icons.Default.AutoAwesome, // The sparkle icon from the mockup
+            contentDescription = "Ask AI Coach"
         )
     }
 }
