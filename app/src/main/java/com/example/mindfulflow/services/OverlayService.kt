@@ -30,6 +30,7 @@ import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.example.mindfulflow.AlertType
 import com.example.mindfulflow.ui.components.MatrixInterventionOverlay
+import com.example.mindfulflow.ui.theme.MindfulFlowV2Theme
 import com.example.mindfulflow.ui.components.MindfulBubble
 import com.example.mindfulflow.InterventionManager
 import com.example.mindfulflow.MainActivity
@@ -324,23 +325,25 @@ class OverlayService : Service(), ViewModelStoreOwner, SavedStateRegistryOwner {
             setViewTreeSavedStateRegistryOwner(this@OverlayService)
             
             setContent {
-                MatrixInterventionOverlay(
-                    onContinue = {
-                        // User chose to continue - state update only, dismissal handled by onDismiss
-                    },
-                    onSeekWisdom = {
-                        // Open chatbot - state update only, dismissal handled by onDismiss
-                        val intent = Intent(this@OverlayService, MainActivity::class.java).apply {
-                            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-                            putExtra("open_screen", "chat")
+                MindfulFlowV2Theme {
+                    MatrixInterventionOverlay(
+                        onContinue = {
+                            // User chose to continue - state update only, dismissal handled by onDismiss
+                        },
+                        onSeekWisdom = {
+                            // Open chatbot - state update only, dismissal handled by onDismiss
+                            val intent = Intent(this@OverlayService, MainActivity::class.java).apply {
+                                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                                putExtra("open_screen", "chat")
+                            }
+                            startActivity(intent)
+                        },
+                        onDismiss = {
+                            // Close the Matrix overlay and show bubble again
+                            dismissMatrixAndShowBubble()
                         }
-                        startActivity(intent)
-                    },
-                    onDismiss = {
-                        // Close the Matrix overlay and show bubble again
-                        dismissMatrixAndShowBubble()
-                    }
-                )
+                    )
+                }
             }
         }
         
