@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
+import android.util.Log
 
 // --- V1: Legacy Light Scheme ---
 private val LegacyLightColorScheme = lightColorScheme(
@@ -71,17 +72,22 @@ fun MindfulFlowTheme(
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {
-            val window = (view.context as Activity).window
-            
-            // 1. Tell Android to let the app draw behind the system bars
-            WindowCompat.setDecorFitsSystemWindows(window, false)
-            
-            // 2. Make the status bar completely transparent
-            window.statusBarColor = android.graphics.Color.TRANSPARENT
-            
-            // Keep your existing icon color logic
-            val useDarkIcons = !useV2Theme
-            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = useDarkIcons
+            val context = view.context
+            if (context is Activity) {
+                val window = context.window
+                
+                // 1. Tell Android to let the app draw behind the system bars
+                WindowCompat.setDecorFitsSystemWindows(window, false)
+                
+                // 2. Make the status bar completely transparent
+                window.statusBarColor = android.graphics.Color.TRANSPARENT
+                
+                // Keep your existing icon color logic
+                val useDarkIcons = !useV2Theme
+                WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = useDarkIcons
+            } else {
+                Log.d("MindfulFlowTheme", "Skipping status bar styling — context is not an Activity (${context::class.java.simpleName})")
+            }
         }
     }
 
