@@ -2,6 +2,7 @@ package com.example.mindfulflow.ui.screens
 
 import android.widget.Toast
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
@@ -27,29 +28,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.mindfulflow.R
-import com.example.mindfulflow.ui.theme.Cerulean
-import com.example.mindfulflow.ui.theme.DistractionRed
-import com.example.mindfulflow.ui.theme.FrozenWater
-import com.example.mindfulflow.ui.theme.MindfulFlowTheme
-import com.example.mindfulflow.ui.theme.TeaGreen
-import com.example.mindfulflow.ui.theme.WillowGreen
+import com.example.mindfulflow.ui.theme.*
 
 // ── Font families ─────────────────────────────────────────────────────────────
-private val BricolageGrotesqueEB = FontFamily(
-    Font(R.font.bricolage_grotesque_extrabold, FontWeight.ExtraBold)
-)
-private val DMSansBold = FontFamily(
-    Font(R.font.dm_sans_bold, FontWeight.Bold)
-)
-private val DMSansRegular = FontFamily(
-    Font(R.font.dm_sans_regular, FontWeight.Normal)
-)
-private val JBMonoMedium = FontFamily(
-    Font(R.font.jetbrains_mono_medium, FontWeight.Medium)
-)
-private val JBMonoRegular = FontFamily(
-    Font(R.font.jetbrains_mono_regular, FontWeight.Normal)
-)
+private val BricolageGrotesqueEB = FontFamily(Font(R.font.bricolage_grotesque_extrabold, FontWeight.ExtraBold))
+private val DMSansBold = FontFamily(Font(R.font.dm_sans_bold, FontWeight.Bold))
+private val DMSansRegular = FontFamily(Font(R.font.dm_sans_regular, FontWeight.Normal))
+private val JBMonoMedium = FontFamily(Font(R.font.jetbrains_mono_medium, FontWeight.Medium))
+private val JBMonoRegular = FontFamily(Font(R.font.jetbrains_mono_regular, FontWeight.Normal))
 
 // ── Screen ────────────────────────────────────────────────────────────────────
 @OptIn(ExperimentalMaterial3Api::class)
@@ -109,6 +95,7 @@ fun ProfileScreen(
         AlertDialog(
             onDismissRequest = { showSignOutDialog = false },
             shape = RoundedCornerShape(28.dp),
+            containerColor = MaterialTheme.colorScheme.surface,
             icon = {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ExitToApp,
@@ -121,7 +108,8 @@ fun ProfileScreen(
                     text = "Sign out?",
                     fontFamily = BricolageGrotesqueEB,
                     fontWeight = FontWeight.ExtraBold,
-                    fontSize = 20.sp
+                    fontSize = 20.sp,
+                    color = Color.White
                 )
             },
             text = {
@@ -129,7 +117,7 @@ fun ProfileScreen(
                     text = "You'll need to sign back in to access your data.",
                     fontFamily = DMSansRegular,
                     fontSize = 14.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = Color.White.copy(alpha = 0.8f)
                 )
             },
             confirmButton = {
@@ -137,7 +125,8 @@ fun ProfileScreen(
                     onClick = {
                         showSignOutDialog = false
                         authViewModel.logout()
-                    }
+                    },
+                    colors = ButtonDefaults.textButtonColors(contentColor = DistractionRed)
                 ) {
                     Text(
                         text = "Sign out",
@@ -147,11 +136,13 @@ fun ProfileScreen(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showSignOutDialog = false }) {
+                TextButton(
+                    onClick = { showSignOutDialog = false },
+                    colors = ButtonDefaults.textButtonColors(contentColor = Color.White.copy(alpha = 0.7f))
+                ) {
                     Text(
                         text = "Cancel",
-                        fontFamily = DMSansRegular,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        fontFamily = DMSansRegular
                     )
                 }
             }
@@ -161,9 +152,11 @@ fun ProfileScreen(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+            // Using surface directly to maintain the dark V2 background
+            .background(MaterialTheme.colorScheme.surface)
+            .statusBarsPadding(), // Ensures the top content respects the camera hole
+        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(24.dp)
     ) {
 
         // ── PAGE TITLE ───────────────────────────────────────────────────────
@@ -172,23 +165,25 @@ fun ProfileScreen(
                 text = "Profile",
                 fontFamily = BricolageGrotesqueEB,
                 fontWeight = FontWeight.ExtraBold,
-                fontSize = 30.sp,
-                color = MaterialTheme.colorScheme.onBackground
+                fontSize = 32.sp,
+                color = Color.White
             )
         }
 
-        // ── USER INFO CARD ────────────────────────────────────────────────────
+        // ── USER INFO CARD (V2 Solid Style) ──────────────────────────────────
         item {
             Card(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(2.dp, LavenderAccent.darken(), RoundedCornerShape(28.dp)),
                 shape = RoundedCornerShape(28.dp),
-                colors = CardDefaults.cardColors(containerColor = FrozenWater.copy(alpha = 0.5f)),
+                colors = CardDefaults.cardColors(containerColor = LavenderAccent),
                 elevation = CardDefaults.cardElevation(0.dp)
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(20.dp),
+                        .padding(24.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
@@ -197,14 +192,14 @@ fun ProfileScreen(
                         modifier = Modifier
                             .size(64.dp)
                             .clip(CircleShape)
-                            .background(Cerulean),
+                            .background(Color.Black),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
                             text = initials,
                             fontFamily = BricolageGrotesqueEB,
                             fontWeight = FontWeight.ExtraBold,
-                            fontSize = 22.sp,
+                            fontSize = 24.sp,
                             color = Color.White
                         )
                     }
@@ -215,31 +210,31 @@ fun ProfileScreen(
                             fontFamily = BricolageGrotesqueEB,
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 20.sp,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = Color(0xFF191C1A) // High contrast text
                         )
-                        Spacer(modifier = Modifier.height(3.dp))
+                        Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = email,
                             fontFamily = DMSansRegular,
                             fontSize = 13.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = Color(0xCC000000)
                         )
                     }
 
                     // Edit button
                     Box(
                         modifier = Modifier
-                            .size(40.dp)
+                            .size(44.dp)
                             .clip(CircleShape)
-                            .background(Cerulean.copy(alpha = 0.12f))
+                            .background(Color.Black)
                             .clickable { showEditProfile = true },
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Default.Edit,
                             contentDescription = "Edit Profile",
-                            tint = Cerulean,
-                            modifier = Modifier.size(18.dp)
+                            tint = LavenderAccent,
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 }
@@ -253,19 +248,18 @@ fun ProfileScreen(
                 fontFamily = BricolageGrotesqueEB,
                 fontWeight = FontWeight.ExtraBold,
                 fontSize = 22.sp,
-                color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.padding(top = 4.dp)
+                color = Color.White
             )
         }
 
-        // ── SETTINGS CARD ─────────────────────────────────────────────────────
+        // ── SETTINGS CARD (V2 Hollow Style) ───────────────────────────────────
         item {
             Card(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(1.dp, LavenderAccent.copy(alpha = 0.4f), RoundedCornerShape(24.dp)),
                 shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surface
-                ),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 elevation = CardDefaults.cardElevation(0.dp)
             ) {
                 Column(
@@ -274,8 +268,8 @@ fun ProfileScreen(
                     // Notifications
                     SettingsRow(
                         icon = Icons.Default.Notifications,
-                        iconTint = Cerulean,
-                        iconBackground = Cerulean.copy(alpha = 0.1f),
+                        iconTint = LavenderAccent,
+                        iconBackground = LavenderAccent.copy(alpha = 0.15f),
                         title = "Notifications",
                         subtitle = "Alerts, reminders, quiet hours",
                         onClick = {
@@ -288,8 +282,8 @@ fun ProfileScreen(
                     // Scan Settings
                     SettingsRow(
                         icon = Icons.Default.CameraAlt,
-                        iconTint = WillowGreen,
-                        iconBackground = WillowGreen.copy(alpha = 0.1f),
+                        iconTint = LimeAccent,
+                        iconBackground = LimeAccent.copy(alpha = 0.15f),
                         title = "Scan Settings",
                         subtitle = "Scan duration, interval, frequency",
                         onClick = { showScanSettings = true }
@@ -300,8 +294,8 @@ fun ProfileScreen(
                     // About
                     SettingsRow(
                         icon = Icons.Default.Info,
-                        iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        iconBackground = MaterialTheme.colorScheme.surfaceVariant,
+                        iconTint = LightBlueAccent,
+                        iconBackground = LightBlueAccent.copy(alpha = 0.15f),
                         title = "About",
                         subtitle = "Version, licenses, feedback",
                         onClick = {
@@ -312,20 +306,18 @@ fun ProfileScreen(
             }
         }
 
-        // ── SIGN OUT ──────────────────────────────────────────────────────────
+        // ── SIGN OUT CARD (V2 Hollow Red Style) ───────────────────────────────
         item {
-            Spacer(modifier = Modifier.height(4.dp))
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .border(1.dp, DistractionRed.copy(alpha = 0.4f), RoundedCornerShape(20.dp))
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null
                     ) { showSignOutDialog = true },
                 shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = DistractionRed.copy(alpha = 0.07f)
-                ),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 elevation = CardDefaults.cardElevation(0.dp)
             ) {
                 Row(
@@ -333,35 +325,35 @@ fun ProfileScreen(
                         .fillMaxWidth()
                         .padding(horizontal = 20.dp, vertical = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(38.dp)
+                            .size(44.dp)
                             .clip(CircleShape)
-                            .background(DistractionRed.copy(alpha = 0.12f)),
+                            .background(DistractionRed.copy(alpha = 0.15f)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ExitToApp,
                             contentDescription = null,
                             tint = DistractionRed,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                     Text(
                         text = "Sign Out",
                         fontFamily = DMSansBold,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp,
+                        fontSize = 16.sp,
                         color = DistractionRed
                     )
                 }
             }
         }
 
-        // FAB clearance
-        item { Spacer(modifier = Modifier.height(96.dp)) }
+        // Bottom padding to clear navigation bar
+        item { Spacer(modifier = Modifier.height(120.dp)) }
     }
 }
 
@@ -385,11 +377,11 @@ private fun SettingsRow(
             )
             .padding(vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp)
+        horizontalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Box(
             modifier = Modifier
-                .size(38.dp)
+                .size(44.dp)
                 .clip(CircleShape)
                 .background(iconBackground),
             contentAlignment = Alignment.Center
@@ -398,7 +390,7 @@ private fun SettingsRow(
                 imageVector = icon,
                 contentDescription = null,
                 tint = iconTint,
-                modifier = Modifier.size(18.dp)
+                modifier = Modifier.size(22.dp)
             )
         }
         Column(modifier = Modifier.weight(1f)) {
@@ -406,21 +398,22 @@ private fun SettingsRow(
                 text = title,
                 fontFamily = DMSansBold,
                 fontWeight = FontWeight.Bold,
-                fontSize = 14.sp,
-                color = MaterialTheme.colorScheme.onSurface
+                fontSize = 15.sp,
+                color = Color.White
             )
+            Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = subtitle,
                 fontFamily = DMSansRegular,
-                fontSize = 12.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                fontSize = 13.sp,
+                color = Color.White.copy(alpha = 0.6f)
             )
         }
         Icon(
             imageVector = Icons.Default.ChevronRight,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f),
-            modifier = Modifier.size(16.dp)
+            tint = Color.White.copy(alpha = 0.4f),
+            modifier = Modifier.size(20.dp)
         )
     }
 }
@@ -429,8 +422,8 @@ private fun SettingsRow(
 @Composable
 private fun RowDivider() {
     HorizontalDivider(
-        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.08f),
-        modifier = Modifier.padding(start = 52.dp)
+        color = Color.White.copy(alpha = 0.08f),
+        modifier = Modifier.padding(start = 60.dp)
     )
 }
 
@@ -451,7 +444,7 @@ fun EditProfileBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = modalBottomSheetState,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-        containerColor = MaterialTheme.colorScheme.background
+        containerColor = MaterialTheme.colorScheme.surface
     ) {
         Column(
             modifier = Modifier
@@ -465,63 +458,69 @@ fun EditProfileBottomSheet(
                 fontFamily = BricolageGrotesqueEB,
                 fontWeight = FontWeight.ExtraBold,
                 fontSize = 22.sp,
-                color = MaterialTheme.colorScheme.onBackground
+                color = Color.White
             )
 
             OutlinedTextField(
                 value = username,
                 onValueChange = { username = it },
-                label = {
-                    Text("Username", fontFamily = DMSansRegular, fontSize = 13.sp)
-                },
-                textStyle = LocalTextStyle.current.copy(
-                    fontFamily = DMSansRegular,
-                    fontSize = 15.sp
-                ),
+                label = { Text("Username", fontFamily = DMSansRegular, fontSize = 13.sp) },
+                textStyle = LocalTextStyle.current.copy(fontFamily = DMSansRegular, fontSize = 15.sp, color = Color.White),
                 singleLine = true,
                 shape = RoundedCornerShape(16.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = LavenderAccent,
+                    unfocusedBorderColor = Color.White.copy(alpha = 0.3f),
+                    focusedLabelColor = LavenderAccent,
+                    unfocusedLabelColor = Color.White.copy(alpha = 0.6f)
+                ),
                 modifier = Modifier.fillMaxWidth()
             )
 
             OutlinedTextField(
                 value = birthYear,
                 onValueChange = { if (it.length <= 4) birthYear = it.filter { c -> c.isDigit() } },
-                label = {
-                    Text("Birth Year", fontFamily = DMSansRegular, fontSize = 13.sp)
-                },
-                textStyle = LocalTextStyle.current.copy(
-                    fontFamily = JBMonoRegular,
-                    fontSize = 15.sp
-                ),
+                label = { Text("Birth Year", fontFamily = DMSansRegular, fontSize = 13.sp) },
+                textStyle = LocalTextStyle.current.copy(fontFamily = JBMonoRegular, fontSize = 15.sp, color = Color.White),
                 singleLine = true,
                 shape = RoundedCornerShape(16.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = LavenderAccent,
+                    unfocusedBorderColor = Color.White.copy(alpha = 0.3f),
+                    focusedLabelColor = LavenderAccent,
+                    unfocusedLabelColor = Color.White.copy(alpha = 0.6f)
+                ),
                 modifier = Modifier.fillMaxWidth()
             )
 
             OutlinedTextField(
                 value = gender,
                 onValueChange = { gender = it },
-                label = {
-                    Text("Gender", fontFamily = DMSansRegular, fontSize = 13.sp)
-                },
-                textStyle = LocalTextStyle.current.copy(
-                    fontFamily = DMSansRegular,
-                    fontSize = 15.sp
-                ),
+                label = { Text("Gender", fontFamily = DMSansRegular, fontSize = 13.sp) },
+                textStyle = LocalTextStyle.current.copy(fontFamily = DMSansRegular, fontSize = 15.sp, color = Color.White),
                 singleLine = true,
                 shape = RoundedCornerShape(16.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = LavenderAccent,
+                    unfocusedBorderColor = Color.White.copy(alpha = 0.3f),
+                    focusedLabelColor = LavenderAccent,
+                    unfocusedLabelColor = Color.White.copy(alpha = 0.6f)
+                ),
                 modifier = Modifier.fillMaxWidth()
             )
+
+            Spacer(modifier = Modifier.height(8.dp))
 
             Button(
                 onClick = { onSave(username, birthYear.toIntOrNull() ?: 2000, gender) },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(52.dp),
-                shape = RoundedCornerShape(16.dp),
+                    .height(56.dp)
+                    .border(2.dp, LavenderAccent.darken(), CircleShape),
+                shape = CircleShape,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = Cerulean,
-                    contentColor = Color.White
+                    containerColor = LavenderAccent,
+                    contentColor = Color(0xFF191C1A) // High contrast for the solid button
                 ),
                 elevation = ButtonDefaults.buttonElevation(0.dp)
             ) {
@@ -555,7 +554,7 @@ fun ScanSettingsBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = modalBottomSheetState,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-        containerColor = MaterialTheme.colorScheme.background
+        containerColor = MaterialTheme.colorScheme.surface
     ) {
         Column(
             modifier = Modifier
@@ -569,7 +568,7 @@ fun ScanSettingsBottomSheet(
                 fontFamily = BricolageGrotesqueEB,
                 fontWeight = FontWeight.ExtraBold,
                 fontSize = 22.sp,
-                color = MaterialTheme.colorScheme.onBackground
+                color = Color.White
             )
 
             // Scan duration
@@ -581,9 +580,7 @@ fun ScanSettingsBottomSheet(
                 placeholder = "15–60"
             )
 
-            HorizontalDivider(
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.08f)
-            )
+            HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
 
             // Distraction interval
             ScanSettingField(
@@ -594,9 +591,7 @@ fun ScanSettingsBottomSheet(
                 placeholder = "30–120"
             )
 
-            HorizontalDivider(
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.08f)
-            )
+            HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
 
             // Normal interval
             ScanSettingField(
@@ -607,6 +602,8 @@ fun ScanSettingsBottomSheet(
                 placeholder = "60–300"
             )
 
+            Spacer(modifier = Modifier.height(8.dp))
+
             Button(
                 onClick = {
                     val d    = duration.toIntOrNull()?.coerceIn(15, 60)   ?: 15
@@ -616,11 +613,12 @@ fun ScanSettingsBottomSheet(
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(52.dp),
-                shape = RoundedCornerShape(16.dp),
+                    .height(56.dp)
+                    .border(2.dp, LimeAccent.darken(), CircleShape),
+                shape = CircleShape,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = Cerulean,
-                    contentColor = Color.White
+                    containerColor = LimeAccent, // Used LimeAccent here to match the settings list icon
+                    contentColor = Color(0xFF191C1A)
                 ),
                 elevation = ButtonDefaults.buttonElevation(0.dp)
             ) {
@@ -649,31 +647,36 @@ private fun ScanSettingField(
             text = label,
             fontFamily = DMSansBold,
             fontWeight = FontWeight.Bold,
-            fontSize = 14.sp,
-            color = MaterialTheme.colorScheme.onSurface
+            fontSize = 15.sp,
+            color = Color.White
         )
         Text(
             text = sublabel,
             fontFamily = DMSansRegular,
-            fontSize = 12.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            fontSize = 13.sp,
+            color = Color.White.copy(alpha = 0.6f)
         )
         OutlinedTextField(
             value = value,
             onValueChange = onValueChange,
             placeholder = {
                 Text(
-                    placeholder,
+                    text = placeholder,
                     fontFamily = JBMonoRegular,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                    color = Color.White.copy(alpha = 0.3f)
                 )
             },
             textStyle = LocalTextStyle.current.copy(
                 fontFamily = JBMonoMedium,
-                fontSize = 16.sp
+                fontSize = 16.sp,
+                color = Color.White
             ),
             singleLine = true,
-            shape = RoundedCornerShape(14.dp),
+            shape = RoundedCornerShape(16.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = LimeAccent,
+                unfocusedBorderColor = Color.White.copy(alpha = 0.3f),
+            ),
             modifier = Modifier.fillMaxWidth()
         )
     }
