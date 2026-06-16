@@ -228,14 +228,20 @@ fun MindfulFlowApp(
         val navBackStackEntry by navController.currentBackStackEntryAsState()
         val currentRoute = navBackStackEntry?.destination?.route
 
+        // 1. Create a condition: Only show the bottom bar if the current route is one of our main tabs
+        val showBottomBar = bottomBarScreens.any { it.route == currentRoute }
+
         Scaffold(
             // 1. Keep the Scaffold transparent so the screen's background shows through
             containerColor = androidx.compose.ui.graphics.Color.Transparent, 
             bottomBar = {
-                MindfulBottomBar(
-                    navController = navController,
-                    screens = bottomBarScreens
-                )
+                // 2. Wrap the MindfulBottomBar in our new condition
+                if (showBottomBar) {
+                    MindfulBottomBar(
+                        navController = navController,
+                        screens = bottomBarScreens
+                    )
+                }
             },
             floatingActionButton = {
                 if (currentRoute != Screen.Chat.route && currentRoute != Screen.Profile.route) {
@@ -246,20 +252,21 @@ fun MindfulFlowApp(
             NavHost(
                 navController = navController,
                 startDestination = Screen.Home.route,
-                // 2. THE MAGIC FIX: 
-                // Keep the top padding (for the status bar), but set the bottom padding to 0.dp!
-                // This allows the content to slide perfectly behind your floating pill.
-                modifier = Modifier.padding(0.dp)
+                // THE FIX: Consume innerPadding for the top, but override the bottom to 0.dp
+                modifier = Modifier.padding(
+                    top = innerPadding.calculateTopPadding(),
+                    bottom = 0.dp
+                )
             ) {                
                 composable(Screen.Home.route) { MindfulFlowV2Theme{ HomeScreen(navController = navController) } }
                 composable(Screen.ScreenTime.route) { MindfulFlowV2Theme{ScreenTimeScreen()} }
-                composable(Screen.EyeHealth.route) { EyeHealthScreen() }
-                composable(Screen.Posture.route) { PostureScreen(navController = navController) }
+                composable(Screen.EyeHealth.route) { MindfulFlowV2Theme {EyeHealthScreen()} }
+                composable(Screen.Posture.route) { MindfulFlowV2Theme{ PostureScreen(navController = navController) } }
                 composable(Screen.Profile.route) {
-                    ProfileScreen(authViewModel = authViewModel)
+                    MindfulFlowV2Theme{ProfileScreen(authViewModel = authViewModel)}
                 }
                 composable(Screen.Chat.route) {
-                    ChatbotScreen(viewModel = chatViewModel)
+                    MindfulFlowV2Theme{ChatbotScreen(navController= navController,viewModel = chatViewModel)}
                 }
                 // Exercises as sub-route — accessible via quick links and deep links
                 composable("exercises") { backStackEntry ->
@@ -292,28 +299,32 @@ fun MindfulFlowApp(
         
         // Matrix Intervention overlay when triggered from OverlayService
         if (showMatrixIntervention) {
-            MatrixInterventionOverlay(
-                onContinue = {
-                    // Just dismiss - the user chose to continue
-                },
-                onSeekWisdom = {
-                    // Navigate to chat
-                    navController.navigate(Screen.Chat.route)
-                },
-                onDismiss = {
-                    showMatrixIntervention = false
-                }
-            )
+            MindfulFlowV2Theme {
+                MatrixInterventionOverlay(
+                    onContinue = {
+                        // Just dismiss - the user chose to continue
+                    },
+                    onSeekWisdom = {
+                        // Navigate to chat
+                        navController.navigate(Screen.Chat.route)
+                    },
+                    onDismiss = {
+                        showMatrixIntervention = false
+                    }
+                )
+            }
         }
     } else {
         // --- LOGGED OUT ROUTE ---
         // If they are not authenticated, they ONLY see the AuthScreen.
         // Because the state automatically triggers a UI redraw, we don't even need
         // to write manual navigation logic for onLoginSuccess!
+        MindfulFlowV2Theme{
         AuthScreen(
             viewModel = authViewModel,
             onLoginSuccess = { /* Automatically handled by state change */ }
         )
+      }
     }
 }
 
