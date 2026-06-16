@@ -4,6 +4,7 @@ import android.content.Intent
 import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -11,19 +12,19 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.BrightnessLow
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.RemoveRedEye
 import androidx.compose.material.icons.filled.Schedule
@@ -44,6 +45,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.Font
@@ -58,29 +60,14 @@ import com.example.mindfulflow.OcularHealthStatus
 import com.example.mindfulflow.R
 import com.example.mindfulflow.services.ContextEngineService
 import com.example.mindfulflow.ui.components.EmptyStateCard
-import com.example.mindfulflow.ui.theme.Cerulean
-import com.example.mindfulflow.ui.theme.DistractionRed
-import com.example.mindfulflow.ui.theme.FrozenWater
-import com.example.mindfulflow.ui.theme.MindfulFlowTheme
-import com.example.mindfulflow.ui.theme.TeaGreen
-import com.example.mindfulflow.ui.theme.WillowGreen
+import com.example.mindfulflow.ui.theme.*
 
 // ── Font families ─────────────────────────────────────────────────────────────
-private val BricolageGrotesqueEB = FontFamily(
-    Font(R.font.bricolage_grotesque_extrabold, FontWeight.ExtraBold)
-)
-private val DMSansBold = FontFamily(
-    Font(R.font.dm_sans_bold, FontWeight.Bold)
-)
-private val DMSansRegular = FontFamily(
-    Font(R.font.dm_sans_regular, FontWeight.Normal)
-)
-private val JBMonoMedium = FontFamily(
-    Font(R.font.jetbrains_mono_medium, FontWeight.Medium)
-)
-private val JBMonoRegular = FontFamily(
-    Font(R.font.jetbrains_mono_regular, FontWeight.Normal)
-)
+private val BricolageGrotesqueEB = FontFamily(Font(R.font.bricolage_grotesque_extrabold, FontWeight.ExtraBold))
+private val DMSansBold = FontFamily(Font(R.font.dm_sans_bold, FontWeight.Bold))
+private val DMSansRegular = FontFamily(Font(R.font.dm_sans_regular, FontWeight.Normal))
+private val JBMonoMedium = FontFamily(Font(R.font.jetbrains_mono_medium, FontWeight.Medium))
+private val JBMonoRegular = FontFamily(Font(R.font.jetbrains_mono_regular, FontWeight.Normal))
 
 // ── Screen ────────────────────────────────────────────────────────────────────
 @Composable
@@ -107,139 +94,180 @@ fun EyeHealthScreen(
     }
 
     val statusColor = when (ocularState.ocularStatus) {
-        OcularHealthStatus.HEALTHY  -> WillowGreen
+        OcularHealthStatus.HEALTHY  -> LimeAccent
         OcularHealthStatus.STRAINED -> DistractionRed
-        OcularHealthStatus.TRACKING -> Cerulean
-        OcularHealthStatus.UNKNOWN  -> FrozenWater
+        OcularHealthStatus.TRACKING -> LavenderAccent
+        OcularHealthStatus.UNKNOWN  -> WhiteCardBg
     }
 
-    LazyColumn(
+    val screenHeight = LocalConfiguration.current.screenHeightDp.dp
+    val headerHeight = screenHeight * 0.4f // Top 40%
+
+    // -- Background Layer (Fixed Header) --
+    Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(
-            horizontal = 20.dp, vertical = 20.dp
-        ),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+            .background(MaterialTheme.colorScheme.background)
     ) {
+        // Full Header Background Image
+        Image(
+            painter = painterResource(id = R.drawable.eye_screen), 
+            contentDescription = "Header Background",
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(headerHeight)
+        )
 
-        // ── PAGE TITLE ───────────────────────────────────────────────────────
-        item {
-            Text(
-                text = "Eye Health",
-                fontFamily = BricolageGrotesqueEB,
-                fontWeight = FontWeight.ExtraBold,
-                fontSize = 30.sp,
-                color = MaterialTheme.colorScheme.onBackground
-            )
-        }
-
-        // ── ILLUSTRATION ─────────────────────────────────────────────────────
-        item {
-            Box(
-                modifier = Modifier.fillMaxWidth(),
-                contentAlignment = Alignment.Center
-            ) {
+        // Header Content
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .height(headerHeight)
+                .padding(horizontal = 24.dp, vertical = 24.dp)
+        ) {
+            // Logo Row
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Image(
-                    painter = painterResource(id = R.drawable.eye_screen),
-                    contentDescription = "Eye health illustration",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .fillMaxWidth(0.8f)
-                        .height(200.dp)
-                        .clip(RoundedCornerShape(28.dp))
+                    painter = painterResource(id = R.drawable.mindfulflow_logo_white),
+                    contentDescription = "Logo",
+                    modifier = Modifier.size(24.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "MindfulFlow",
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = Color.White
+                )
+            }
+            
+            Spacer(modifier = Modifier.height(24.dp))
+            
+            // Hero Text
+            Column(modifier = Modifier.fillMaxWidth(0.4f)) {
+                Text(
+                    text = "Eye Health",
+                    style = MaterialTheme.typography.headlineMedium.copy(fontSize = 32.sp),
+                    color = Color.White,
+                    lineHeight = 36.sp
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "Monitor your ocular wellness",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = Color.White.copy(alpha = 0.8f)
                 )
             }
         }
 
-        // ── HERO BLINK RATE CARD ─────────────────────────────────────────────
-        item {
-            BlinkRateCard(
-                bpm = eyeHealthViewModel.bpm,
-                confidence = eyeHealthViewModel.confidence
-            )
-        }
+        // Profile Picture Top Right
+        Image(
+            painter = painterResource(id = R.drawable.neutral_profile),
+            contentDescription = "Profile",
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .statusBarsPadding()
+                .padding(top = 24.dp, end = 24.dp)
+                .size(40.dp)
+                .clip(CircleShape)
+                .border(1.dp, Color.White.copy(alpha = 0.2f), CircleShape)
+        )
 
-        // ── TOTAL BLINKS + STATUS ROW ─────────────────────────────────────────
-        item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+        // -- Foreground Layer (Scrollable Bottom Sheet) --
+        val scrollState = rememberScrollState()
+        
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(scrollState)
+        ) {
+            // Transparent spacer to expose the header behind it
+            Spacer(modifier = Modifier.height(headerHeight - 40.dp))
+            
+            // The Bottom Sheet Container
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .defaultMinSize(minHeight = screenHeight - headerHeight + 40.dp)
+                    .background(
+                        color = MaterialTheme.colorScheme.surface,
+                        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+                    )
+                    .padding(horizontal = 24.dp, vertical = 24.dp)
             ) {
-                EyeStatCard(
-                    label = "Total Blinks",
-                    value = eyeHealthViewModel.totalBlinksFormatted,
-                    icon = Icons.Filled.RemoveRedEye,
-                    iconTint = FrozenWater,
-                    containerColor = FrozenWater.copy(alpha = 0.15f),
-                    modifier = Modifier.weight(1f)
+                
+                // ── HERO BLINK RATE CARD (V2 Solid Style) ─────────────────────────
+                BlinkRateCard(
+                    bpm = eyeHealthViewModel.bpm,
+                    confidence = eyeHealthViewModel.confidence
                 )
-                EyeStatCard(
-                    label = "Status",
-                    value = eyeHealthViewModel.statusText,
-                    icon = Icons.Outlined.TrackChanges,
-                    iconTint = statusColor,
-                    valueColor = statusColor,
-                    containerColor = statusColor.copy(alpha = 0.08f),
-                    modifier = Modifier.weight(1f)
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // ── TOTAL BLINKS + STATUS ROW (V2 Bento Cards) ───────────────────
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    StatCard(
+                        title = "Total Blinks",
+                        value = eyeHealthViewModel.totalBlinksFormatted,
+                        icon = Icons.Filled.Visibility,
+                        backgroundColor = WhiteCardBg,
+                        modifier = Modifier.weight(1f)
+                    )
+                    StatCard(
+                        title = "Status",
+                        value = eyeHealthViewModel.statusText,
+                        icon = Icons.Outlined.TrackChanges,
+                        backgroundColor = statusColor,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(24.dp))
+
+                // ── NEXT SESSION CARD (V2 Hollow Style) ──────────────────────────
+                NextSessionCard(nextSession = eyeHealthViewModel.nextSessionTime)
+
+                Spacer(modifier = Modifier.height(32.dp))
+
+                // ── EYE EXERCISES HEADER ──────────────────────────────────────────────
+                Text(
+                    text = "Eye Exercises",
+                    fontFamily = BricolageGrotesqueEB,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 22.sp,
+                    color = Color.White
                 )
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // ── EXERCISE CARDS (V2 Hollow Style) ──────────────────────────────────
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(
+                        EyeExerciseItem("20-20-20 Rule", "Every 20 min, look 20 feet away for 20 seconds", "Ongoing", "https://youtu.be/rPfCtJ1PX9I"),
+                        EyeExerciseItem("Palming", "Rub hands warm, cup over closed eyes for 30 seconds", "2 min", "https://youtube.com/shorts/NIxBt_Hhf7c"),
+                        EyeExerciseItem("Eye Rolls", "Slowly roll eyes in circles, 5 each direction", "1 min", "https://youtube.com/shorts/3uRlBpoNWz4")
+                    ).forEach { exercise ->
+                        EyeExerciseCard(exercise = exercise)
+                    }
+                }
+
+                // FAB clearance
+                Spacer(modifier = Modifier.height(120.dp))
             }
         }
-
-        // ── NEXT SESSION CARD ─────────────────────────────────────────────────
-        item {
-            NextSessionCard(nextSession = eyeHealthViewModel.nextSessionTime)
-        }
-
-        // ── EYE EXERCISES HEADER ──────────────────────────────────────────────
-        item {
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = "Eye Exercises",
-                fontFamily = BricolageGrotesqueEB,
-                fontWeight = FontWeight.ExtraBold,
-                fontSize = 22.sp,
-                color = MaterialTheme.colorScheme.onBackground
-            )
-        }
-
-        // ── EXERCISE CARDS ────────────────────────────────────────────────────
-        items(
-            listOf(
-                EyeExerciseItem(
-                    "20-20-20 Rule",
-                    "Every 20 min, look 20 feet away for 20 seconds",
-                    "Ongoing",
-                    "https://youtu.be/rPfCtJ1PX9I"
-                ),
-                EyeExerciseItem(
-                    "Palming",
-                    "Rub hands warm, cup over closed eyes for 30 seconds",
-                    "2 min",
-                    "https://youtube.com/shorts/NIxBt_Hhf7c"
-                ),
-                EyeExerciseItem(
-                    "Eye Rolls",
-                    "Slowly roll eyes in circles, 5 each direction",
-                    "1 min",
-                    "https://youtube.com/shorts/3uRlBpoNWz4"
-                )
-            )
-        ) { exercise ->
-            EyeExerciseCard(exercise = exercise)
-        }
-
-        // FAB clearance
-        item { Spacer(modifier = Modifier.height(96.dp)) }
     }
 }
 
-// ── Blink rate hero card ───────────────────────────────────────────────────────
+// ── Blink rate hero card (V2 Adaptation) ──────────────────────────────────────
 @Composable
 private fun BlinkRateCard(bpm: Int, confidence: String) {
     val confidenceColor = when (confidence) {
-        "High"   -> WillowGreen
-        "Medium" -> Cerulean
+        "High"   -> LimeAccent
+        "Medium" -> LavenderAccent
         else     -> DistractionRed
     }
 
@@ -251,16 +279,18 @@ private fun BlinkRateCard(bpm: Int, confidence: String) {
         else          -> "Above average"
     }
     val bpmHintColor = when {
-        bpm == 0      -> MaterialTheme.colorScheme.onSurfaceVariant
+        bpm == 0      -> Color.White
         bpm < 12      -> DistractionRed
-        bpm in 12..20 -> WillowGreen
-        else          -> Cerulean
+        bpm in 12..20 -> LimeAccent
+        else          -> LavenderAccent
     }
 
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(2.dp, LavenderAccent.darken(), RoundedCornerShape(28.dp)),
         shape = RoundedCornerShape(28.dp),
-        colors = CardDefaults.cardColors(containerColor = Cerulean),
+        colors = CardDefaults.cardColors(containerColor = LavenderAccent),
         elevation = CardDefaults.cardElevation(0.dp)
     ) {
         Column(
@@ -274,22 +304,27 @@ private fun BlinkRateCard(bpm: Int, confidence: String) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Icon(
-                    imageVector = Icons.Filled.RemoveRedEye,
-                    contentDescription = null,
-                    tint = Color.White.copy(alpha = 0.85f),
-                    modifier = Modifier.size(20.dp)
-                )
+                Box(
+                    modifier = Modifier.size(32.dp).clip(CircleShape).background(Color.Black),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.RemoveRedEye,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
                 Text(
-                    text = "Blink Rate",
-                    fontFamily = DMSansRegular,
-                    fontSize = 13.sp,
-                    color = Color.White.copy(alpha = 0.85f),
-                    letterSpacing = 0.4.sp
+                    text = "BLINK RATE",
+                    fontFamily = DMSansBold,
+                    fontSize = 11.sp,
+                    color = Color(0xCC000000),
+                    letterSpacing = 1.sp
                 )
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
             // Big BPM value
             Text(
@@ -297,18 +332,18 @@ private fun BlinkRateCard(bpm: Int, confidence: String) {
                 fontFamily = JBMonoMedium,
                 fontWeight = FontWeight.Medium,
                 fontSize = 72.sp,
-                color = Color.White
+                color = Color(0xFF191C1A) // Dark text for bright background
             )
             Text(
                 text = "blinks / min",
-                fontFamily = DMSansRegular,
+                fontFamily = DMSansBold,
                 fontSize = 13.sp,
-                color = Color.White.copy(alpha = 0.7f)
+                color = Color(0xCC000000)
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(24.dp))
 
-            // Bottom pills row
+            // Bottom pills row (Black pills for high contrast)
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -317,14 +352,14 @@ private fun BlinkRateCard(bpm: Int, confidence: String) {
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(20.dp))
-                        .background(bpmHintColor.copy(alpha = 0.18f))
-                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                        .background(Color.Black)
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
                 ) {
                     Text(
                         text = bpmHint,
                         fontFamily = DMSansBold,
                         fontSize = 12.sp,
-                        color = Color.White
+                        color = bpmHintColor // Colored text pops on black
                     )
                 }
 
@@ -332,14 +367,14 @@ private fun BlinkRateCard(bpm: Int, confidence: String) {
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(20.dp))
-                        .background(confidenceColor.copy(alpha = 0.18f))
-                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                        .background(Color.Black)
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
                 ) {
                     Text(
                         text = "$confidence confidence",
                         fontFamily = DMSansBold,
                         fontSize = 12.sp,
-                        color = Color.White
+                        color = confidenceColor
                     )
                 }
             }
@@ -347,63 +382,15 @@ private fun BlinkRateCard(bpm: Int, confidence: String) {
     }
 }
 
-// ── Stat card ─────────────────────────────────────────────────────────────────
-@Composable
-private fun EyeStatCard(
-    label: String,
-    value: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    iconTint: Color,
-    modifier: Modifier = Modifier,
-    valueColor: Color = MaterialTheme.colorScheme.onBackground,
-    containerColor: Color = MaterialTheme.colorScheme.surface
-) {
-    Card(
-        modifier = modifier.height(110.dp),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = containerColor),
-        elevation = CardDefaults.cardElevation(0.dp)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.SpaceBetween
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = iconTint,
-                modifier = Modifier.size(18.dp)
-            )
-            Column {
-                Text(
-                    text = value,
-                    fontFamily = JBMonoMedium,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 22.sp,
-                    color = valueColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = label,
-                    fontFamily = DMSansRegular,
-                    fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-    }
-}
-
-// ── Next session card ─────────────────────────────────────────────────────────
+// ── Next session card (V2 Hollow Style) ───────────────────────────────────────
 @Composable
 private fun NextSessionCard(nextSession: String) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(1.dp, LavenderAccent.copy(alpha = 0.4f), RoundedCornerShape(20.dp)),
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = FrozenWater.copy(alpha = 0.4f)),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(0.dp)
     ) {
         Row(
@@ -416,13 +403,13 @@ private fun NextSessionCard(nextSession: String) {
                 modifier = Modifier
                     .size(44.dp)
                     .clip(CircleShape)
-                    .background(Cerulean.copy(alpha = 0.12f)),
+                    .background(LavenderAccent.copy(alpha = 0.15f)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Filled.Schedule,
                     contentDescription = null,
-                    tint = Cerulean,
+                    tint = LavenderAccent,
                     modifier = Modifier.size(22.dp)
                 )
             }
@@ -432,7 +419,7 @@ private fun NextSessionCard(nextSession: String) {
                     text = "Next Session",
                     fontFamily = DMSansRegular,
                     fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = Color.White.copy(alpha = 0.7f)
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
@@ -440,14 +427,14 @@ private fun NextSessionCard(nextSession: String) {
                     fontFamily = DMSansBold,
                     fontWeight = FontWeight.Bold,
                     fontSize = 16.sp,
-                    color = Cerulean
+                    color = Color.White
                 )
             }
         }
     }
 }
 
-// ── Exercise card ─────────────────────────────────────────────────────────────
+// ── Exercise card (V2 Hollow Style) ───────────────────────────────────────────
 @Composable
 private fun EyeExerciseCard(exercise: EyeExerciseItem) {
     val context = LocalContext.current
@@ -455,6 +442,7 @@ private fun EyeExerciseCard(exercise: EyeExerciseItem) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
+            .border(1.dp, LimeAccent.copy(alpha = 0.3f), RoundedCornerShape(20.dp))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null
@@ -494,13 +482,13 @@ private fun EyeExerciseCard(exercise: EyeExerciseItem) {
                 modifier = Modifier
                     .size(48.dp)
                     .clip(RoundedCornerShape(14.dp))
-                    .background(WillowGreen.copy(alpha = 0.12f)),
+                    .background(LimeAccent.copy(alpha = 0.15f)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Filled.PlayArrow,
                     contentDescription = null,
-                    tint = WillowGreen,
+                    tint = LimeAccent,
                     modifier = Modifier.size(26.dp)
                 )
             }
@@ -513,7 +501,7 @@ private fun EyeExerciseCard(exercise: EyeExerciseItem) {
                     fontFamily = DMSansBold,
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = Color.White,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -522,7 +510,7 @@ private fun EyeExerciseCard(exercise: EyeExerciseItem) {
                     text = exercise.description,
                     fontFamily = DMSansRegular,
                     fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = Color.White.copy(alpha = 0.6f),
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -534,14 +522,14 @@ private fun EyeExerciseCard(exercise: EyeExerciseItem) {
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
-                    .background(WillowGreen.copy(alpha = 0.1f))
+                    .background(LimeAccent.copy(alpha = 0.15f))
                     .padding(horizontal = 8.dp, vertical = 4.dp)
             ) {
                 Text(
                     text = exercise.duration,
                     fontFamily = JBMonoRegular,
                     fontSize = 11.sp,
-                    color = WillowGreen
+                    color = LimeAccent
                 )
             }
         }
