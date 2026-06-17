@@ -182,14 +182,16 @@ fun MindfulFlowApp(
     
     // 2. Onboarding route — shown on first launch
     if (!isOnboardingComplete) {
-        OnboardingScreen(
-            onComplete = {
-                // After onboarding completes, start tracking service and skip to auth check
-                val serviceIntent = Intent(context, ContextEngineService::class.java)
-                context.startService(serviceIntent)
-                isOnboardingComplete = true
-            }
-        )
+        MindfulFlowV2Theme {
+            OnboardingScreen(
+                onComplete = {
+                    // After onboarding completes, start tracking service and skip to auth check
+                    val serviceIntent = Intent(context, ContextEngineService::class.java)
+                    context.startService(serviceIntent)
+                    isOnboardingComplete = true
+                }
+            )
+        }
         return
     }
     
@@ -268,19 +270,23 @@ fun MindfulFlowApp(
                 // Exercises as sub-route — accessible via quick links and deep links
                 composable("exercises") { backStackEntry ->
                     val highlightedId = backStackEntry.arguments?.getString("exerciseId")
-                    ExercisesScreen(highlightedExerciseId = highlightedId)
+                    MindfulFlowV2Theme { ExercisesScreen(highlightedExerciseId = highlightedId) }
                 }
                 composable("posture_settings") {
-                    PostureSettingsScreen(
-                        onNavigateBack = { navController.popBackStack() },
-                        onStartCalibration = { navController.navigate("calibration") }
-                    )
+                    MindfulFlowV2Theme {
+                        PostureSettingsScreen(
+                            onNavigateBack = { navController.popBackStack() },
+                            onStartCalibration = { navController.navigate("calibration") }
+                        )
+                    }
                 }
                 composable("calibration") {
-                    CalibrationScreen(
-                        onComplete = { navController.popBackStack() },
-                        onCancel = { navController.popBackStack() }
-                    )
+                    MindfulFlowV2Theme {
+                        CalibrationScreen(
+                            onComplete = { navController.popBackStack() },
+                            onCancel = { navController.popBackStack() }
+                        )
+                    }
                 }
             }
         }
