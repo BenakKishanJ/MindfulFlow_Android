@@ -18,8 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.mindfulflow.ui.theme.WillowGreen
-import com.example.mindfulflow.ui.theme.Black
+import com.example.mindfulflow.ui.theme.*
 
 @Composable
 fun StreakIndicator(
@@ -35,7 +34,7 @@ fun StreakIndicator(
         Row(
             modifier = Modifier
                 .background(
-                    if (streak > 0) WillowGreen.copy(alpha = 0.15f)
+                    if (streak > 0) LimeAccent.copy(alpha = 0.15f)
                     else Black.copy(alpha = 0.08f),
                     RoundedCornerShape(16.dp)
                 )
@@ -46,7 +45,7 @@ fun StreakIndicator(
                 imageVector = Icons.Default.LocalFireDepartment,
                 contentDescription = null,
                 modifier = Modifier.size(18.dp),
-                tint = if (streak > 0) WillowGreen else Black.copy(alpha = 0.35f)
+                tint = if (streak > 0) LimeAccent else Black.copy(alpha = 0.35f)
             )
 
             Spacer(modifier = Modifier.width(6.dp))
@@ -59,7 +58,7 @@ fun StreakIndicator(
                 },
                 fontSize = if (streak >= 7) 14.sp else 13.sp,
                 fontWeight = if (streak >= 7) FontWeight.SemiBold else FontWeight.Medium,
-                color = if (streak > 0) WillowGreen else Black.copy(alpha = 0.35f)
+                color = if (streak > 0) LimeAccent else Black.copy(alpha = 0.35f)
             )
         }
     }

@@ -16,8 +16,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.mindfulflow.Recommendation
-import com.example.mindfulflow.ui.theme.Cerulean
-import com.example.mindfulflow.ui.theme.WillowGreen
+import com.example.mindfulflow.ui.theme.*
 
 @Composable
 fun RecommendationCard(
@@ -76,7 +75,7 @@ fun RecommendationCard(
                 ) {
                     Text(
                         text = "Try: ${recommendation.suggestedExerciseTitle}",
-                        color = Cerulean,
+                        color = LightBlueAccent,
                         fontWeight = FontWeight.Medium,
                         fontSize = 13.sp
                     )
@@ -102,7 +101,7 @@ fun RecommendationCard(
                     Icon(
                         imageVector = if (feedbackGiven) Icons.Filled.ThumbUp else Icons.Outlined.ThumbUp,
                         contentDescription = "Helpful",
-                        tint = if (feedbackGiven) WillowGreen else MaterialTheme.colorScheme.onSurfaceVariant,
+                        tint = if (feedbackGiven) LimeAccent else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -147,7 +146,7 @@ fun RecommendationLoadingCard(modifier: Modifier = Modifier) {
             CircularProgressIndicator(
                 modifier = Modifier.size(24.dp),
                 strokeWidth = 2.dp,
-                color = WillowGreen
+                color = LimeAccent
             )
             Spacer(modifier = Modifier.width(12.dp))
             Text(

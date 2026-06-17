@@ -20,7 +20,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.example.mindfulflow.ui.theme.WillowGreen
+import com.example.mindfulflow.ui.theme.*
 import kotlinx.coroutines.delay
 
 /**
@@ -33,8 +33,8 @@ import kotlinx.coroutines.delay
 fun EncouragementAnimation(
     modifier: Modifier = Modifier,
     size: Dp = 80.dp,
-    circleColor: Color = WillowGreen.copy(alpha = 0.15f),
-    checkmarkColor: Color = WillowGreen,
+    circleColor: Color = LimeAccent.copy(alpha = 0.15f),
+    checkmarkColor: Color = LimeAccent,
     onAnimationComplete: () -> Unit = {}
 ) {
     // Circle scale: 0f -> 1f (expands from center)

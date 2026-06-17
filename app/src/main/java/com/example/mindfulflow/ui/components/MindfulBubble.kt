@@ -70,9 +70,9 @@ fun MindfulBubble(
         if (isAlerting) delay(500)
     }
 
-    // Alert pulse animation — uses Lavender base with DistractionRed pulse for V2
+    // Alert pulse animation — uses Lavender base with MaterialTheme.colorScheme.error pulse for V2
     val alertBgColor by animateColorAsState(
-        targetValue = if (isAlerting) DistractionRed else LavenderAccent,
+        targetValue = if (isAlerting) MaterialTheme.colorScheme.error else LavenderAccent,
         animationSpec = tween(300),
         label = "alertBgColor"
     )
@@ -190,21 +190,21 @@ fun MindfulBubble(
                                 text = "${state.distractionTimeMinutes}m distraction",
                                 fontFamily = DMSansRegular,
                                 fontSize = 12.sp,
-                                color = if (state.currentCategory == AppCategory.DISTRACTION) DistractionRed else Color.White.copy(alpha = 0.6f)
+                                color = if (state.currentCategory == AppCategory.DISTRACTION) MaterialTheme.colorScheme.error else Color.White.copy(alpha = 0.6f)
                             )
                         }
                         val remainingMinutes = calculateRemainingMinutes(state.thresholdMinutes, state.distractionTimeMinutes)
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(8.dp))
-                                .background(if (state.distractionTimeMinutes >= state.thresholdMinutes) DistractionRed.copy(alpha = 0.15f) else LavenderAccent.copy(alpha = 0.15f))
+                                .background(if (state.distractionTimeMinutes >= state.thresholdMinutes) MaterialTheme.colorScheme.error.copy(alpha = 0.15f) else LavenderAccent.copy(alpha = 0.15f))
                                 .padding(horizontal = 8.dp, vertical = 4.dp)
                         ) {
                             Text(
                                 text = if (state.distractionTimeMinutes >= state.thresholdMinutes) "Over limit!" else "${remainingMinutes}m left",
                                 fontFamily = JBMonoMedium,
                                 fontSize = 11.sp,
-                                color = if (state.distractionTimeMinutes >= state.thresholdMinutes) DistractionRed else LavenderAccent
+                                color = if (state.distractionTimeMinutes >= state.thresholdMinutes) MaterialTheme.colorScheme.error else LavenderAccent
                             )
                         }
                     }
@@ -214,7 +214,7 @@ fun MindfulBubble(
                 val eyeStatusColor = when (state.ocularStatus) {
                     OcularHealthStatus.HEALTHY -> LimeAccent
                     OcularHealthStatus.TRACKING -> LightBlueAccent
-                    OcularHealthStatus.STRAINED -> DistractionRed
+                    OcularHealthStatus.STRAINED -> MaterialTheme.colorScheme.error
                     else -> Color.White.copy(alpha = 0.6f)
                 }
                 SectionCard(
@@ -247,7 +247,7 @@ fun MindfulBubble(
                 val postureColor = when (state.postureStatus) {
                     PostureStatus.GOOD -> LimeAccent
                     PostureStatus.FAIR -> LightBlueAccent
-                    PostureStatus.POOR -> DistractionRed
+                    PostureStatus.POOR -> MaterialTheme.colorScheme.error
                     else -> Color.White.copy(alpha = 0.6f)
                 }
                 SectionCard(
@@ -280,8 +280,8 @@ fun MindfulBubble(
                                 .height(40.dp),
                             shape = RoundedCornerShape(12.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = DistractionRed.copy(alpha = 0.15f),
-                                contentColor = DistractionRed
+                                containerColor = MaterialTheme.colorScheme.error.copy(alpha = 0.15f),
+                                contentColor = MaterialTheme.colorScheme.error
                             ),
                             elevation = ButtonDefaults.buttonElevation(0.dp)
                         ) {
@@ -324,7 +324,7 @@ fun MindfulBubble(
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = LavenderAccent,
-                            contentColor = Color(0xFF191C1A) // High contrast text
+                            contentColor = DarkText // High contrast text
                         ),
                         elevation = ButtonDefaults.buttonElevation(0.dp)
                     ) {
@@ -389,7 +389,7 @@ fun MindfulBubble(
                 modifier = Modifier
                     .size(22.dp)
                     .offset(x = 4.dp, y = (-4).dp)
-                    .background(Color(0xFF191C1A), CircleShape)
+                    .background(DarkText, CircleShape)
                     .border(1.dp, Color.White.copy(alpha = 0.2f), CircleShape)
                     .clickable { onClose() }
                     .align(Alignment.TopEnd),

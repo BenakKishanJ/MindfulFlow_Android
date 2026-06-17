@@ -190,7 +190,7 @@ fun MatrixInterventionOverlay(
                     text = "Red Pill: Seek Wisdom - Examine your habit",
                     fontFamily = DMSansBold,
                     fontSize = 12.sp, // Reduced size
-                    color = DistractionRed,
+                    color = MaterialTheme.colorScheme.error,
                     textAlign = TextAlign.Center
                 )
 
@@ -237,10 +237,10 @@ fun MatrixInterventionOverlay(
                             onSeekWisdom()
                         },
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = DistractionRed.copy(alpha = 0.15f), // Translucent fill
-                            contentColor = DistractionRed
+                            containerColor = MaterialTheme.colorScheme.error.copy(alpha = 0.15f), // Translucent fill
+                            contentColor = MaterialTheme.colorScheme.error
                         ),
-                        border = BorderStroke(1.dp, DistractionRed.copy(alpha = 0.4f)), // Tinted border
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.4f)), // Tinted border
                         shape = RoundedCornerShape(20.dp),
                         modifier = Modifier
                             .weight(1f)
