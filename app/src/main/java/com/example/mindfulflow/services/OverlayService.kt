@@ -114,40 +114,42 @@ class OverlayService : Service(), ViewModelStoreOwner, SavedStateRegistryOwner {
             setViewTreeSavedStateRegistryOwner(this@OverlayService)
             
             setContent {
-                MindfulBubble(
-                    onClose = { 
-                        stopSelf() 
-                    },
-                    onDrag = { dx, dy ->
-                        params.x += dx.toInt()
-                        params.y += dy.toInt()
+                MindfulFlowV2Theme {
+                    MindfulBubble(
+                        onClose = {
+                            stopSelf()
+                        },
+                        onDrag = { dx, dy ->
+                            params.x += dx.toInt()
+                            params.y += dy.toInt()
 
-                        // Edge snapping
-                        if (abs(params.x) < 20) params.x = 0
-                        else if (abs(params.x + bubbleSize - screenWidth) < 20) params.x = screenWidth - bubbleSize
+                            // Edge snapping
+                            if (abs(params.x) < 20) params.x = 0
+                            else if (abs(params.x + bubbleSize - screenWidth) < 20) params.x = screenWidth - bubbleSize
 
-                        windowManager.updateViewLayout(bubbleView, params)
+                            windowManager.updateViewLayout(bubbleView, params)
 
-                        // Save position (debounced 500ms)
-                        saveJob?.cancel()
-                        saveJob = serviceScope.launch(Dispatchers.IO) {
-                            delay(500)
-                            val repo = AppCategoryRepository(this@OverlayService, FirebaseFirestore.getInstance())
-                            repo.saveBubblePosition(params.x, params.y)
-                        }
-                    },
-                    onSnooze = { snoozeOverlay(30) },
-                    onOpenExercises = {
-                        val intent = Intent(this@OverlayService, MainActivity::class.java).apply {
-                            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-                        }
-                        startActivity(intent)
-                    },
-                    onExpandCollapse = { triggerExpandCollapseHaptic() },
-                    onRescan = { InterventionManager.requestRescan() },
-                    isSnoozed = isSnoozed,
-                    isAlerting = isAlerting
-                )
+                            // Save position (debounced 500ms)
+                            saveJob?.cancel()
+                            saveJob = serviceScope.launch(Dispatchers.IO) {
+                                delay(500)
+                                val repo = AppCategoryRepository(this@OverlayService, FirebaseFirestore.getInstance())
+                                repo.saveBubblePosition(params.x, params.y)
+                            }
+                        },
+                        onSnooze = { snoozeOverlay(30) },
+                        onOpenExercises = {
+                            val intent = Intent(this@OverlayService, MainActivity::class.java).apply {
+                                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                            }
+                            startActivity(intent)
+                        },
+                        onExpandCollapse = { triggerExpandCollapseHaptic() },
+                        onRescan = { InterventionManager.requestRescan() },
+                        isSnoozed = isSnoozed,
+                        isAlerting = isAlerting
+                    )
+                }
             }
         }
 

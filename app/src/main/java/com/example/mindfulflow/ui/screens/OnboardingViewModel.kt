@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.mindfulflow.InterventionManager
 import com.example.mindfulflow.repository.AppCategoryRepository
 import com.example.mindfulflow.repository.ThresholdMinutes
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -132,6 +133,9 @@ class OnboardingViewModel(application: Application) : AndroidViewModel(applicati
     fun saveThresholdPreset(preset: String) {
         viewModelScope.launch {
             repository.saveThresholdPreset(preset)
+            val thresholds = repository.getThresholdMinutes().first()
+            InterventionManager.updateThreshold(thresholds.distractionMinutes)
+            InterventionManager.updateTotalScreenTime(thresholds.totalMinutes)
             _state.value = _state.value.copy(
                 selectedPreset = preset,
                 customDistractionMinutes = null,
@@ -144,6 +148,8 @@ class OnboardingViewModel(application: Application) : AndroidViewModel(applicati
     fun saveCustomThresholds(distractionMinutes: Int, totalMinutes: Int) {
         viewModelScope.launch {
             repository.saveCustomThreshold(distractionMinutes, totalMinutes)
+            InterventionManager.updateThreshold(distractionMinutes)
+            InterventionManager.updateTotalScreenTime(totalMinutes)
             _state.value = _state.value.copy(
                 customDistractionMinutes = distractionMinutes,
                 customTotalMinutes = totalMinutes

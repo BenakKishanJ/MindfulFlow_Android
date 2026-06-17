@@ -747,7 +747,103 @@ private fun TimeSpanSelector(selected: TimeSpan, onSelect: (TimeSpan) -> Unit) {
 
 // Keep existing dialogs exactly as they were, they pop over the UI correctly.
 @Composable
-private fun ThresholdPickerDialog(currentThreshold: ThresholdMinutes, onDismiss: () -> Unit, onSave: (Int, Int) -> Unit) { /* Existing Dialog Code */ }
+private fun ThresholdPickerDialog(currentThreshold: ThresholdMinutes, onDismiss: () -> Unit, onSave: (Int, Int) -> Unit) {
+    var distractionMinutes by remember { mutableIntStateOf(currentThreshold.distractionMinutes) }
+    var totalMinutes by remember { mutableIntStateOf(currentThreshold.totalMinutes) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surface,
+        title = {
+            Text(
+                text = "Daily Limits",
+                fontFamily = BricolageGrotesqueEB,
+                fontSize = 20.sp,
+                color = Color.White
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Text(
+                    text = "Distraction app limit",
+                    fontFamily = DMSansBold,
+                    fontSize = 14.sp,
+                    color = Color.White
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(
+                        onClick = { if (distractionMinutes > 5) distractionMinutes -= 5 },
+                        enabled = distractionMinutes > 5
+                    ) {
+                        Icon(Icons.Filled.Remove, contentDescription = "Decrease", tint = if (distractionMinutes > 5) LightBlueAccent else Color.White.copy(alpha = 0.3f))
+                    }
+                    Text(
+                        text = "${distractionMinutes}m",
+                        fontFamily = JBMonoMedium,
+                        fontSize = 22.sp,
+                        color = Color.White
+                    )
+                    IconButton(
+                        onClick = { if (distractionMinutes < 300) distractionMinutes += 5 },
+                        enabled = distractionMinutes < 300
+                    ) {
+                        Icon(Icons.Filled.Add, contentDescription = "Increase", tint = if (distractionMinutes < 300) LightBlueAccent else Color.White.copy(alpha = 0.3f))
+                    }
+                }
+
+                HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
+
+                Text(
+                    text = "Total screen time limit",
+                    fontFamily = DMSansBold,
+                    fontSize = 14.sp,
+                    color = Color.White
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(
+                        onClick = { if (totalMinutes > 30) totalMinutes -= 30 },
+                        enabled = totalMinutes > 30
+                    ) {
+                        Icon(Icons.Filled.Remove, contentDescription = "Decrease", tint = if (totalMinutes > 30) LightBlueAccent else Color.White.copy(alpha = 0.3f))
+                    }
+                    Text(
+                        text = if (totalMinutes >= 60) "${totalMinutes / 60}h ${totalMinutes % 60}m" else "${totalMinutes}m",
+                        fontFamily = JBMonoMedium,
+                        fontSize = 22.sp,
+                        color = Color.White
+                    )
+                    IconButton(
+                        onClick = { if (totalMinutes < 720) totalMinutes += 30 },
+                        enabled = totalMinutes < 720
+                    ) {
+                        Icon(Icons.Filled.Add, contentDescription = "Increase", tint = if (totalMinutes < 720) LightBlueAccent else Color.White.copy(alpha = 0.3f))
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onSave(distractionMinutes, totalMinutes) },
+                colors = ButtonDefaults.textButtonColors(contentColor = LightBlueAccent)
+            ) {
+                Text("Save", fontFamily = DMSansBold, fontSize = 14.sp)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, colors = ButtonDefaults.textButtonColors(contentColor = Color.White.copy(alpha = 0.6f))) {
+                Text("Cancel", fontFamily = DMSansRegular, fontSize = 14.sp)
+            }
+        }
+    )
+}
 @Composable
 private fun CategoryEditDialog(appName: String, currentCategory: String, onDismiss: () -> Unit, onSave: (String) -> Unit) { /* Existing Dialog Code */ }
 private data class ExerciseItem(val title: String, val description: String, val duration: String, val youtubeUrl: String)

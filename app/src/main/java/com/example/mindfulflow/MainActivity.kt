@@ -249,14 +249,11 @@ fun MindfulFlowApp(
                 }
             }
         ) { innerPadding ->
+            val ignore = innerPadding
             NavHost(
                 navController = navController,
                 startDestination = Screen.Home.route,
-                // THE FIX: Consume innerPadding for the top, but override the bottom to 0.dp
-                modifier = Modifier.padding(
-                    top = innerPadding.calculateTopPadding(),
-                    bottom = 0.dp
-                )
+                modifier = Modifier.padding(0.dp)
             ) {                
                 composable(Screen.Home.route) { MindfulFlowV2Theme{ HomeScreen(navController = navController) } }
                 composable(Screen.ScreenTime.route) { MindfulFlowV2Theme{ScreenTimeScreen()} }

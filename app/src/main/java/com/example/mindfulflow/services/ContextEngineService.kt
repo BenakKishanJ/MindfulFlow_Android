@@ -118,17 +118,27 @@ class ContextEngineService : LifecycleService() {
             }
         }
 
-        // Load threshold configuration and sync to InterventionManager
+        // Observe threshold configuration reactively and sync to InterventionManager
         lifecycleScope.launch {
-            thresholdMinutes = appCategoryRepo.getThresholdMinutes().first()
-            // Sync to InterventionManager for bubble consistency
-            InterventionManager.updateThreshold(thresholdMinutes.distractionMinutes)
-            InterventionManager.updateTotalScreenTime(thresholdMinutes.totalMinutes)
-            val (start, end) = appCategoryRepo.getQuietHours().first()
-            quietHoursStart = start
-            quietHoursEnd = end
-            nudgeCap = appCategoryRepo.getNudgeCap().first()
-            Log.d("ContextEngine", "Thresholds loaded and synced: $thresholdMinutes")
+            appCategoryRepo.getThresholdMinutes().collect { thresholds ->
+                thresholdMinutes = thresholds
+                InterventionManager.updateThreshold(thresholds.distractionMinutes)
+                InterventionManager.updateTotalScreenTime(thresholds.totalMinutes)
+                Log.d("ContextEngine", "Thresholds updated: distraction=${thresholds.distractionMinutes}, total=${thresholds.totalMinutes}")
+            }
+        }
+
+        lifecycleScope.launch {
+            appCategoryRepo.getQuietHours().collect { (start, end) ->
+                quietHoursStart = start
+                quietHoursEnd = end
+            }
+        }
+
+        lifecycleScope.launch {
+            appCategoryRepo.getNudgeCap().collect { cap ->
+                nudgeCap = cap
+            }
         }
 
         // Load posture alert configuration

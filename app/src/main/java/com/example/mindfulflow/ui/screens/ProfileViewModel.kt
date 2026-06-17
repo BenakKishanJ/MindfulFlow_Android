@@ -183,7 +183,8 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
             repo.saveCustomThreshold(distractionMinutes, totalMinutes)
             // Sync to InterventionManager for bubble
             InterventionManager.updateThreshold(distractionMinutes)
-            Log.d("ProfileVM", "Synced threshold to InterventionManager: $distractionMinutes min")
+            InterventionManager.updateTotalScreenTime(totalMinutes)
+            Log.d("ProfileVM", "Synced threshold to InterventionManager: distraction=$distractionMinutes min, total=$totalMinutes min")
         }
     }
     

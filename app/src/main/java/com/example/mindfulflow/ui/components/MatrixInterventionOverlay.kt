@@ -1,5 +1,6 @@
 package com.example.mindfulflow.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -28,12 +29,17 @@ private val BricolageGrotesqueEB = FontFamily(Font(R.font.bricolage_grotesque_ex
 private val DMSansBold = FontFamily(Font(R.font.dm_sans_bold, FontWeight.Bold))
 private val DMSansRegular = FontFamily(Font(R.font.dm_sans_regular, FontWeight.Normal))
 
+// Expanded quotes fitting Neo's thoughtful, friendly coach persona
 private val wisdomQuotes = listOf(
-    "The unexamined phone time is time you'll never get back.",
-    "Every moment of distraction is a choice.",
-    "You wake in your bed and believe whatever you want to believe.",
-    "I show you how deep the rabbit hole goes.",
-    "The unexamined life is not worth living. — Socrates"
+    "Your attention is your most valuable currency. Spend it well.",
+    "The phone will wait. The present moment won't.",
+    "Every moment of distraction is a choice. What are you choosing right now?",
+    "Mindfulness isn't about perfection, it's about returning to the now.",
+    "Take a deep breath. Is this where you want your focus to be?",
+    "Awareness is the first step to freedom. You're doing great.",
+    "It's okay to take a break. Just make sure it's an intentional one.",
+    "You are in control of your tech, not the other way around.",
+    "A moment of pause can save hours of scrolling."
 )
 
 @Composable
@@ -67,22 +73,23 @@ fun MatrixInterventionOverlay(
                     text = "A moment of wisdom...",
                     fontFamily = BricolageGrotesqueEB,
                     fontWeight = FontWeight.ExtraBold,
-                    fontSize = 22.sp,
+                    fontSize = 20.sp, // Reduced size
                     color = Color.White
                 )
                 Spacer(modifier = Modifier.height(16.dp))
                 Text(
-                    text = "Very well. But remember: every moment of distraction is a choice. The app will open, but the time spent here is time you'll never get back. Use it wisely.",
+                    text = "Very well. But remember: every moment of distraction is a choice. Use your time wisely.",
                     fontFamily = DMSansRegular,
-                    fontSize = 14.sp,
+                    fontSize = 13.sp, // Reduced size
                     color = Color.White.copy(alpha = 0.8f),
                     textAlign = TextAlign.Center,
-                    lineHeight = 20.sp
+                    lineHeight = 18.sp
                 )
                 Spacer(modifier = Modifier.height(24.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     TextButton(
                         onClick = { showDisappointment = false },
@@ -91,6 +98,7 @@ fun MatrixInterventionOverlay(
                         Text(
                             text = "Go back",
                             fontFamily = DMSansBold,
+                            fontSize = 13.sp,
                             color = Color.White.copy(alpha = 0.7f)
                         )
                     }
@@ -105,13 +113,15 @@ fun MatrixInterventionOverlay(
                             .height(48.dp),
                         shape = RoundedCornerShape(16.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = LightBlueAccent,
-                            contentColor = Color(0xFF191C1A)
-                        )
+                            containerColor = LightBlueAccent.copy(alpha = 0.15f), // Translucent fill
+                            contentColor = LightBlueAccent
+                        ),
+                        border = BorderStroke(1.dp, LightBlueAccent.copy(alpha = 0.4f)) // Darker tinted border
                     ) {
                         Text(
                             text = "I understand",
                             fontFamily = DMSansBold,
+                            fontSize = 13.sp,
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -137,7 +147,7 @@ fun MatrixInterventionOverlay(
                 Text(
                     text = "A moment of choice...",
                     fontFamily = BricolageGrotesqueEB,
-                    fontSize = 24.sp,
+                    fontSize = 22.sp, // Reduced size
                     fontWeight = FontWeight.ExtraBold,
                     color = Color.White,
                     textAlign = TextAlign.Center
@@ -148,7 +158,7 @@ fun MatrixInterventionOverlay(
                 Text(
                     text = "You're about to enter distraction. Choose wisely.",
                     fontFamily = DMSansRegular,
-                    fontSize = 14.sp,
+                    fontSize = 13.sp, // Reduced size
                     color = Color.White.copy(alpha = 0.6f),
                     textAlign = TextAlign.Center
                 )
@@ -167,9 +177,9 @@ fun MatrixInterventionOverlay(
                 Spacer(modifier = Modifier.height(20.dp))
 
                 Text(
-                    text = "Blue Pill: Continue - Stay in the illusion",
+                    text = "Blue Pill: Continue - Stay in the loop",
                     fontFamily = DMSansBold,
-                    fontSize = 13.sp,
+                    fontSize = 12.sp, // Reduced size
                     color = LightBlueAccent,
                     textAlign = TextAlign.Center
                 )
@@ -179,7 +189,7 @@ fun MatrixInterventionOverlay(
                 Text(
                     text = "Red Pill: Seek Wisdom - Examine your habit",
                     fontFamily = DMSansBold,
-                    fontSize = 13.sp,
+                    fontSize = 12.sp, // Reduced size
                     color = DistractionRed,
                     textAlign = TextAlign.Center
                 )
@@ -189,7 +199,7 @@ fun MatrixInterventionOverlay(
                 Text(
                     text = "\"$selectedQuote\"",
                     fontFamily = DMSansRegular,
-                    fontSize = 13.sp,
+                    fontSize = 12.sp, // Reduced size
                     fontStyle = FontStyle.Italic,
                     color = Color.White.copy(alpha = 0.5f),
                     textAlign = TextAlign.Center
@@ -204,19 +214,20 @@ fun MatrixInterventionOverlay(
                     Button(
                         onClick = { showDisappointment = true },
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = LightBlueAccent,
-                            contentColor = Color(0xFF191C1A) // High contrast text
+                            containerColor = LightBlueAccent.copy(alpha = 0.15f), // Translucent fill
+                            contentColor = LightBlueAccent
                         ),
+                        border = BorderStroke(1.dp, LightBlueAccent.copy(alpha = 0.4f)), // Tinted border
                         shape = RoundedCornerShape(20.dp),
                         modifier = Modifier
                             .weight(1f)
-                            .height(56.dp)
+                            .height(52.dp) // Slightly slimmer
                     ) {
                         Text(
                             text = "Blue Pill",
                             fontFamily = DMSansBold,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 15.sp
+                            fontSize = 14.sp // Reduced size
                         )
                     }
 
@@ -226,19 +237,20 @@ fun MatrixInterventionOverlay(
                             onSeekWisdom()
                         },
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = DistractionRed,
-                            contentColor = Color(0xFF191C1A) // High contrast text
+                            containerColor = DistractionRed.copy(alpha = 0.15f), // Translucent fill
+                            contentColor = DistractionRed
                         ),
+                        border = BorderStroke(1.dp, DistractionRed.copy(alpha = 0.4f)), // Tinted border
                         shape = RoundedCornerShape(20.dp),
                         modifier = Modifier
                             .weight(1f)
-                            .height(56.dp)
+                            .height(52.dp) // Slightly slimmer
                     ) {
                         Text(
                             text = "Red Pill",
                             fontFamily = DMSansBold,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 15.sp
+                            fontSize = 14.sp // Reduced size
                         )
                     }
                 }
