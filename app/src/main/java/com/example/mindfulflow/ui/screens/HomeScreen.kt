@@ -298,7 +298,7 @@ fun StatCard(
                     Text(
                         text = title.uppercase(),
                         style = MaterialTheme.typography.labelSmall,
-                        color = Color(0xCC000000) 
+                        color = DarkTextMuted 
                     )
                 }
                 
@@ -306,7 +306,7 @@ fun StatCard(
                 Text(
                     text = value,
                     style = MaterialTheme.typography.headlineMedium.copy(fontSize = 32.sp),
-                    color = Color(0xFF191C1A) 
+                    color = DarkText 
                 )
             }
         } else {
@@ -335,12 +335,12 @@ fun StatCard(
                     Text(
                         text = value,
                         style = MaterialTheme.typography.headlineMedium.copy(fontSize = 28.sp),
-                        color = Color(0xFF191C1A) 
+                        color = DarkText 
                     )
                     Text(
                         text = title.uppercase(),
                         style = MaterialTheme.typography.labelSmall,
-                        color = Color(0xCC000000) 
+                        color = DarkTextMuted 
                     )
                 }
             }

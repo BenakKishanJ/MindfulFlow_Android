@@ -272,7 +272,7 @@ fun ChatbotScreen(
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.Send,
                         contentDescription = "Send",
-                        tint = if (inputText.isNotBlank()) Color(0xFF191C1A) else Color.White.copy(alpha = 0.3f),
+                        tint = if (inputText.isNotBlank()) DarkText else Color.White.copy(alpha = 0.3f),
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -361,7 +361,7 @@ fun ChatBubble(message: ChatMessage) {
     val bubbleBorder = if (!isUser) Modifier.border(1.dp, LavenderAccent.copy(alpha = 0.3f), bubbleShape) else Modifier
     
     // High contrast for solid background, white text for dark hollow background
-    val textColor = if (isUser) Color(0xFF191C1A) else Color.White
+    val textColor = if (isUser) DarkText else Color.White
 
     Box(
         modifier = Modifier

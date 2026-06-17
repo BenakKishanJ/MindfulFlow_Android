@@ -220,9 +220,9 @@ fun ScreenTimeScreen(
                 val limitMinutes = thresholdMinutes.totalMinutes.toLong()
                 val progress = if (limitMinutes > 0) (totalMinutes.toFloat() / limitMinutes).coerceIn(0f, 1f) else 0f
                 val progressColor = when {
-                    progress >= 1f -> DistractionRed
-                    progress >= 0.75f -> DistractionRed.copy(alpha = 0.8f)
-                    else -> Cerulean
+                    progress >= 1f -> MaterialTheme.colorScheme.error
+                    progress >= 0.75f -> MaterialTheme.colorScheme.error.copy(alpha = 0.8f)
+                    else -> LightBlueAccent
                 }
 
                 Card(
@@ -248,7 +248,7 @@ fun ScreenTimeScreen(
                                     },
                                     fontFamily = DMSansBold,
                                     fontSize = 11.sp,
-                                    color = Color(0xCC000000),
+                                    color = DarkTextMuted,
                                     letterSpacing = 1.sp
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
@@ -256,7 +256,7 @@ fun ScreenTimeScreen(
                                     text = totalTimeStr,
                                     fontFamily = BricolageGrotesqueEB,
                                     fontSize = 40.sp,
-                                    color = Color(0xFF191C1A)
+                                    color = DarkText
                                 )
                             }
                             Box(
@@ -290,13 +290,13 @@ fun ScreenTimeScreen(
                                 text = "Daily limit",
                                 fontFamily = DMSansRegular,
                                 fontSize = 12.sp,
-                                color = Color(0xCC000000)
+                                color = DarkTextMuted
                             )
                             Text(
                                 text = limitStr,
                                 fontFamily = JBMonoMedium,
                                 fontSize = 12.sp,
-                                color = Color(0xCC000000)
+                                color = DarkTextMuted
                             )
                         }
                         Spacer(modifier = Modifier.height(8.dp))
@@ -338,7 +338,7 @@ fun ScreenTimeScreen(
                         title = "Distraction",
                         value = "$distractionPercent%",
                         icon = Icons.Filled.Games,
-                        backgroundColor = DistractionRed,
+                        backgroundColor = MaterialTheme.colorScheme.error,
                         modifier = Modifier.weight(1f)
                     )
                     StatCard(
@@ -365,7 +365,7 @@ fun ScreenTimeScreen(
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .border(1.dp, DistractionRed.copy(alpha = 0.5f), RoundedCornerShape(20.dp)),
+                            .border(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.5f), RoundedCornerShape(20.dp)),
                         shape = RoundedCornerShape(20.dp),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                         elevation = CardDefaults.cardElevation(0.dp)
@@ -378,17 +378,17 @@ fun ScreenTimeScreen(
                                 modifier = Modifier
                                     .size(40.dp)
                                     .clip(CircleShape)
-                                    .background(DistractionRed.copy(alpha = 0.15f)),
+                                    .background(MaterialTheme.colorScheme.error.copy(alpha = 0.15f)),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Icon(imageVector = Icons.Filled.TrendingUp, contentDescription = null, tint = DistractionRed, modifier = Modifier.size(20.dp))
+                                Icon(imageVector = Icons.Filled.TrendingUp, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(20.dp))
                             }
                             Spacer(modifier = Modifier.width(12.dp))
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(text = "Top distraction", fontFamily = DMSansRegular, fontSize = 11.sp, color = DistractionRed.copy(alpha = 0.8f))
+                                Text(text = "Top distraction", fontFamily = DMSansRegular, fontSize = 11.sp, color = MaterialTheme.colorScheme.error.copy(alpha = 0.8f))
                                 Text(text = topDistraction.appName, fontFamily = DMSansBold, fontSize = 14.sp, color = Color.White)
                             }
-                            Text(text = timeStr, fontFamily = JBMonoMedium, fontSize = 14.sp, color = DistractionRed)
+                            Text(text = timeStr, fontFamily = JBMonoMedium, fontSize = 14.sp, color = MaterialTheme.colorScheme.error)
                         }
                     }
                 }
@@ -432,8 +432,8 @@ fun ScreenTimeScreen(
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(listOf("All", "Distraction", "Productivity", "Utility")) { cat ->
                         val catColor = when (cat) {
-                            "Distraction" -> DistractionRed
-                            "Productivity" -> Cerulean
+                            "Distraction" -> MaterialTheme.colorScheme.error
+                            "Productivity" -> LightBlueAccent
                             "Utility" -> LimeAccent
                             else -> LightBlueAccent
                         }
@@ -629,8 +629,8 @@ private fun AIInsightsCard(insightsText: String?, isLoading: Boolean, onRefresh:
 @Composable
 private fun AppListItem(appName: String, category: String, time: String, onLongPress: (() -> Unit)? = null) {
     val categoryColor = when (category) {
-        "Distraction" -> DistractionRed
-        "Productivity" -> Cerulean
+        "Distraction" -> MaterialTheme.colorScheme.error
+        "Productivity" -> LightBlueAccent
         else -> LimeAccent
     }
     val categoryIcon = when (category) {

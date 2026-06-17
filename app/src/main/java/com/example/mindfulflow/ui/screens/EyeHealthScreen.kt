@@ -95,7 +95,7 @@ fun EyeHealthScreen(
 
     val statusColor = when (ocularState.ocularStatus) {
         OcularHealthStatus.HEALTHY  -> LimeAccent
-        OcularHealthStatus.STRAINED -> DistractionRed
+        OcularHealthStatus.STRAINED -> MaterialTheme.colorScheme.error
         OcularHealthStatus.TRACKING -> LavenderAccent
         OcularHealthStatus.UNKNOWN  -> WhiteCardBg
     }
@@ -268,7 +268,7 @@ private fun BlinkRateCard(bpm: Int, confidence: String) {
     val confidenceColor = when (confidence) {
         "High"   -> LimeAccent
         "Medium" -> LavenderAccent
-        else     -> DistractionRed
+        else     -> MaterialTheme.colorScheme.error
     }
 
     // Healthy blink rate hint
@@ -280,7 +280,7 @@ private fun BlinkRateCard(bpm: Int, confidence: String) {
     }
     val bpmHintColor = when {
         bpm == 0      -> Color.White
-        bpm < 12      -> DistractionRed
+        bpm < 12      -> MaterialTheme.colorScheme.error
         bpm in 12..20 -> LimeAccent
         else          -> LavenderAccent
     }
@@ -319,7 +319,7 @@ private fun BlinkRateCard(bpm: Int, confidence: String) {
                     text = "BLINK RATE",
                     fontFamily = DMSansBold,
                     fontSize = 11.sp,
-                    color = Color(0xCC000000),
+                    color = DarkTextMuted,
                     letterSpacing = 1.sp
                 )
             }
@@ -332,13 +332,13 @@ private fun BlinkRateCard(bpm: Int, confidence: String) {
                 fontFamily = JBMonoMedium,
                 fontWeight = FontWeight.Medium,
                 fontSize = 72.sp,
-                color = Color(0xFF191C1A) // Dark text for bright background
+                color = DarkText // Dark text for bright background
             )
             Text(
                 text = "blinks / min",
                 fontFamily = DMSansBold,
                 fontSize = 13.sp,
-                color = Color(0xCC000000)
+                color = DarkTextMuted
             )
 
             Spacer(modifier = Modifier.height(24.dp))

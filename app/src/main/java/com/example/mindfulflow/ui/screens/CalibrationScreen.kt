@@ -43,8 +43,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.mindfulflow.InterventionManager
 import com.example.mindfulflow.PostureStatus
 import com.example.mindfulflow.ui.components.PostureStatusIndicator
-import com.example.mindfulflow.ui.theme.DistractionRed
-import com.example.mindfulflow.ui.theme.WillowGreen
+import com.example.mindfulflow.ui.theme.*
 import kotlinx.coroutines.delay
 
 // --- Main Calibration Screen ---
@@ -253,13 +252,13 @@ private fun CalibrationCountdownPage(
                 progress = { secondsRemaining / 5f },
                 modifier = Modifier.fillMaxSize(),
                 strokeWidth = 8.dp,
-                color = WillowGreen
+                color = MaterialTheme.colorScheme.secondary
             )
             Text(
                 text = "$secondsRemaining",
                 fontSize = 48.sp,
                 fontWeight = FontWeight.Bold,
-                color = WillowGreen
+                color = MaterialTheme.colorScheme.secondary
             )
         }
 
@@ -304,7 +303,7 @@ private fun CalibrationSuccessPage(
             imageVector = Icons.Default.CheckCircle,
             contentDescription = null,
             modifier = Modifier.size(80.dp),
-            tint = WillowGreen
+            tint = MaterialTheme.colorScheme.secondary
         )
 
         Spacer(modifier = Modifier.height(24.dp))
@@ -332,7 +331,7 @@ private fun CalibrationSuccessPage(
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(12.dp),
-            colors = CardDefaults.cardColors(containerColor = WillowGreen.copy(alpha = 0.15f))
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.15f))
         ) {
             Text(
                 text = "Baseline angle: ${String.format("%.1f", baselineEulerX)}\u00B0",
@@ -341,7 +340,7 @@ private fun CalibrationSuccessPage(
                     .padding(16.dp),
                 fontSize = 16.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = WillowGreen,
+                color = MaterialTheme.colorScheme.secondary,
                 textAlign = TextAlign.Center
             )
         }
@@ -368,7 +367,7 @@ private fun CalibrationErrorPage(
             imageVector = Icons.Default.Warning,
             contentDescription = null,
             modifier = Modifier.size(80.dp),
-            tint = DistractionRed
+            tint = MaterialTheme.colorScheme.error
         )
 
         Spacer(modifier = Modifier.height(24.dp))

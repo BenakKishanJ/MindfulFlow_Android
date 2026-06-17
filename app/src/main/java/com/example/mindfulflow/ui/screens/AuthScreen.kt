@@ -17,7 +17,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -39,6 +42,11 @@ private val DMSansRegular = FontFamily(Font(R.font.dm_sans_regular, FontWeight.N
 private val JBMonoMedium = FontFamily(Font(R.font.jetbrains_mono_medium, FontWeight.Medium))
 private val JBMonoRegular = FontFamily(Font(R.font.jetbrains_mono_regular, FontWeight.Normal))
 
+// Safe local darken function to avoid conflict with other files
+private fun Color.v2Darken(factor: Float = 0.85f): Color {
+    return Color(red = this.red * factor, green = this.green * factor, blue = this.blue * factor, alpha = this.alpha)
+}
+
 @Composable
 fun AuthScreen(
     viewModel: AuthViewModel = viewModel(),
@@ -55,60 +63,82 @@ fun AuthScreen(
         }
     }
 
-    Column(
+    val screenHeight = LocalConfiguration.current.screenHeightDp.dp
+    val headerHeight = screenHeight * 0.4f
+    val scrollState = rememberScrollState()
+
+    Box(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.surface) // V2 Dark Surface
-            .statusBarsPadding()
-            .padding(24.dp)
-            .verticalScroll(rememberScrollState()),
-        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Spacer(modifier = Modifier.height(32.dp))
-
-        // Illustration above form (changes based on login/register mode)
-        Crossfade(targetState = isLoginMode, label = "AuthIllustrationCrossfade") { loginMode ->
+        // ── Background Layer (Fixed Header) ──
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(headerHeight)
+                .background(Color.Transparent), // User said remove white bg, implicitly transparent or black, let's make it transparent to not clash
+            contentAlignment = Alignment.Center
+        ) {
+            // Remove Crossfade and padding, show single image filling top section
             Image(
-                painter = painterResource(
-                    id = if (loginMode) R.drawable.illust_auth_login else R.drawable.illust_auth_register
-                ),
+                painter = painterResource(id = R.drawable.illust_auth), // Use only illust_auth.png
                 contentDescription = null,
+                contentScale = ContentScale.FillBounds, // Fill entire section
                 modifier = Modifier
-                    .fillMaxWidth(0.65f)
-                    .height(160.dp)
+                    .fillMaxSize() // No padding within this box
             )
         }
 
-        Spacer(modifier = Modifier.height(24.dp))
+        // ── Foreground Layer (Scrollable Bottom Sheet) ──
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(scrollState)
+        ) {
+            Spacer(modifier = Modifier.height(headerHeight - 40.dp))
 
-        Text(
-            text = "MindfulFlow",
-            fontFamily = BricolageGrotesqueEB,
-            fontSize = 36.sp,
-            fontWeight = FontWeight.ExtraBold,
-            color = Color.White
-        )
-        Text(
-            text = "Your Digital Wellness Companion",
-            fontFamily = DMSansRegular,
-            fontSize = 14.sp,
-            color = Color.White.copy(alpha = 0.6f),
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 4.dp)
-        )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .defaultMinSize(minHeight = screenHeight - headerHeight + 40.dp)
+                    .background(
+                        color = MaterialTheme.colorScheme.surface,
+                        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+                    )
+                    .padding(horizontal = 24.dp, vertical = 32.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = "MindfulFlow",
+                    fontFamily = BricolageGrotesqueEB,
+                    fontSize = 36.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = Color.White
+                )
+                Text(
+                    text = "Your Digital Wellness Companion",
+                    fontFamily = DMSansRegular,
+                    fontSize = 14.sp,
+                    color = Color.White.copy(alpha = 0.6f),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(top = 4.dp)
+                )
 
-        Spacer(modifier = Modifier.height(40.dp))
+                Spacer(modifier = Modifier.height(40.dp))
 
-        // Smoothly animate between the two forms
-        Crossfade(targetState = isLoginMode, label = "AuthModeAnimation") { loginMode ->
-            if (loginMode) {
-                LoginView(viewModel, authState) { isLoginMode = false }
-            } else {
-                RegisterView(viewModel, authState) { isLoginMode = true }
+                // Smoothly animate between the two forms
+                Crossfade(targetState = isLoginMode, label = "AuthModeAnimation") { loginMode ->
+                    if (loginMode) {
+                        LoginView(viewModel, authState) { isLoginMode = false }
+                    } else {
+                        RegisterView(viewModel, authState) { isLoginMode = true }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(32.dp))
             }
         }
-
-        Spacer(modifier = Modifier.height(32.dp))
     }
 }
 
@@ -135,18 +165,19 @@ fun LoginView(viewModel: AuthViewModel, authState: AuthState, onSwitchToRegister
         Spacer(modifier = Modifier.height(32.dp))
 
         if (authState is AuthState.Loading) {
-            CircularProgressIndicator(color = LavenderAccent)
+            // Updated to Lime color for variety alongside lavender buttons
+            CircularProgressIndicator(color = LimeAccent)
         } else {
             Button(
                 onClick = { viewModel.login(email, password) },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(56.dp)
-                    .border(2.dp, LavenderAccent.darken(), CircleShape),
+                    .border(2.dp, LavenderAccent.v2Darken(), CircleShape),
                 shape = CircleShape,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = LavenderAccent,
-                    contentColor = Color(0xFF191C1A) // High contrast dark text
+                    contentColor = DarkText // High contrast dark text
                 ),
                 elevation = ButtonDefaults.buttonElevation(0.dp)
             ) {
@@ -175,7 +206,7 @@ fun LoginView(viewModel: AuthViewModel, authState: AuthState, onSwitchToRegister
             Text(
                 text = (authState as AuthState.Error).message,
                 fontFamily = DMSansBold,
-                color = DistractionRed,
+                color = MaterialTheme.colorScheme.error,
                 fontSize = 14.sp,
                 textAlign = TextAlign.Center
             )
@@ -221,26 +252,25 @@ fun RegisterView(viewModel: AuthViewModel, authState: AuthState, onSwitchToLogin
 
             // Gender Dropdown
             Box(modifier = Modifier.weight(1.5f)) {
-                // Using an un-editable text field to trigger the dropdown matching V2 style perfectly
                 V2AuthTextField(
                     value = if (selectedGender.isEmpty()) "" else selectedGender,
                     onValueChange = {},
                     label = "Gender",
                     readOnly = true,
+                    onClick = { expanded = true },
                     trailingIcon = {
                         Icon(
                             imageVector = Icons.Default.ArrowDropDown,
                             contentDescription = "Select Gender",
-                            tint = Color.White.copy(alpha = 0.6f)
+                            tint = LimeAccent.copy(alpha = 0.6f)
                         )
-                    },
-                    modifier = Modifier.clickable { expanded = true }
+                    }
                 )
                 
                 DropdownMenu(
                     expanded = expanded,
                     onDismissRequest = { expanded = false },
-                    modifier = Modifier.background(MaterialTheme.colorScheme.surfaceVariant)
+                    modifier = Modifier.background(DarkSurface)
                 ) {
                     genderOptions.forEach { option ->
                         DropdownMenuItem(
@@ -279,7 +309,8 @@ fun RegisterView(viewModel: AuthViewModel, authState: AuthState, onSwitchToLogin
         Spacer(modifier = Modifier.height(32.dp))
 
         if (authState is AuthState.Loading) {
-            CircularProgressIndicator(color = LavenderAccent)
+            // Updated to Lime color for variety alongside lavender buttons
+            CircularProgressIndicator(color = LimeAccent)
         } else {
             Button(
                 onClick = {
@@ -290,11 +321,11 @@ fun RegisterView(viewModel: AuthViewModel, authState: AuthState, onSwitchToLogin
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(56.dp)
-                    .border(2.dp, LavenderAccent.darken(), CircleShape),
+                    .border(2.dp, LavenderAccent.v2Darken(), CircleShape),
                 shape = CircleShape,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = LavenderAccent,
-                    contentColor = Color(0xFF191C1A) // High contrast dark text
+                    contentColor = DarkText // High contrast dark text
                 ),
                 elevation = ButtonDefaults.buttonElevation(0.dp)
             ) {
@@ -323,7 +354,7 @@ fun RegisterView(viewModel: AuthViewModel, authState: AuthState, onSwitchToLogin
             Text(
                 text = (authState as AuthState.Error).message,
                 fontFamily = DMSansBold,
-                color = DistractionRed,
+                color = MaterialTheme.colorScheme.error,
                 fontSize = 14.sp,
                 textAlign = TextAlign.Center
             )
@@ -342,6 +373,7 @@ fun V2AuthTextField(
     readOnly: Boolean = false,
     isMono: Boolean = false,
     trailingIcon: @Composable (() -> Unit)? = null,
+    onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     // Allows us to wrap the TextField in a Box and handle clicks (for the dropdown)
@@ -377,12 +409,17 @@ fun V2AuthTextField(
             )
         )
         
-        // Invisible overlay to capture clicks if readOnly is true (for Dropdown use case)
-        if (readOnly) {
+        // Invisible overlay intercepts touch before the readOnly TextField consumes it
+        if (readOnly && onClick != null) {
             Box(
                 modifier = Modifier
                     .matchParentSize()
                     .background(Color.Transparent)
+                    .clickable(
+                        interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                        indication = null,
+                        onClick = onClick
+                    )
             )
         }
     }

@@ -26,7 +26,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.mindfulflow.ui.theme.WillowGreen
+import com.example.mindfulflow.ui.theme.*
 
 @Composable
 fun ExercisesScreen(
@@ -165,7 +165,7 @@ fun ExerciseCard(exercise: Exercise, onClick: () -> Unit) {
                         .align(Alignment.TopEnd)
                         .padding(12.dp)
                         .size(24.dp)
-                        .background(WillowGreen, CircleShape),
+                        .background(MaterialTheme.colorScheme.secondary, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(Icons.Filled.Check, contentDescription = "Completed", tint = Color.White, modifier = Modifier.size(16.dp))

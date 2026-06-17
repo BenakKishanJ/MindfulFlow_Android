@@ -100,7 +100,7 @@ fun ProfileScreen(
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ExitToApp,
                     contentDescription = null,
-                    tint = DistractionRed
+                    tint = MaterialTheme.colorScheme.error
                 )
             },
             title = {
@@ -126,12 +126,12 @@ fun ProfileScreen(
                         showSignOutDialog = false
                         authViewModel.logout()
                     },
-                    colors = ButtonDefaults.textButtonColors(contentColor = DistractionRed)
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
                 ) {
                     Text(
                         text = "Sign out",
                         fontFamily = DMSansBold,
-                        color = DistractionRed
+                        color = MaterialTheme.colorScheme.error
                     )
                 }
             },
@@ -210,14 +210,14 @@ fun ProfileScreen(
                             fontFamily = BricolageGrotesqueEB,
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 20.sp,
-                            color = Color(0xFF191C1A) // High contrast text
+                            color = DarkText // High contrast text
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = email,
                             fontFamily = DMSansRegular,
                             fontSize = 13.sp,
-                            color = Color(0xCC000000)
+                            color = DarkTextMuted
                         )
                     }
 
@@ -311,7 +311,7 @@ fun ProfileScreen(
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .border(1.dp, DistractionRed.copy(alpha = 0.4f), RoundedCornerShape(20.dp))
+                    .border(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.4f), RoundedCornerShape(20.dp))
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null
@@ -331,13 +331,13 @@ fun ProfileScreen(
                         modifier = Modifier
                             .size(44.dp)
                             .clip(CircleShape)
-                            .background(DistractionRed.copy(alpha = 0.15f)),
+                            .background(MaterialTheme.colorScheme.error.copy(alpha = 0.15f)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ExitToApp,
                             contentDescription = null,
-                            tint = DistractionRed,
+                            tint = MaterialTheme.colorScheme.error,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -346,7 +346,7 @@ fun ProfileScreen(
                         fontFamily = DMSansBold,
                         fontWeight = FontWeight.Bold,
                         fontSize = 16.sp,
-                        color = DistractionRed
+                        color = MaterialTheme.colorScheme.error
                     )
                 }
             }
@@ -520,7 +520,7 @@ fun EditProfileBottomSheet(
                 shape = CircleShape,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = LavenderAccent,
-                    contentColor = Color(0xFF191C1A) // High contrast for the solid button
+                    contentColor = DarkText // High contrast for the solid button
                 ),
                 elevation = ButtonDefaults.buttonElevation(0.dp)
             ) {
@@ -618,7 +618,7 @@ fun ScanSettingsBottomSheet(
                 shape = CircleShape,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = LimeAccent, // Used LimeAccent here to match the settings list icon
-                    contentColor = Color(0xFF191C1A)
+                    contentColor = DarkText
                 ),
                 elevation = ButtonDefaults.buttonElevation(0.dp)
             ) {

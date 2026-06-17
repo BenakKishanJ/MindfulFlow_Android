@@ -124,7 +124,7 @@ fun PostureScreen(
     val statusColor = when (postureStatus) {
         PostureStatus.GOOD    -> LimeAccent
         PostureStatus.FAIR    -> LightBlueAccent
-        PostureStatus.POOR    -> DistractionRed
+        PostureStatus.POOR    -> MaterialTheme.colorScheme.error
         PostureStatus.UNKNOWN -> Color.White
     }
 
@@ -248,7 +248,7 @@ fun PostureScreen(
                                 text = "CURRENT STATUS",
                                 fontFamily = DMSansBold,
                                 fontSize = 11.sp,
-                                color = Color(0xCC000000),
+                                color = DarkTextMuted,
                                 letterSpacing = 1.sp
                             )
                             Spacer(modifier = Modifier.height(12.dp))
@@ -292,7 +292,7 @@ fun PostureScreen(
                                 text = "SCORE",
                                 fontFamily = DMSansBold,
                                 fontSize = 11.sp,
-                                color = Color(0xCC000000),
+                                color = DarkTextMuted,
                                 letterSpacing = 1.sp
                             )
                             Text(
@@ -300,13 +300,13 @@ fun PostureScreen(
                                 fontFamily = JBMonoMedium,
                                 fontWeight = FontWeight.Medium,
                                 fontSize = 64.sp, // Scaled slightly to fit nice alongside pills
-                                color = Color(0xFF191C1A)
+                                color = DarkText
                             )
                             Text(
                                 text = "out of 100",
                                 fontFamily = DMSansBold,
                                 fontSize = 13.sp,
-                                color = Color(0xCC000000)
+                                color = DarkTextMuted
                             )
                         }
                     }
@@ -403,7 +403,7 @@ fun PostureScreen(
                     shape = CircleShape,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = LightBlueAccent,
-                        contentColor = Color(0xFF191C1A) // Dark text to match the solid V2 buttons
+                        contentColor = DarkText // Dark text to match the solid V2 buttons
                     ),
                     elevation = ButtonDefaults.buttonElevation(0.dp)
                 ) {

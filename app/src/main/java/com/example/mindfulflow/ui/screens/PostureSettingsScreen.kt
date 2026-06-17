@@ -53,7 +53,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.mindfulflow.InterventionManager
 import com.example.mindfulflow.ui.components.PostureStatusBadge
-import com.example.mindfulflow.ui.theme.WillowGreen
+import com.example.mindfulflow.ui.theme.*
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -285,7 +285,7 @@ private fun CalibrationCard(
                     Icon(
                         Icons.Default.CheckCircle,
                         contentDescription = null,
-                        tint = WillowGreen,
+                        tint = MaterialTheme.colorScheme.secondary,
                         modifier = Modifier.size(20.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
@@ -294,7 +294,7 @@ private fun CalibrationCard(
                             "Calibrated",
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Medium,
-                            color = WillowGreen
+                            color = MaterialTheme.colorScheme.secondary
                         )
                         baselineEulerX?.let { baseline ->
                             Text(
@@ -372,7 +372,7 @@ private fun ThresholdsCard(
             Text(
                 "Good posture: < ${goodSlider.toInt()}° from baseline",
                 fontSize = 14.sp,
-                color = WillowGreen,
+                color = MaterialTheme.colorScheme.secondary,
                 fontWeight = FontWeight.Medium
             )
             Slider(
@@ -388,7 +388,7 @@ private fun ThresholdsCard(
             Text(
                 "Fair posture: < ${fairSlider.toInt()}° from baseline",
                 fontSize = 14.sp,
-                color = Color(0xFFFFA726),
+                color = PostureFairWarning,
                 fontWeight = FontWeight.Medium
             )
             Slider(
