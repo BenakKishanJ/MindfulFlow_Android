@@ -59,6 +59,10 @@ private val V2DarkColorScheme = darkColorScheme(
     onSurface = White,
     surfaceVariant = WhiteCardBg,
     onSurfaceVariant = DarkText,
+    error = DistractionRed,
+    onError = White,
+    errorContainer = DistractionRed.copy(0.15f),
+    onErrorContainer = DistractionRed,
     outline = LavenderAccent
 )
 
