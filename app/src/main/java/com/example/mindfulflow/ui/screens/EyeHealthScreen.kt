@@ -130,15 +130,16 @@ fun EyeHealthScreen(
             // Logo Row
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Image(
-                    painter = painterResource(id = R.drawable.mindfulflow_logo_white),
+                    painter = painterResource(id = R.drawable.mindfulflow_logo_black),
                     contentDescription = "Logo",
-                    modifier = Modifier.size(24.dp)
+                    modifier = Modifier.size(22.dp)
                 )
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(6.dp))
                 Text(
                     text = "MindfulFlow",
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = Color.White
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.Black
                 )
             }
             
@@ -148,32 +149,17 @@ fun EyeHealthScreen(
             Column(modifier = Modifier.fillMaxWidth(0.4f)) {
                 Text(
                     text = "Eye Health",
-                    style = MaterialTheme.typography.headlineMedium.copy(fontSize = 32.sp),
-                    color = Color.White,
-                    lineHeight = 36.sp
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = Color.Black,
+                    lineHeight = 32.sp
                 )
-                Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = "Monitor your ocular wellness",
                     style = MaterialTheme.typography.bodyLarge,
-                    color = Color.White.copy(alpha = 0.8f)
+                    color = Color.Black.copy(alpha = 0.7f)
                 )
             }
         }
-
-        // Profile Picture Top Right
-        Image(
-            painter = painterResource(id = R.drawable.neutral_profile),
-            contentDescription = "Profile",
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .statusBarsPadding()
-                .padding(top = 24.dp, end = 24.dp)
-                .size(40.dp)
-                .clip(CircleShape)
-                .border(1.dp, Color.White.copy(alpha = 0.2f), CircleShape)
-        )
 
         // -- Foreground Layer (Scrollable Bottom Sheet) --
         val scrollState = rememberScrollState()

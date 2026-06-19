@@ -91,15 +91,16 @@ fun HomeScreen(
             // Logo Row
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Image(
-                    painter = painterResource(id = R.drawable.mindfulflow_logo_white),
+                    painter = painterResource(id = R.drawable.mindfulflow_logo_black),
                     contentDescription = "Logo",
-                    modifier = Modifier.size(28.dp)
+                    modifier = Modifier.size(22.dp)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
                     text = "MindfulFlow",
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = Color.White
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.Black
                 )
             }
             
@@ -108,35 +109,22 @@ fun HomeScreen(
             // Greeting Row (Cleaned up, floating Mascot removed)
             Column(
     modifier = Modifier
-        .fillMaxWidth(0.5f)   // Use only 50% of available width
+        .fillMaxWidth(0.4f)   // Use only 50% of available width
 ) {
     Text(
         text = greeting,
         style = MaterialTheme.typography.headlineMedium,
-        color = Color.White,
+        color = Color.Black,
         lineHeight = 32.sp
     )
 
     Text(
         text = "How's your flow today?",
         style = MaterialTheme.typography.bodyLarge,
-        color = Color.White.copy(alpha = 0.8f)
+        color = Color.Black.copy(alpha = 0.7f)
     )
 }
         }
-
-        // Profile Picture Top Right
-        Image(
-            painter = painterResource(id = R.drawable.neutral_profile),
-            contentDescription = "Profile",
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(top = 42.dp, end = 24.dp)
-                .size(40.dp)
-                .clip(CircleShape)
-                .border(1.dp, Color.White.copy(alpha = 0.2f), CircleShape)
-        )
 
         // -- Foreground Layer (Scrollable Bottom Sheet) --
         val scrollState = rememberScrollState()
@@ -189,7 +177,7 @@ fun HomeScreen(
                     title = "screen time",
                     value = "${distractionTime}m",
                     icon = Icons.Default.Smartphone,
-                    backgroundColor = WhiteCardBg,
+                    backgroundColor = LimeAccent,
                     isHorizontal = true, // <-- Turns on the new Row layout!
                     modifier = Modifier
                         .fillMaxWidth()
@@ -207,7 +195,7 @@ fun HomeScreen(
                         title = "blinks/min",
                         value = blinkRate,
                         icon = Icons.Default.Visibility,
-                        backgroundColor = LightBlueAccent,
+                        backgroundColor = LavenderAccent,
                         modifier = Modifier
                             .weight(1f)
                             .clickable { navController.navigate(Screen.EyeHealth.route) }
@@ -216,19 +204,14 @@ fun HomeScreen(
                         title = "posture",
                         value = postureStatus,
                         icon = Icons.Default.AccessibilityNew,
-                        backgroundColor = LimeAccent,
+                        backgroundColor = LightBlueAccent,
                         modifier = Modifier
                             .weight(1f)
                             .clickable { navController.navigate(Screen.Posture.route) }
                     )
                 }
 
-                Spacer(modifier = Modifier.height(24.dp))
-
-                // 3. Neo Insight Card
-                NeoInsightCard()
-
-                // 4. Permissions Banner (If needed)
+                // 3. Permissions Banner (If needed)
                 if (!hasPermission) {
                     Spacer(modifier = Modifier.height(24.dp))
                     PermissionBanner(context) { hasPermission = checkPermission(context) }
@@ -305,7 +288,7 @@ fun StatCard(
                 // Right side: The big number
                 Text(
                     text = value,
-                    style = MaterialTheme.typography.headlineMedium.copy(fontSize = 32.sp),
+                    style = MaterialTheme.typography.headlineMedium.copy(fontSize = 26.sp),
                     color = DarkText 
                 )
             }
@@ -334,7 +317,7 @@ fun StatCard(
                 Column {
                     Text(
                         text = value,
-                        style = MaterialTheme.typography.headlineMedium.copy(fontSize = 28.sp),
+                        style = MaterialTheme.typography.headlineMedium.copy(fontSize = 22.sp),
                         color = DarkText 
                     )
                     Text(
@@ -366,35 +349,31 @@ fun TrackingButton(isTracking: Boolean, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .height(56.dp)
-            // Uses the same darken() logic for the button border
-            .border(2.dp, MaterialTheme.colorScheme.primary.darken(), CircleShape),
+            .border(2.dp, DarkText.copy(alpha = 0.2f), RoundedCornerShape(28.dp)),
         colors = ButtonDefaults.buttonColors(
-            containerColor = MaterialTheme.colorScheme.primary 
+            containerColor = Color.White,
+            contentColor = DarkText
         ),
-        shape = CircleShape,
+        shape = RoundedCornerShape(28.dp),
         elevation = ButtonDefaults.buttonElevation(0.dp)
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center
         ) {
-            Box(
-                modifier = Modifier
-                    .size(10.dp)
-                    .clip(CircleShape)
-                    .background(
-                        if (isTracking) Color.White.copy(alpha = alpha) 
-                        else Color.White.copy(alpha = 0.3f)
-                    )
+            Icon(
+                imageVector = if (isTracking) Icons.Default.Pause else Icons.Default.PlayArrow,
+                contentDescription = if (isTracking) "Pause" else "Play",
+                modifier = Modifier.size(20.dp)
             )
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = if (isTracking) "TRACKING — TAP TO PAUSE" else "PAUSED — TAP TO START",
+                text = if (isTracking) "TRACKING" else "PAUSED",
                 style = MaterialTheme.typography.labelMedium.copy(
                     letterSpacing = 1.sp,
                     fontWeight = FontWeight.Bold
                 ),
-                color = Color.White 
+                color = DarkText
             )
         }
     }
